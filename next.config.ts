@@ -7,7 +7,7 @@ const CONTENT_SECURITY_POLICY = [
   "font-src 'self' data:",
   "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com",
   "img-src 'self' data: blob: https://res.cloudinary.com https://*.supabase.co https://i.ytimg.com https://img.youtube.com",
-  "connect-src 'self' https://*.supabase.co",
+  "connect-src 'self' https://*.supabase.co https://api.cloudinary.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

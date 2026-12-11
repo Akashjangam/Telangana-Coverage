@@ -10,6 +10,7 @@ import {
 } from "@/lib/admin/media-ads-actions";
 import { cn } from "@/lib/utils/cn";
 import { formatIstDateTime } from "@/lib/utils/date";
+import { uploadImageViaApi } from "@/lib/utils/upload-client";
 import type { Advertisement } from "@/types/database";
 
 interface AdvertisementsManagerProps {
@@ -98,24 +99,12 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
     setBanner(null);
     setUploading(true);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      body.append("folder", "ad-banners");
-      const res = await fetch("/api/reporter/upload", { method: "POST", body });
-      const json = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !json.url) {
-        setBanner({
-          type: "error",
-          text: json.error || "Failed to upload ad banner.",
-        });
+      const uploaded = await uploadImageViaApi(file, { folder: "ad-banners" });
+      if (!uploaded.ok) {
+        setBanner({ type: "error", text: uploaded.error });
         return;
       }
-      setBannerImageUrl(json.url);
-    } catch {
-      setBanner({
-        type: "error",
-        text: "Network error uploading ad banner.",
-      });
+      setBannerImageUrl(uploaded.url);
     } finally {
       setUploading(false);
     }

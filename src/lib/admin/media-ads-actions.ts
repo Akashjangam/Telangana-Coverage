@@ -629,16 +629,26 @@ export async function deleteAdvertisementAction(
       .eq("id", id)
       .maybeSingle();
 
-    if (adRow?.image_url && String(adRow.image_url).includes("res.cloudinary.com")) {
+    if (adRow?.image_url) {
+      const imageUrl = String(adRow.image_url);
       const { data: mediaMatch } = await supabase
         .from("media")
         .select("id, storage_path")
-        .eq("public_url", adRow.image_url)
+        .eq("public_url", imageUrl)
         .maybeSingle();
 
       if (mediaMatch?.storage_path) {
+        const storagePath = String(mediaMatch.storage_path);
         try {
-          await deleteCloudinaryAsset(mediaMatch.storage_path as string);
+          if (imageUrl.includes("res.cloudinary.com")) {
+            await deleteCloudinaryAsset(storagePath);
+          } else if (
+            imageUrl.includes("/storage/v1/object/public/ad-banners/") ||
+            storagePath.startsWith("ad-banners/")
+          ) {
+            const cleanPath = storagePath.replace(/^ad-banners\//, "");
+            await supabase.storage.from("ad-banners").remove([cleanPath]);
+          }
           await supabase.from("media").delete().eq("id", mediaMatch.id);
         } catch {
           // Do not block ad deletion if remote cleanup fails

@@ -7,6 +7,7 @@ import { deleteMediaAction } from "@/lib/admin/governance-actions";
 import type { AdminMediaListItem } from "@/lib/admin/governance-queries";
 import { cn } from "@/lib/utils/cn";
 import { formatIstDateTime } from "@/lib/utils/date";
+import { uploadImageViaApi } from "@/lib/utils/upload-client";
 
 interface MediaLibraryManagerProps {
   mediaItems: AdminMediaListItem[];
@@ -43,18 +44,9 @@ export function MediaLibraryManager({
     try {
       let uploadedCount = 0;
       for (const file of files) {
-        const body = new FormData();
-        body.append("file", file);
-        const res = await fetch("/api/reporter/upload", {
-          method: "POST",
-          body,
-        });
-        const json = (await res.json()) as { error?: string };
-        if (!res.ok) {
-          setBanner({
-            type: "error",
-            text: json.error || `Failed to upload ${file.name}.`,
-          });
+        const uploaded = await uploadImageViaApi(file);
+        if (!uploaded.ok) {
+          setBanner({ type: "error", text: uploaded.error });
           return;
         }
         uploadedCount += 1;
@@ -65,11 +57,6 @@ export function MediaLibraryManager({
         text: `Uploaded ${uploadedCount} media asset(s).`,
       });
       router.refresh();
-    } catch {
-      setBanner({
-        type: "error",
-        text: "Network error while uploading image.",
-      });
     } finally {
       setUploading(false);
     }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
 import { saveOwnerArticleAction } from "@/lib/admin/actions";
 import { cn } from "@/lib/utils/cn";
+import { uploadImageViaApi } from "@/lib/utils/upload-client";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 import type { ArticleStatus, Category, District } from "@/types/database";
 
@@ -101,29 +102,6 @@ export function OwnerArticleEditorForm({
 
   const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeUrl);
 
-  async function uploadImageFile(
-    file: File
-  ): Promise<{ url: string; mediaId: string } | null> {
-    const body = new FormData();
-    body.append("file", file);
-
-    const response = await fetch("/api/reporter/upload", {
-      method: "POST",
-      body,
-    });
-    const json = (await response.json()) as {
-      url?: string;
-      mediaId?: string;
-      error?: string;
-    };
-
-    if (!response.ok || !json.url || !json.mediaId) {
-      setBanner({ type: "error", text: json.error || "Image upload failed." });
-      return null;
-    }
-    return { url: json.url, mediaId: json.mediaId };
-  }
-
   async function handleFeaturedUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -132,11 +110,13 @@ export function OwnerArticleEditorForm({
     setBanner(null);
     setUploadingFeatured(true);
     try {
-      const uploaded = await uploadImageFile(file);
-      if (uploaded) {
-        setFeaturedImageUrl(uploaded.url);
-        setFeaturedMediaId(uploaded.mediaId);
+      const uploaded = await uploadImageViaApi(file);
+      if (!uploaded.ok) {
+        setBanner({ type: "error", text: uploaded.error });
+        return;
       }
+      setFeaturedImageUrl(uploaded.url);
+      setFeaturedMediaId(uploaded.mediaId ?? "");
     } finally {
       setUploadingFeatured(false);
     }
@@ -151,13 +131,27 @@ export function OwnerArticleEditorForm({
     setUploadingGallery(true);
     try {
       for (const file of files) {
-        const uploaded = await uploadImageFile(file);
-        if (uploaded) {
-          setGalleryMedia((prev) => [
-            ...prev,
-            { id: uploaded.mediaId, url: uploaded.url, fileName: file.name },
-          ]);
+        const uploaded = await uploadImageViaApi(file);
+        if (!uploaded.ok) {
+          setBanner({ type: "error", text: uploaded.error });
+          break;
         }
+        if (!uploaded.mediaId) {
+          setBanner({
+            type: "error",
+            text: "Image uploaded, but failed to register gallery media record.",
+          });
+          break;
+        }
+        const mediaId = uploaded.mediaId;
+        setGalleryMedia((prev) => [
+          ...prev,
+          {
+            id: mediaId,
+            url: uploaded.url,
+            fileName: file.name,
+          },
+        ]);
       }
     } finally {
       setUploadingGallery(false);

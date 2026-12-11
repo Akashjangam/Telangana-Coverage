@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { updateSiteSettingsAction } from "@/lib/admin/settings-feedback-actions";
 import { cn } from "@/lib/utils/cn";
+import { uploadImageViaApi } from "@/lib/utils/upload-client";
 import type { SiteSettings } from "@/types/database";
 
 interface SiteSettingsFormProps {
@@ -81,20 +82,12 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
     setBanner(null);
     setUploadingLogo(true);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/reporter/upload", { method: "POST", body });
-      const json = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !json.url) {
-        setBanner({
-          type: "error",
-          text: json.error || "Unable to upload logo.",
-        });
+      const uploaded = await uploadImageViaApi(file);
+      if (!uploaded.ok) {
+        setBanner({ type: "error", text: uploaded.error });
         return;
       }
-      setLogoUrl(json.url);
-    } catch {
-      setBanner({ type: "error", text: "Network error uploading logo." });
+      setLogoUrl(uploaded.url);
     } finally {
       setUploadingLogo(false);
     }

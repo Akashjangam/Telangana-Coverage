@@ -1,0 +1,191 @@
+export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+
+const ALLOWED_IMAGE_MIMES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
+
+const ALLOWED_IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
+
+export type UploadClientResult =
+  | {
+      ok: true;
+      url: string;
+      mediaId: string | null;
+      publicId: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+export function validateClientImageFile(file: File): string | null {
+  if (file.size <= 0) {
+    return "Selected image file is empty.";
+  }
+
+  if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    return `Image is too large (${sizeMb} MB). Maximum allowed size is 5 MB.`;
+  }
+
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!ALLOWED_IMAGE_EXTENSIONS.has(extension)) {
+    return "Only JPG, PNG, and WebP images are supported.";
+  }
+
+  if (file.type && !ALLOWED_IMAGE_MIMES.has(file.type.toLowerCase())) {
+    return "Unsupported image format. Please choose a JPEG, PNG, or WebP file.";
+  }
+
+  return null;
+}
+
+async function safeParseJson(
+  response: Response
+): Promise<Record<string, unknown> | null> {
+  try {
+    const text = await response.text();
+    if (!text) return null;
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+async function tryDirectCloudinaryUpload(
+  file: File,
+  folder?: "news-media" | "ad-banners"
+): Promise<UploadClientResult> {
+  const sigRes = await fetch("/api/cloudinary/signature", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ folder: folder ?? "news-media" }),
+  });
+
+  const sigJson = await safeParseJson(sigRes);
+  if (
+    !sigRes.ok ||
+    !sigJson ||
+    typeof sigJson.signature !== "string" ||
+    typeof sigJson.cloudName !== "string" ||
+    typeof sigJson.apiKey !== "string" ||
+    typeof sigJson.folder !== "string"
+  ) {
+    const msg =
+      typeof sigJson?.error === "string"
+        ? sigJson.error
+        : "Image exceeds server limit (4.5 MB). Please compress below 4.5 MB or configure Cloudinary.";
+    return { ok: false, error: msg };
+  }
+
+  const cloudForm = new FormData();
+  cloudForm.append("file", file);
+  cloudForm.append("api_key", sigJson.apiKey);
+  cloudForm.append("timestamp", String(sigJson.timestamp));
+  cloudForm.append("signature", sigJson.signature);
+  cloudForm.append("folder", sigJson.folder);
+
+  const cloudRes = await fetch(
+    `https://api.cloudinary.com/v1_1/${sigJson.cloudName}/image/upload`,
+    { method: "POST", body: cloudForm }
+  );
+  const cloudJson = await safeParseJson(cloudRes);
+  const cloudErrorObj =
+    cloudJson && typeof cloudJson.error === "object" && cloudJson.error !== null
+      ? (cloudJson.error as Record<string, unknown>)
+      : null;
+
+  if (
+    !cloudRes.ok ||
+    !cloudJson ||
+    typeof cloudJson.secure_url !== "string" ||
+    typeof cloudJson.public_id !== "string"
+  ) {
+    return {
+      ok: false,
+      error:
+        (typeof cloudErrorObj?.message === "string" && cloudErrorObj.message) ||
+        "Direct Cloudinary upload failed.",
+    };
+  }
+
+  const registerRes = await fetch("/api/reporter/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      url: cloudJson.secure_url,
+      publicId: cloudJson.public_id,
+      fileName: file.name,
+      mimeType: file.type || "image/jpeg",
+      sizeBytes: file.size,
+      width: typeof cloudJson.width === "number" ? cloudJson.width : undefined,
+      height: typeof cloudJson.height === "number" ? cloudJson.height : undefined,
+    }),
+  });
+  const registerJson = await safeParseJson(registerRes);
+
+  return {
+    ok: true,
+    url: cloudJson.secure_url,
+    publicId: cloudJson.public_id,
+    mediaId:
+      typeof registerJson?.mediaId === "string" ? registerJson.mediaId : null,
+  };
+}
+
+/**
+ * Shared client upload helper for Admin and Reporter portals.
+ * Validates file type/size locally, posts to `/api/reporter/upload` with safe
+ * non-JSON error handling, and falls back to signed direct Cloudinary upload
+ * if a serverless proxy rejects >4.5 MB payloads with HTTP 413.
+ */
+export async function uploadImageViaApi(
+  file: File,
+  options?: { folder?: "news-media" | "ad-banners" }
+): Promise<UploadClientResult> {
+  const validationError = validateClientImageFile(file);
+  if (validationError) {
+    return { ok: false, error: validationError };
+  }
+
+  try {
+    const body = new FormData();
+    body.append("file", file);
+    if (options?.folder) {
+      body.append("folder", options.folder);
+    }
+
+    const response = await fetch("/api/reporter/upload", {
+      method: "POST",
+      body,
+    });
+
+    if (response.status === 413) {
+      return await tryDirectCloudinaryUpload(file, options?.folder);
+    }
+
+    const json = await safeParseJson(response);
+
+    if (!response.ok || !json || typeof json.url !== "string") {
+      const errorMsg =
+        (typeof json?.error === "string" && json.error) ||
+        `Upload failed (HTTP ${response.status}).`;
+      return { ok: false, error: errorMsg };
+    }
+
+    return {
+      ok: true,
+      url: json.url,
+      publicId: typeof json.publicId === "string" ? json.publicId : "",
+      mediaId: typeof json.mediaId === "string" ? json.mediaId : null,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "Network error while uploading image. Please check your connection.",
+    };
+  }
+}

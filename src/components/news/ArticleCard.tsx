@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { PublishedArticle } from "@/data/articles";
-import { ShareButtons } from "@/components/news/ShareButtons";
+import { ShareButtons } from "@/components/shared/ShareButtons";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 

@@ -1,0 +1,102 @@
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  createCloudinaryUploadSignature,
+  isCloudinaryConfigured,
+} from "@/lib/cloudinary/server";
+import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/utils/rate-limit";
+import type { Profile } from "@/types/database";
+
+export async function POST(request: NextRequest) {
+  try {
+    if (!isCloudinaryConfigured()) {
+      return NextResponse.json(
+        { error: "Cloudinary signed upload is not configured." },
+        { status: 503 }
+      );
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401 }
+      );
+    }
+
+    const { data: profileData, error: profileError } = await supabase
+      .from("profiles")
+      .select("id, role, is_active")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const profile = profileData as Pick<
+      Profile,
+      "id" | "role" | "is_active"
+    > | null;
+
+    if (
+      profileError ||
+      !profile ||
+      !profile.is_active ||
+      (profile.role !== "reporter" && profile.role !== "owner")
+    ) {
+      return NextResponse.json(
+        { error: "Active reporter or owner role required." },
+        { status: 403 }
+      );
+    }
+
+    const clientIp = getClientIpFromHeaders(request.headers);
+    const rate = checkRateLimit({
+      key: `cloudinary-sign:${user.id}:${clientIp}`,
+      limit: 30,
+      windowMs: 60_000,
+    });
+
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Signature rate limit exceeded. Try again in ${rate.retryAfterSeconds} seconds.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
+    let requestedFolder = "";
+    try {
+      const body = (await request.json()) as { folder?: unknown };
+      if (typeof body?.folder === "string") {
+        requestedFolder = body.folder;
+      }
+    } catch {
+      // Allow empty JSON body -> default news-media folder
+    }
+
+    const folder =
+      requestedFolder === "ad-banners" && profile.role === "owner"
+        ? "telangana-coverage/ad-banners"
+        : `telangana-coverage/news-media/${user.id}`;
+
+    const payload = createCloudinaryUploadSignature(folder);
+    return NextResponse.json(payload);
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Unable to generate Cloudinary upload signature.",
+      },
+      { status: 500 }
+    );
+  }
+}

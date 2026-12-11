@@ -1,0 +1,111 @@
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
+import { CACHE_TAGS } from "@/lib/cache/tags";
+import { createPublicClient } from "@/lib/supabase/public";
+import type { SiteSettings } from "@/types/database";
+
+export interface SiteSocialLinks {
+  facebookUrl: string | null;
+  instagramUrl: string | null;
+  whatsappUrl: string | null;
+  twitterUrl: string | null;
+  youtubeChannelUrl: string | null;
+}
+
+export interface PublicSiteSettings {
+  brandNameEn: string;
+  brandNameTe: string;
+  tagline: string;
+  footerAboutEn: string | null;
+  footerAboutTe: string | null;
+  social: SiteSocialLinks;
+}
+
+function normalizeHttpUrl(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return trimmed;
+  }
+  return null;
+}
+
+function buildWhatsAppUrl(phone: string | null | undefined): string | null {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}`;
+}
+
+const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
+  brandNameEn: "TELANGANA COVERAGE",
+  brandNameTe: "తెలంగాణ కవరేజ్",
+  tagline: "Independent Digital News Across 33 Districts",
+  footerAboutEn: null,
+  footerAboutTe: null,
+  social: {
+    facebookUrl: null,
+    instagramUrl: null,
+    whatsappUrl: null,
+    twitterUrl: null,
+    youtubeChannelUrl: null,
+  },
+};
+
+const fetchSiteSettingsCached = unstable_cache(
+  async (): Promise<PublicSiteSettings> => {
+    try {
+      const supabase = createPublicClient();
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select(
+          "brand_name_en, brand_name_te, tagline, contact_phone, facebook_url, instagram_url, twitter_url, youtube_channel_url, footer_about_en, footer_about_te"
+        )
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error || !data) {
+        return DEFAULT_PUBLIC_SETTINGS;
+      }
+
+      const row = data as Pick<
+        SiteSettings,
+        | "brand_name_en"
+        | "brand_name_te"
+        | "tagline"
+        | "contact_phone"
+        | "facebook_url"
+        | "instagram_url"
+        | "twitter_url"
+        | "youtube_channel_url"
+        | "footer_about_en"
+        | "footer_about_te"
+      >;
+
+      return {
+        brandNameEn: row.brand_name_en || DEFAULT_PUBLIC_SETTINGS.brandNameEn,
+        brandNameTe: row.brand_name_te || DEFAULT_PUBLIC_SETTINGS.brandNameTe,
+        tagline: row.tagline || DEFAULT_PUBLIC_SETTINGS.tagline,
+        footerAboutEn: row.footer_about_en ?? null,
+        footerAboutTe: row.footer_about_te ?? null,
+        social: {
+          facebookUrl: normalizeHttpUrl(row.facebook_url),
+          instagramUrl: normalizeHttpUrl(row.instagram_url),
+          whatsappUrl: buildWhatsAppUrl(row.contact_phone),
+          twitterUrl: normalizeHttpUrl(row.twitter_url),
+          youtubeChannelUrl: normalizeHttpUrl(row.youtube_channel_url),
+        },
+      };
+    } catch {
+      return DEFAULT_PUBLIC_SETTINGS;
+    }
+  },
+  ["public-site-settings"],
+  { revalidate: 60, tags: [CACHE_TAGS.siteSettings] }
+);
+
+export const getPublicSiteSettings = cache(
+  async (): Promise<PublicSiteSettings> => {
+    return fetchSiteSettingsCached();
+  }
+);

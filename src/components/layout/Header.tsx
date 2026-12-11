@@ -2,6 +2,8 @@ import Link from "next/link";
 import { DistrictBar } from "@/components/layout/DistrictBar";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
+import { SocialIconBar } from "@/components/shared/SocialIconBar";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import type { Locale } from "@/i18n/config";
 import { formatIstDate } from "@/lib/utils/date";
 
@@ -30,9 +32,10 @@ const NAV_CATEGORIES: ReadonlyArray<{
   { slug: "technology", labelTe: "టెక్నాలజీ", labelEn: "Technology" },
 ];
 
-export function Header({ locale }: HeaderProps) {
+export async function Header({ locale }: HeaderProps) {
   const isTelugu = locale === "te";
   const istDate = `${formatIstDate(new Date(), locale, { includeWeekday: true })} (IST)`;
+  const siteSettings = await getPublicSiteSettings();
 
   return (
     <header className="w-full max-w-full bg-tc-white">
@@ -80,18 +83,25 @@ export function Header({ locale }: HeaderProps) {
       {/* Compact Newspaper Masthead + Header Banner Ad Slot */}
       <div className="border-b border-tc-border bg-tc-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 md:flex-row">
-          <Link
-            href={`/${locale}`}
-            className="flex flex-col items-center md:items-start"
-          >
-            <span className="text-xl font-extrabold tracking-tight text-tc-black sm:text-2xl lg:text-3xl">
-              <span className="text-tc-red">TELANGANA</span> COVERAGE
-            </span>
-            <span className="text-xs font-semibold text-tc-ink-muted sm:text-sm">
-              తెలంగాణ కవరేజ్ •{" "}
-              {isTelugu ? "నిజాయితీ గల జర్నలిజం" : "Independent Digital News"}
-            </span>
-          </Link>
+          <div className="flex flex-col items-center md:items-start">
+            <Link
+              href={`/${locale}`}
+              className="flex flex-col items-center md:items-start"
+            >
+              <span className="text-xl font-extrabold tracking-tight text-tc-black sm:text-2xl lg:text-3xl">
+                <span className="text-tc-red">TELANGANA</span> COVERAGE
+              </span>
+              <span className="text-xs font-semibold text-tc-ink-muted sm:text-sm">
+                తెలంగాణ కవరేజ్ •{" "}
+                {isTelugu ? "నిజాయితీ గల జర్నలిజం" : "Independent Digital News"}
+              </span>
+            </Link>
+            <SocialIconBar
+              links={siteSettings.social}
+              locale={locale}
+              className="mt-2.5"
+            />
+          </div>
 
           <div className="hidden w-full max-w-[728px] md:block">
             <AdSlot placement="header_banner" locale={locale} />

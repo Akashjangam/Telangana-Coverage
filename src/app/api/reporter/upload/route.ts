@@ -1,16 +1,26 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { uploadImageBufferToCloudinary } from "@/lib/cloudinary/server";
+import {
+  isCloudinaryConfigured,
+  uploadImageBufferToCloudinary,
+} from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/utils/rate-limit";
 import type { Profile } from "@/types/database";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
 ]);
-const ALLOWED_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
+
+const EXTENSION_TO_MIME: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
 
 function sanitizeBaseName(originalName: string): {
   baseName: string;
@@ -30,6 +40,46 @@ function sanitizeBaseName(originalName: string): {
     baseName: stem || "image",
     extension: ext,
   };
+}
+
+function normalizeMimeType(rawType: string, extension: string): string | null {
+  const normalized = rawType.trim().toLowerCase();
+  if (normalized === "image/jpg") return "image/jpeg";
+  if (ALLOWED_MIME_TYPES.has(normalized)) return normalized;
+  if (!normalized && extension in EXTENSION_TO_MIME) {
+    return EXTENSION_TO_MIME[extension];
+  }
+  return null;
+}
+
+function matchesImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
+  if (buffer.length < 12) return false;
+
+  if (mimeType === "image/jpeg") {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+
+  if (mimeType === "image/png") {
+    return (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+
+  if (mimeType === "image/webp") {
+    return (
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+
+  return false;
 }
 
 export async function POST(request: NextRequest) {
@@ -91,7 +141,84 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const formData = await request.formData();
+    // Optional JSON registration after direct signed Cloudinary upload
+    const contentType = request.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return NextResponse.json(
+          { error: "Invalid JSON registration payload." },
+          { status: 400 }
+        );
+      }
+
+      const url = typeof body.url === "string" ? body.url.trim() : "";
+      const publicId =
+        typeof body.publicId === "string" ? body.publicId.trim() : "";
+      const fileName =
+        typeof body.fileName === "string" && body.fileName.trim()
+          ? body.fileName.trim().slice(0, 200)
+          : "image.jpg";
+      const mimeType =
+        typeof body.mimeType === "string" &&
+        ALLOWED_MIME_TYPES.has(body.mimeType)
+          ? body.mimeType
+          : "image/jpeg";
+      const sizeBytes =
+        typeof body.sizeBytes === "number" && body.sizeBytes > 0
+          ? Math.min(body.sizeBytes, MAX_FILE_BYTES)
+          : null;
+      const width =
+        typeof body.width === "number" && body.width > 0 ? body.width : null;
+      const height =
+        typeof body.height === "number" && body.height > 0 ? body.height : null;
+
+      if (
+        !url.startsWith("https://res.cloudinary.com/") ||
+        !publicId.startsWith("telangana-coverage/")
+      ) {
+        return NextResponse.json(
+          { error: "Invalid Cloudinary media reference." },
+          { status: 400 }
+        );
+      }
+
+      const { data: mediaRow, error: mediaInsertError } = await supabase
+        .from("media")
+        .insert({
+          uploader_id: user.id,
+          file_name: fileName,
+          storage_path: publicId,
+          public_url: url,
+          mime_type: mimeType,
+          size_bytes: sizeBytes,
+          width,
+          height,
+        })
+        .select("id")
+        .single();
+
+      return NextResponse.json({
+        url,
+        publicId,
+        mediaId: mediaInsertError ? null : (mediaRow?.id as string) ?? null,
+        width: width ?? 0,
+        height: height ?? 0,
+      });
+    }
+
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid multipart upload request." },
+        { status: 400 }
+      );
+    }
+
     const fileEntry = formData.get("file");
 
     if (!(fileEntry instanceof File) || fileEntry.size === 0) {
@@ -108,44 +235,92 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!ALLOWED_MIME_TYPES.has(fileEntry.type)) {
+    const { baseName, extension } = sanitizeBaseName(fileEntry.name);
+    if (!(extension in EXTENSION_TO_MIME)) {
+      return NextResponse.json(
+        { error: "Invalid image extension. Use .jpg, .jpeg, .png, or .webp." },
+        { status: 400 }
+      );
+    }
+
+    const resolvedMimeType = normalizeMimeType(fileEntry.type, extension);
+    if (!resolvedMimeType) {
       return NextResponse.json(
         { error: "Only JPEG, PNG, and WebP images are supported." },
         { status: 400 }
       );
     }
 
-    const { baseName, extension } = sanitizeBaseName(fileEntry.name);
-    if (!ALLOWED_EXTENSIONS.has(extension)) {
+    const fileBuffer = Buffer.from(await fileEntry.arrayBuffer());
+    if (!matchesImageMagicBytes(fileBuffer, resolvedMimeType)) {
       return NextResponse.json(
-        { error: "Invalid image file extension." },
+        { error: "File content does not match a valid JPEG, PNG, or WebP image." },
         { status: 400 }
       );
     }
 
     const requestedFolder = String(formData.get("folder") ?? "");
-    const folder =
-      requestedFolder === "ad-banners" && profile.role === "owner"
+    const isAdBanner =
+      requestedFolder === "ad-banners" && profile.role === "owner";
+
+    let publicUrl = "";
+    let storagePath = "";
+    let width: number | null = null;
+    let height: number | null = null;
+
+    if (isCloudinaryConfigured()) {
+      const folder = isAdBanner
         ? "telangana-coverage/ad-banners"
         : `telangana-coverage/news-media/${user.id}`;
+      const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
+        folder,
+        publicId: `${Date.now()}-${baseName}`,
+      });
+      publicUrl = uploadResult.secureUrl;
+      storagePath = uploadResult.publicId;
+      width = uploadResult.width || null;
+      height = uploadResult.height || null;
+    } else {
+      const bucket = isAdBanner ? "ad-banners" : "news-media";
+      const objectPath = isAdBanner
+        ? `${Date.now()}-${baseName}.${extension}`
+        : `${user.id}/${Date.now()}-${baseName}.${extension}`;
 
-    const fileBuffer = Buffer.from(await fileEntry.arrayBuffer());
-    const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
-      folder,
-      publicId: `${Date.now()}-${baseName}`,
-    });
+      const { error: storageError } = await supabase.storage
+        .from(bucket)
+        .upload(objectPath, fileBuffer, {
+          contentType: resolvedMimeType,
+          upsert: false,
+        });
+
+      if (storageError) {
+        return NextResponse.json(
+          {
+            error: `Storage upload failed (${bucket}): ${storageError.message}`,
+          },
+          { status: 500 }
+        );
+      }
+
+      const {
+        data: { publicUrl: supabasePublicUrl },
+      } = supabase.storage.from(bucket).getPublicUrl(objectPath);
+
+      publicUrl = supabasePublicUrl;
+      storagePath = `${bucket}/${objectPath}`;
+    }
 
     const { data: mediaRow, error: mediaInsertError } = await supabase
       .from("media")
       .insert({
         uploader_id: user.id,
         file_name: fileEntry.name,
-        storage_path: uploadResult.publicId,
-        public_url: uploadResult.secureUrl,
-        mime_type: fileEntry.type,
+        storage_path: storagePath,
+        public_url: publicUrl,
+        mime_type: resolvedMimeType,
         size_bytes: fileEntry.size,
-        width: uploadResult.width || null,
-        height: uploadResult.height || null,
+        width,
+        height,
       })
       .select("id")
       .single();
@@ -153,21 +328,22 @@ export async function POST(request: NextRequest) {
     if (mediaInsertError || !mediaRow) {
       return NextResponse.json(
         {
-          url: uploadResult.secureUrl,
-          publicId: uploadResult.publicId,
+          url: publicUrl,
+          publicId: storagePath,
           mediaId: null,
-          warning: "Image uploaded to Cloudinary, but failed to save media metadata.",
+          warning:
+            "Image uploaded, but failed to save media metadata record.",
         },
         { status: 201 }
       );
     }
 
     return NextResponse.json({
-      url: uploadResult.secureUrl,
-      publicId: uploadResult.publicId,
+      url: publicUrl,
+      publicId: storagePath,
       mediaId: mediaRow.id as string,
-      width: uploadResult.width,
-      height: uploadResult.height,
+      width: width ?? 0,
+      height: height ?? 0,
     });
   } catch (err) {
     return NextResponse.json(
@@ -175,7 +351,7 @@ export async function POST(request: NextRequest) {
         error:
           err instanceof Error
             ? err.message
-            : "Upload failed. Verify Cloudinary environment configuration.",
+            : "Upload failed. Verify storage or Cloudinary configuration.",
       },
       { status: 500 }
     );

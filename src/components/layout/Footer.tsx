@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SocialIconBar } from "@/components/shared/SocialIconBar";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import type { Locale } from "@/i18n/config";
 
 interface FooterProps {
@@ -18,9 +20,15 @@ const FOOTER_SECTIONS: ReadonlyArray<{
   { slug: "education-jobs", labelTe: "విద్య & ఉద్యోగాలు", labelEn: "Education & Jobs" },
 ];
 
-export function Footer({ locale }: FooterProps) {
+export async function Footer({ locale }: FooterProps) {
   const isTelugu = locale === "te";
   const currentYear = new Date().getFullYear();
+  const siteSettings = await getPublicSiteSettings();
+  const footerAbout = isTelugu
+    ? siteSettings.footerAboutTe ||
+      "తెలంగాణలోని 33 జిల్లాల తాజా వార్తలు, రాజకీయ విశ్లేషణలు, లైవ్ టీవీ మరియు ప్రత్యేక కథనాలు."
+    : siteSettings.footerAboutEn ||
+      "Trusted bilingual news portal covering all 33 districts of Telangana with breaking updates and live television.";
 
   return (
     <footer className="mt-12 border-t border-tc-border bg-tc-black text-tc-white">
@@ -30,11 +38,12 @@ export function Footer({ locale }: FooterProps) {
             <span className="text-tc-red">TELANGANA</span> COVERAGE
           </h2>
           <p className="mt-1 text-sm font-medium text-zinc-300">తెలంగాణ కవరేజ్</p>
-          <p className="mt-3 text-sm text-zinc-400">
-            {isTelugu
-              ? "తెలంగాణలోని 33 జిల్లాల తాజా వార్తలు, రాజకీయ విశ్లేషణలు, లైవ్ టీవీ మరియు ప్రత్యేక కథనాలు."
-              : "Trusted bilingual news portal covering all 33 districts of Telangana with breaking updates and live television."}
-          </p>
+          <p className="mt-3 text-sm text-zinc-400">{footerAbout}</p>
+          <SocialIconBar
+            links={siteSettings.social}
+            locale={locale}
+            className="mt-4"
+          />
         </div>
 
         <div>

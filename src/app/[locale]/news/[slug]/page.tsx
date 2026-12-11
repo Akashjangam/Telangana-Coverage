@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { SectionHeader } from "@/components/home/SectionHeader";
 import { ArticleCard } from "@/components/news/ArticleCard";
-import { ShareButtons } from "@/components/news/ShareButtons";
+import { ShareButtons } from "@/components/shared/ShareButtons";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import {
