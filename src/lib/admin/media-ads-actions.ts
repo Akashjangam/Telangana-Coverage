@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
 import { requireOwner } from "@/lib/auth/guards";
+import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   extractYouTubeId,
@@ -620,6 +621,29 @@ export async function deleteAdvertisementAction(
 
   try {
     const supabase = await createClient();
+    const { data: adRow } = await supabase
+      .from("advertisements")
+      .select("image_url")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (adRow?.image_url && String(adRow.image_url).includes("res.cloudinary.com")) {
+      const { data: mediaMatch } = await supabase
+        .from("media")
+        .select("id, storage_path")
+        .eq("public_url", adRow.image_url)
+        .maybeSingle();
+
+      if (mediaMatch?.storage_path) {
+        try {
+          await deleteCloudinaryAsset(mediaMatch.storage_path as string);
+          await supabase.from("media").delete().eq("id", mediaMatch.id);
+        } catch {
+          // Do not block ad deletion if remote cleanup fails
+        }
+      }
+    }
+
     const { error } = await supabase
       .from("advertisements")
       .delete()

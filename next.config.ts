@@ -6,7 +6,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com",
-  "img-src 'self' data: blob: https://*.supabase.co https://i.ytimg.com https://img.youtube.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://*.supabase.co https://i.ytimg.com https://img.youtube.com",
   "connect-src 'self' https://*.supabase.co",
   "object-src 'none'",
   "base-uri 'self'",
@@ -17,6 +17,10 @@ const CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
       {
         protocol: "https",
         hostname: "**.supabase.co",

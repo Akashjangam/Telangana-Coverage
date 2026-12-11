@@ -100,6 +100,7 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
     try {
       const body = new FormData();
       body.append("file", file);
+      body.append("folder", "ad-banners");
       const res = await fetch("/api/reporter/upload", { method: "POST", body });
       const json = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !json.url) {

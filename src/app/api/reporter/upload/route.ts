@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { uploadImageBufferToCloudinary } from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/utils/rate-limit";
 import type { Profile } from "@/types/database";
@@ -10,10 +11,9 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/webp",
 ]);
 const ALLOWED_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
-const MEDIA_BUCKET = "news-media";
 
-function sanitizeFileName(originalName: string): {
-  safeName: string;
+function sanitizeBaseName(originalName: string): {
+  baseName: string;
   extension: string;
 } {
   const parts = originalName.split(".");
@@ -27,7 +27,7 @@ function sanitizeFileName(originalName: string): {
     .slice(0, 60);
 
   return {
-    safeName: `${stem || "image"}.${ext}`,
+    baseName: stem || "image",
     extension: ext,
   };
 }
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { safeName, extension } = sanitizeFileName(fileEntry.name);
+    const { baseName, extension } = sanitizeBaseName(fileEntry.name);
     if (!ALLOWED_EXTENSIONS.has(extension)) {
       return NextResponse.json(
         { error: "Invalid image file extension." },
@@ -123,61 +123,59 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const storagePath = `${user.id}/${Date.now()}-${safeName}`;
-    const fileBuffer = await fileEntry.arrayBuffer();
+    const requestedFolder = String(formData.get("folder") ?? "");
+    const folder =
+      requestedFolder === "ad-banners" && profile.role === "owner"
+        ? "telangana-coverage/ad-banners"
+        : `telangana-coverage/news-media/${user.id}`;
 
-    const { error: uploadError } = await supabase.storage
-      .from(MEDIA_BUCKET)
-      .upload(storagePath, fileBuffer, {
-        contentType: fileEntry.type,
-        upsert: false,
-      });
-
-    if (uploadError) {
-      return NextResponse.json(
-        {
-          error:
-            "Unable to upload image to Supabase Storage. Ensure the 'news-media' bucket and environment keys are configured.",
-        },
-        { status: 500 }
-      );
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from(MEDIA_BUCKET)
-      .getPublicUrl(storagePath);
-
-    const publicUrl = publicUrlData.publicUrl;
+    const fileBuffer = Buffer.from(await fileEntry.arrayBuffer());
+    const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
+      folder,
+      publicId: `${Date.now()}-${baseName}`,
+    });
 
     const { data: mediaRow, error: mediaInsertError } = await supabase
       .from("media")
       .insert({
         uploader_id: user.id,
         file_name: fileEntry.name,
-        storage_path: storagePath,
-        public_url: publicUrl,
+        storage_path: uploadResult.publicId,
+        public_url: uploadResult.secureUrl,
         mime_type: fileEntry.type,
         size_bytes: fileEntry.size,
+        width: uploadResult.width || null,
+        height: uploadResult.height || null,
       })
       .select("id")
       .single();
 
     if (mediaInsertError || !mediaRow) {
       return NextResponse.json(
-        { error: "Image uploaded but failed to save media metadata." },
-        { status: 500 }
+        {
+          url: uploadResult.secureUrl,
+          publicId: uploadResult.publicId,
+          mediaId: null,
+          warning: "Image uploaded to Cloudinary, but failed to save media metadata.",
+        },
+        { status: 201 }
       );
     }
 
     return NextResponse.json({
-      url: publicUrl,
+      url: uploadResult.secureUrl,
+      publicId: uploadResult.publicId,
       mediaId: mediaRow.id as string,
+      width: uploadResult.width,
+      height: uploadResult.height,
     });
-  } catch {
+  } catch (err) {
     return NextResponse.json(
       {
         error:
-          "Upload failed. Verify Supabase Storage ('news-media') and .env.local configuration.",
+          err instanceof Error
+            ? err.message
+            : "Upload failed. Verify Cloudinary environment configuration.",
       },
       { status: 500 }
     );

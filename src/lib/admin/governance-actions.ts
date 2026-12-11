@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
 import { requireOwner } from "@/lib/auth/guards";
+import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -499,14 +500,24 @@ export async function deleteMediaAction(
 
     const storagePath = mediaRow.storage_path as string;
     const publicUrl = mediaRow.public_url as string;
-    const bucket =
-      publicUrl.includes("/ad-banners/") ||
-      storagePath.startsWith("ad-banners/")
-        ? "ad-banners"
-        : "news-media";
+    const isCloudinaryAsset =
+      publicUrl.includes("res.cloudinary.com") ||
+      storagePath.startsWith("telangana-coverage/");
 
-    const cleanStoragePath = storagePath.replace(/^(news-media|ad-banners)\//, "");
-    await adminClient.storage.from(bucket).remove([cleanStoragePath]);
+    if (isCloudinaryAsset) {
+      await deleteCloudinaryAsset(storagePath);
+    } else {
+      const bucket =
+        publicUrl.includes("/ad-banners/") ||
+        storagePath.startsWith("ad-banners/")
+          ? "ad-banners"
+          : "news-media";
+      const cleanStoragePath = storagePath.replace(
+        /^(news-media|ad-banners)\//,
+        ""
+      );
+      await adminClient.storage.from(bucket).remove([cleanStoragePath]);
+    }
 
     const { error: deleteError } = await adminClient
       .from("media")
@@ -522,7 +533,7 @@ export async function deleteMediaAction(
 
     await logGovernanceAudit(owner.id, "media.deleted", "media", mediaId, {
       file_name: mediaRow.file_name,
-      bucket,
+      provider: isCloudinaryAsset ? "cloudinary" : "supabase_storage",
     });
 
     revalidateGovernancePaths();
