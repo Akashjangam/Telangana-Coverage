@@ -294,6 +294,7 @@ export default async function ArticleDetailPage({
               title={article.title}
               url={shareUrl}
               locale={locale}
+              variant="bar"
             />
             <LanguageSwitcher
               locale={locale}
@@ -384,6 +385,7 @@ export default async function ArticleDetailPage({
               title={article.title}
               url={shareUrl}
               locale={locale}
+              variant="bar"
             />
             <LanguageSwitcher
               locale={locale}

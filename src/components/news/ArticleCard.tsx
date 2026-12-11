@@ -1,22 +1,30 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { PublishedArticle } from "@/data/articles";
+import { ShareButtons } from "@/components/news/ShareButtons";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 
 interface ArticleCardProps {
   article: PublishedArticle;
   variant?: "featured" | "horizontal" | "compact";
+  showShare?: boolean;
   className?: string;
 }
 
 export function ArticleCard({
   article,
   variant = "horizontal",
+  showShare,
   className,
 }: ArticleCardProps) {
   const isTelugu = article.locale === "te";
   const href = `/${article.locale}/news/${article.slug}`;
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    "http://localhost:3000";
+  const shareUrl = `${siteUrl}${href}`;
+  const shouldShowShare = showShare ?? variant === "featured";
   const categoryName = isTelugu
     ? article.category.name_te
     : article.category.name_en;
@@ -96,10 +104,20 @@ export function ArticleCard({
             </p>
           )}
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-            <span className="font-semibold text-tc-ink-muted">{reporterName}</span>
-            <span>•</span>
-            <time dateTime={article.publishedAt}>{timestamp}</time>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-tc-border/70 pt-2.5 text-xs text-zinc-600">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-tc-ink-muted">{reporterName}</span>
+              <span>•</span>
+              <time dateTime={article.publishedAt}>{timestamp}</time>
+            </div>
+            {shouldShowShare && (
+              <ShareButtons
+                title={article.title}
+                url={shareUrl}
+                locale={article.locale}
+                variant="compact"
+              />
+            )}
           </div>
         </div>
       </article>
@@ -215,14 +233,24 @@ export function ArticleCard({
           )}
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
-          <span className="truncate font-medium text-tc-ink-muted">
-            {reporterName}
-          </span>
-          <span>•</span>
-          <time dateTime={article.publishedAt} className="shrink-0">
-            {timestamp}
-          </time>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="truncate font-medium text-tc-ink-muted">
+              {reporterName}
+            </span>
+            <span>•</span>
+            <time dateTime={article.publishedAt} className="shrink-0">
+              {timestamp}
+            </time>
+          </div>
+          {shouldShowShare && (
+            <ShareButtons
+              title={article.title}
+              url={shareUrl}
+              locale={article.locale}
+              variant="compact"
+            />
+          )}
         </div>
       </div>
     </article>
