@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  formatUploadError,
   isCloudinaryConfigured,
   uploadImageBufferToCloudinary,
 } from "@/lib/cloudinary/server";
@@ -200,12 +201,22 @@ export async function POST(request: NextRequest) {
         .select("id")
         .single();
 
+      if (mediaInsertError) {
+        console.error("[reporter/upload] public.media JSON registration failed:", {
+          publicId,
+          error: mediaInsertError,
+        });
+      }
+
       return NextResponse.json({
         url,
         publicId,
         mediaId: mediaInsertError ? null : (mediaRow?.id as string) ?? null,
         width: width ?? 0,
         height: height ?? 0,
+        ...(mediaInsertError
+          ? { warning: `Uploaded, but public.media insert failed: ${mediaInsertError.message}` }
+          : {}),
       });
     }
 
@@ -272,14 +283,24 @@ export async function POST(request: NextRequest) {
       const folder = isAdBanner
         ? "telangana-coverage/ad-banners"
         : `telangana-coverage/news-media/${user.id}`;
-      const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
-        folder,
-        publicId: `${Date.now()}-${baseName}`,
-      });
-      publicUrl = uploadResult.secureUrl;
-      storagePath = uploadResult.publicId;
-      width = uploadResult.width || null;
-      height = uploadResult.height || null;
+      try {
+        const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
+          folder,
+          publicId: `${Date.now()}-${baseName}`,
+        });
+        publicUrl = uploadResult.secureUrl;
+        storagePath = uploadResult.publicId;
+        width = uploadResult.width || null;
+        height = uploadResult.height || null;
+      } catch (cloudinaryErr) {
+        const reason = formatUploadError(cloudinaryErr);
+        console.error("[reporter/upload] Cloudinary upload error:", {
+          folder,
+          reason,
+          raw: cloudinaryErr,
+        });
+        return NextResponse.json({ error: reason }, { status: 502 });
+      }
     } else {
       const bucket = isAdBanner ? "ad-banners" : "news-media";
       const objectPath = isAdBanner
@@ -294,11 +315,21 @@ export async function POST(request: NextRequest) {
         });
 
       if (storageError) {
+        console.error("[reporter/upload] Supabase Storage upload error:", {
+          bucket,
+          objectPath,
+          error: storageError,
+        });
+        const lower = storageError.message.toLowerCase();
+        const statusCode =
+          lower.includes("row-level security") || lower.includes("permission")
+            ? 403
+            : 500;
         return NextResponse.json(
           {
-            error: `Storage upload failed (${bucket}): ${storageError.message}`,
+            error: `Supabase Storage (${bucket}) upload failed: ${storageError.message}`,
           },
-          { status: 500 }
+          { status: statusCode }
         );
       }
 
@@ -326,13 +357,17 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (mediaInsertError || !mediaRow) {
+      const dbMessage = mediaInsertError?.message || "No row returned.";
+      console.error("[reporter/upload] public.media insert failed:", {
+        storagePath,
+        error: mediaInsertError,
+      });
       return NextResponse.json(
         {
           url: publicUrl,
           publicId: storagePath,
           mediaId: null,
-          warning:
-            "Image uploaded, but failed to save media metadata record.",
+          warning: `Image uploaded, but failed to save public.media record: ${dbMessage}`,
         },
         { status: 201 }
       );
@@ -346,14 +381,8 @@ export async function POST(request: NextRequest) {
       height: height ?? 0,
     });
   } catch (err) {
-    return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Upload failed. Verify storage or Cloudinary configuration.",
-      },
-      { status: 500 }
-    );
+    const reason = formatUploadError(err);
+    console.error("[reporter/upload] Unhandled upload error:", err);
+    return NextResponse.json({ error: reason }, { status: 500 });
   }
 }

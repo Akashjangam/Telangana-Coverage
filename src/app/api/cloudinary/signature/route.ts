@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  createCloudinaryUploadSignature,
+  createCloudinaryUploadConfig,
+  formatUploadError,
   isCloudinaryConfigured,
 } from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,10 @@ export async function POST(request: NextRequest) {
   try {
     if (!isCloudinaryConfigured()) {
       return NextResponse.json(
-        { error: "Cloudinary signed upload is not configured." },
+        {
+          error:
+            "Cloudinary upload is not configured (missing NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, signed credentials, or NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET).",
+        },
         { status: 503 }
       );
     }
@@ -86,17 +90,11 @@ export async function POST(request: NextRequest) {
         ? "telangana-coverage/ad-banners"
         : `telangana-coverage/news-media/${user.id}`;
 
-    const payload = createCloudinaryUploadSignature(folder);
+    const payload = createCloudinaryUploadConfig(folder);
     return NextResponse.json(payload);
   } catch (err) {
-    return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Unable to generate Cloudinary upload signature.",
-      },
-      { status: 500 }
-    );
+    const reason = formatUploadError(err);
+    console.error("[cloudinary/signature] Error:", err);
+    return NextResponse.json({ error: reason }, { status: 500 });
   }
 }

@@ -43,15 +43,23 @@ export function validateClientImageFile(file: File): string | null {
   return null;
 }
 
-async function safeParseJson(
-  response: Response
-): Promise<Record<string, unknown> | null> {
+async function readParsedResponse(response: Response): Promise<{
+  json: Record<string, unknown> | null;
+  rawText: string;
+}> {
   try {
-    const text = await response.text();
-    if (!text) return null;
-    return JSON.parse(text) as Record<string, unknown>;
+    const rawText = await response.text();
+    if (!rawText) return { json: null, rawText: "" };
+    try {
+      return {
+        json: JSON.parse(rawText) as Record<string, unknown>,
+        rawText,
+      };
+    } catch {
+      return { json: null, rawText };
+    }
   } catch {
-    return null;
+    return { json: null, rawText: "" };
   }
 }
 
@@ -65,34 +73,46 @@ async function tryDirectCloudinaryUpload(
     body: JSON.stringify({ folder: folder ?? "news-media" }),
   });
 
-  const sigJson = await safeParseJson(sigRes);
+  const { json: sigJson, rawText: sigRaw } = await readParsedResponse(sigRes);
   if (
     !sigRes.ok ||
     !sigJson ||
-    typeof sigJson.signature !== "string" ||
     typeof sigJson.cloudName !== "string" ||
-    typeof sigJson.apiKey !== "string" ||
     typeof sigJson.folder !== "string"
   ) {
     const msg =
-      typeof sigJson?.error === "string"
-        ? sigJson.error
-        : "Image exceeds server limit (4.5 MB). Please compress below 4.5 MB or configure Cloudinary.";
+      (typeof sigJson?.error === "string" && sigJson.error) ||
+      sigRaw.slice(0, 200) ||
+      "Image exceeds server limit (4.5 MB). Please compress below 4.5 MB or configure Cloudinary.";
     return { ok: false, error: msg };
   }
 
   const cloudForm = new FormData();
   cloudForm.append("file", file);
-  cloudForm.append("api_key", sigJson.apiKey);
-  cloudForm.append("timestamp", String(sigJson.timestamp));
-  cloudForm.append("signature", sigJson.signature);
   cloudForm.append("folder", sigJson.folder);
+
+  if (sigJson.mode === "unsigned" && typeof sigJson.uploadPreset === "string") {
+    cloudForm.append("upload_preset", sigJson.uploadPreset);
+  } else if (
+    typeof sigJson.apiKey === "string" &&
+    typeof sigJson.signature === "string"
+  ) {
+    cloudForm.append("api_key", sigJson.apiKey);
+    cloudForm.append("timestamp", String(sigJson.timestamp));
+    cloudForm.append("signature", sigJson.signature);
+  } else {
+    return {
+      ok: false,
+      error: "Cloudinary upload configuration is incomplete.",
+    };
+  }
 
   const cloudRes = await fetch(
     `https://api.cloudinary.com/v1_1/${sigJson.cloudName}/image/upload`,
     { method: "POST", body: cloudForm }
   );
-  const cloudJson = await safeParseJson(cloudRes);
+  const { json: cloudJson, rawText: cloudRaw } =
+    await readParsedResponse(cloudRes);
   const cloudErrorObj =
     cloudJson && typeof cloudJson.error === "object" && cloudJson.error !== null
       ? (cloudJson.error as Record<string, unknown>)
@@ -108,7 +128,9 @@ async function tryDirectCloudinaryUpload(
       ok: false,
       error:
         (typeof cloudErrorObj?.message === "string" && cloudErrorObj.message) ||
-        "Direct Cloudinary upload failed.",
+        (typeof cloudJson?.message === "string" && cloudJson.message) ||
+        cloudRaw.slice(0, 200) ||
+        `Direct Cloudinary upload failed (HTTP ${cloudRes.status}).`,
     };
   }
 
@@ -125,7 +147,7 @@ async function tryDirectCloudinaryUpload(
       height: typeof cloudJson.height === "number" ? cloudJson.height : undefined,
     }),
   });
-  const registerJson = await safeParseJson(registerRes);
+  const { json: registerJson } = await readParsedResponse(registerRes);
 
   return {
     ok: true,
@@ -139,8 +161,8 @@ async function tryDirectCloudinaryUpload(
 /**
  * Shared client upload helper for Admin and Reporter portals.
  * Validates file type/size locally, posts to `/api/reporter/upload` with safe
- * non-JSON error handling, and falls back to signed direct Cloudinary upload
- * if a serverless proxy rejects >4.5 MB payloads with HTTP 413.
+ * non-JSON error handling, and falls back to signed/unsigned direct Cloudinary
+ * upload if a serverless proxy rejects >4.5 MB payloads with HTTP 413.
  */
 export async function uploadImageViaApi(
   file: File,
@@ -167,11 +189,12 @@ export async function uploadImageViaApi(
       return await tryDirectCloudinaryUpload(file, options?.folder);
     }
 
-    const json = await safeParseJson(response);
+    const { json, rawText } = await readParsedResponse(response);
 
     if (!response.ok || !json || typeof json.url !== "string") {
       const errorMsg =
         (typeof json?.error === "string" && json.error) ||
+        (rawText.trim() ? rawText.trim().slice(0, 200) : "") ||
         `Upload failed (HTTP ${response.status}).`;
       return { ok: false, error: errorMsg };
     }
@@ -182,10 +205,13 @@ export async function uploadImageViaApi(
       publicId: typeof json.publicId === "string" ? json.publicId : "",
       mediaId: typeof json.mediaId === "string" ? json.mediaId : null,
     };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      error: "Network error while uploading image. Please check your connection.",
+      error:
+        err instanceof Error
+          ? `Network error while uploading image: ${err.message}`
+          : "Network error while uploading image. Please check your connection.",
     };
   }
 }
