@@ -20,10 +20,7 @@ export function ArticleCard({
 }: ArticleCardProps) {
   const isTelugu = article.locale === "te";
   const href = `/${article.locale}/news/${article.slug}`;
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
-  const shareUrl = `${siteUrl}${href}`;
+  const shareUrl = href;
   const shouldShowShare = showShare ?? variant === "featured";
   const categoryName = isTelugu
     ? article.category.name_te

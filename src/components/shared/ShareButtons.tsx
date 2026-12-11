@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
 import {
   FacebookLineIcon,
@@ -15,82 +15,51 @@ import { cn } from "@/lib/utils/cn";
 
 interface ShareButtonsProps {
   title: string;
-  url: string;
+  url?: string;
   locale: Locale;
   variant?: "bar" | "compact";
   className?: string;
 }
 
-const subscribeNoop = () => () => {};
-const getNativeShareSupport = () =>
-  typeof navigator !== "undefined" && typeof navigator.share === "function";
-const getServerNativeShareSupport = () => false;
-
-function resolveShareUrl(url: string): string {
-  if (typeof window === "undefined") {
-    return url;
-  }
-
-  const trimmed = url.trim();
-  if (!trimmed) {
-    return window.location.href;
-  }
-
-  if (trimmed.startsWith("/")) {
-    return `${window.location.origin}${trimmed}`;
-  }
-
-  if (
-    trimmed.startsWith("http://localhost:") &&
-    window.location.hostname !== "localhost"
-  ) {
+async function copyTextWithFallback(value: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
-      const parsed = new URL(trimmed);
-      return `${window.location.origin}${parsed.pathname}${parsed.search}`;
+      await navigator.clipboard.writeText(value);
+      return true;
     } catch {
-      return window.location.href;
+      // Fallback to textarea copy below
     }
   }
 
-  return trimmed;
-}
+  if (typeof document === "undefined") {
+    return false;
+  }
 
-async function copyUrlToClipboard(value: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(value);
-    return true;
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return copied;
   } catch {
-    try {
-      const input = document.createElement("textarea");
-      input.value = value;
-      input.setAttribute("readonly", "");
-      input.style.position = "fixed";
-      input.style.opacity = "0";
-      document.body.appendChild(input);
-      input.select();
-      const copied = document.execCommand("copy");
-      document.body.removeChild(input);
-      return copied;
-    } catch {
-      return false;
-    }
+    return false;
   }
 }
 
 export function ShareButtons({
   title,
-  url,
+  url = "",
   locale,
   variant = "bar",
   className,
 }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const canNativeShare = useSyncExternalStore(
-    subscribeNoop,
-    getNativeShareSupport,
-    getServerNativeShareSupport
-  );
 
   useEffect(() => {
     return () => {
@@ -103,61 +72,108 @@ export function ShareButtons({
   const isTelugu = locale === "te";
   const isCompact = variant === "compact";
 
-  function openShareWindow(targetUrl: string) {
-    if (typeof window === "undefined") return;
-    window.open(targetUrl, "_blank", "noopener,noreferrer");
-  }
-
-  function handleWhatsAppShare() {
-    const shareUrl = resolveShareUrl(url);
-    openShareWindow(
-      `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title}\n${shareUrl}`)}`
-    );
-  }
-
-  function handleFacebookShare() {
-    const shareUrl = resolveShareUrl(url);
-    openShareWindow(
-      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
-    );
-  }
-
-  function handleXShare() {
-    const shareUrl = resolveShareUrl(url);
-    openShareWindow(
-      `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(shareUrl)}`
-    );
-  }
-
-  function handleTelegramShare() {
-    const shareUrl = resolveShareUrl(url);
-    openShareWindow(
-      `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(title)}`
-    );
-  }
-
-  async function handleCopy() {
-    const shareUrl = resolveShareUrl(url);
-    const didCopy = await copyUrlToClipboard(shareUrl);
-    if (didCopy) {
-      setCopied(true);
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
+  const getShareUrl = () => {
+    if (typeof window !== "undefined") {
+      const trimmed = url.trim();
+      if (!trimmed) return window.location.href;
+      try {
+        const resolved = new URL(trimmed, window.location.origin);
+        if (
+          resolved.hostname === "localhost" &&
+          window.location.hostname !== "localhost"
+        ) {
+          return `${window.location.origin}${resolved.pathname}${resolved.search}`;
+        }
+        return resolved.toString();
+      } catch {
+        return window.location.href;
       }
-      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    }
+    return url || "";
+  };
+
+  function showCopiedBadge() {
+    setCopied(true);
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function copyShareUrl() {
+    const shareUrl = getShareUrl();
+    const didCopy = await copyTextWithFallback(shareUrl);
+    if (didCopy) {
+      showCopiedBadge();
     }
   }
 
-  async function handleNativeShare() {
-    if (typeof navigator === "undefined" || typeof navigator.share !== "function") {
-      return;
+  function handleWhatsAppShare(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    const shareUrl = getShareUrl();
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title}\n${shareUrl}`)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
+  function handleFacebookShare(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    const shareUrl = getShareUrl();
+    window.open(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
+  function handleXShare(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    const shareUrl = getShareUrl();
+    window.open(
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(shareUrl)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
+  function handleTelegramShare(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    const shareUrl = getShareUrl();
+    window.open(
+      `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(title)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
+  async function handleCopyClick(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    await copyShareUrl();
+  }
+
+  async function handleNativeShare(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    const shareUrl = getShareUrl();
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function"
+    ) {
+      try {
+        await navigator.share({ title, url: shareUrl });
+        return;
+      } catch {
+        // Fallback to Copy Link if unsupported or cancelled
+      }
     }
-    const shareUrl = resolveShareUrl(url);
-    try {
-      await navigator.share({ title, url: shareUrl });
-    } catch {
-      // Ignore cancelled native share dialog
-    }
+    await copyShareUrl();
   }
 
   const tileClass = cn(
@@ -172,8 +188,8 @@ export function ShareButtons({
     x: isTelugu ? "X (Twitter) లో షేర్ చేయండి" : "Share on X",
     telegram: isTelugu ? "Telegram లో షేర్ చేయండి" : "Share on Telegram",
     copy: isTelugu ? "లింక్ కాపీ చేయండి" : "Copy Link",
-    copied: isTelugu ? "కాపీ అయింది" : "Copied",
-    native: isTelugu ? "మరిన్ని యాప్‌లలో షేర్ చేయండి" : "Share via device",
+    copied: isTelugu ? "కాపీ అయింది!" : "Copied!",
+    native: isTelugu ? "షేర్ చేయండి" : "Share",
   };
 
   return (
@@ -233,7 +249,7 @@ export function ShareButtons({
       <div className="relative inline-flex">
         <button
           type="button"
-          onClick={handleCopy}
+          onClick={handleCopyClick}
           aria-label={copied ? labels.copied : labels.copy}
           title={copied ? labels.copied : labels.copy}
           className={cn(
@@ -259,17 +275,15 @@ export function ShareButtons({
         )}
       </div>
 
-      {canNativeShare && (
-        <button
-          type="button"
-          onClick={handleNativeShare}
-          aria-label={labels.native}
-          title={labels.native}
-          className={tileClass}
-        >
-          <Share2 className={iconSizeClass} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={handleNativeShare}
+        aria-label={labels.native}
+        title={labels.native}
+        className={tileClass}
+      >
+        <Share2 className={iconSizeClass} strokeWidth={1.75} aria-hidden="true" />
+      </button>
     </div>
   );
 }

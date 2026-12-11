@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   FacebookLineIcon,
@@ -64,6 +65,7 @@ export function SocialIconBar({
   className,
 }: SocialIconBarProps) {
   const isTelugu = locale === "te";
+  const tileClass = cn(SOCIAL_TILE_BASE_CLASSES, SOCIAL_TILE_SIZE_CLASSES.bar);
 
   return (
     <div
@@ -71,31 +73,24 @@ export function SocialIconBar({
       aria-label={isTelugu ? "సోషల్ మీడియా లింక్‌లు" : "Social media links"}
     >
       {SOCIAL_ITEMS.map((item) => {
-        const href = links[item.key];
+        const rawHref = links[item.key]?.trim();
+        const isConfigured = Boolean(rawHref && rawHref !== "#");
         const platformName = isTelugu ? item.labelTe : item.labelEn;
-        const tileClass = cn(
-          SOCIAL_TILE_BASE_CLASSES,
-          SOCIAL_TILE_SIZE_CLASSES.bar
-        );
 
-        if (!href) {
-          const disabledLabel = isTelugu
-            ? `${platformName} (త్వరలో)`
-            : `${platformName} (Not configured)`;
+        if (!isConfigured) {
+          const fallbackLabel = isTelugu
+            ? `${platformName} — తెలంగాణ కవరేజ్‌ను సంప్రదించండి`
+            : `Connect with Telangana Coverage (${platformName})`;
           return (
-            <button
+            <Link
               key={item.key}
-              type="button"
-              disabled
-              aria-label={disabledLabel}
-              title={disabledLabel}
-              className={cn(
-                tileClass,
-                "cursor-not-allowed opacity-45 hover:bg-white hover:text-[#101010]"
-              )}
+              href={`/${locale}/contact`}
+              aria-label={fallbackLabel}
+              title={fallbackLabel}
+              className={tileClass}
             >
               {item.icon}
-            </button>
+            </Link>
           );
         }
 
@@ -106,7 +101,7 @@ export function SocialIconBar({
         return (
           <a
             key={item.key}
-            href={href}
+            href={rawHref!}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={activeLabel}
