@@ -91,7 +91,7 @@ export function SocialIconBar({
               title={disabledLabel}
               className={cn(
                 tileClass,
-                "cursor-not-allowed opacity-45 hover:bg-[#661114]"
+                "cursor-not-allowed opacity-45 hover:bg-white hover:text-[#101010]"
               )}
             >
               {item.icon}

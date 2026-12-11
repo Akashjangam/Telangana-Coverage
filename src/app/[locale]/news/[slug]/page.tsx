@@ -31,7 +31,9 @@ export async function generateMetadata({
   const { locale, slug } = await params;
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000");
 
   if (!isValidLocale(locale)) {
     return {
@@ -130,7 +132,9 @@ export default async function ArticleDetailPage({
 
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000");
   const shareUrl = `${siteUrl}/${locale}/news/${article.slug}`;
   const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeVideoId);
 

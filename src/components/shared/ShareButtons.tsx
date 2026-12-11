@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
 import {
   FacebookLineIcon,
-  InstagramLineIcon,
   SOCIAL_TILE_BASE_CLASSES,
   SOCIAL_TILE_SIZE_CLASSES,
+  TelegramLineIcon,
   WhatsAppLineIcon,
   XLineIcon,
 } from "@/components/shared/social-icons";
@@ -26,7 +26,34 @@ const getNativeShareSupport = () =>
   typeof navigator !== "undefined" && typeof navigator.share === "function";
 const getServerNativeShareSupport = () => false;
 
-type CopiedSource = "instagram" | "copy" | null;
+function resolveShareUrl(url: string): string {
+  if (typeof window === "undefined") {
+    return url;
+  }
+
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return window.location.href;
+  }
+
+  if (trimmed.startsWith("/")) {
+    return `${window.location.origin}${trimmed}`;
+  }
+
+  if (
+    trimmed.startsWith("http://localhost:") &&
+    window.location.hostname !== "localhost"
+  ) {
+    try {
+      const parsed = new URL(trimmed);
+      return `${window.location.origin}${parsed.pathname}${parsed.search}`;
+    } catch {
+      return window.location.href;
+    }
+  }
+
+  return trimmed;
+}
 
 async function copyUrlToClipboard(value: string): Promise<boolean> {
   try {
@@ -57,7 +84,7 @@ export function ShareButtons({
   variant = "bar",
   className,
 }: ShareButtonsProps) {
-  const [copiedSource, setCopiedSource] = useState<CopiedSource>(null);
+  const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const canNativeShare = useSyncExternalStore(
     subscribeNoop,
@@ -76,22 +103,48 @@ export function ShareButtons({
   const isTelugu = locale === "te";
   const isCompact = variant === "compact";
 
-  const encodedUrl = encodeURIComponent(url);
-  const encodedTitle = encodeURIComponent(title);
-  const encodedWhatsAppText = encodeURIComponent(`${title}\n${url}`);
+  function openShareWindow(targetUrl: string) {
+    if (typeof window === "undefined") return;
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
+  }
 
-  const facebookHref = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
-  const whatsappHref = `https://api.whatsapp.com/send?text=${encodedWhatsAppText}`;
-  const xHref = `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`;
+  function handleWhatsAppShare() {
+    const shareUrl = resolveShareUrl(url);
+    openShareWindow(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title}\n${shareUrl}`)}`
+    );
+  }
 
-  async function handleCopyFor(source: "instagram" | "copy") {
-    const didCopy = await copyUrlToClipboard(url);
+  function handleFacebookShare() {
+    const shareUrl = resolveShareUrl(url);
+    openShareWindow(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
+    );
+  }
+
+  function handleXShare() {
+    const shareUrl = resolveShareUrl(url);
+    openShareWindow(
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(shareUrl)}`
+    );
+  }
+
+  function handleTelegramShare() {
+    const shareUrl = resolveShareUrl(url);
+    openShareWindow(
+      `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(title)}`
+    );
+  }
+
+  async function handleCopy() {
+    const shareUrl = resolveShareUrl(url);
+    const didCopy = await copyUrlToClipboard(shareUrl);
     if (didCopy) {
-      setCopiedSource(source);
+      setCopied(true);
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
-      copyTimerRef.current = setTimeout(() => setCopiedSource(null), 2000);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     }
   }
 
@@ -99,8 +152,9 @@ export function ShareButtons({
     if (typeof navigator === "undefined" || typeof navigator.share !== "function") {
       return;
     }
+    const shareUrl = resolveShareUrl(url);
     try {
-      await navigator.share({ title, url });
+      await navigator.share({ title, url: shareUrl });
     } catch {
       // Ignore cancelled native share dialog
     }
@@ -113,16 +167,11 @@ export function ShareButtons({
   const iconSizeClass = isCompact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]";
 
   const labels = {
-    facebook: isTelugu ? "Facebook లో షేర్ చేయండి" : "Share on Facebook",
     whatsapp: isTelugu ? "WhatsApp లో షేర్ చేయండి" : "Share on WhatsApp",
-    x: isTelugu ? "X (Twitter) లో షేర్ చేయండి" : "Share on X (Twitter)",
-    instagram: isTelugu
-      ? "Instagram కోసం లింక్ కాపీ చేయండి"
-      : "Copy link for Instagram",
-    instagramCopied: isTelugu
-      ? "Instagram కోసం కాపీ అయింది"
-      : "Copied for Instagram",
-    copy: isTelugu ? "లింక్ కాపీ చేయండి" : "Copy link",
+    facebook: isTelugu ? "Facebook లో షేర్ చేయండి" : "Share on Facebook",
+    x: isTelugu ? "X (Twitter) లో షేర్ చేయండి" : "Share on X",
+    telegram: isTelugu ? "Telegram లో షేర్ చేయండి" : "Share on Telegram",
+    copy: isTelugu ? "లింక్ కాపీ చేయండి" : "Copy Link",
     copied: isTelugu ? "కాపీ అయింది" : "Copied",
     native: isTelugu ? "మరిన్ని యాప్‌లలో షేర్ చేయండి" : "Share via device",
   };
@@ -141,97 +190,69 @@ export function ShareButtons({
         </span>
       )}
 
-      <a
-        href={facebookHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={labels.facebook}
-        title={labels.facebook}
-        className={tileClass}
-      >
-        <FacebookLineIcon className={iconSizeClass} />
-      </a>
-
-      <a
-        href={whatsappHref}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={handleWhatsAppShare}
         aria-label={labels.whatsapp}
         title={labels.whatsapp}
         className={tileClass}
       >
         <WhatsAppLineIcon className={iconSizeClass} />
-      </a>
+      </button>
 
-      <a
-        href={xHref}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={handleFacebookShare}
+        aria-label={labels.facebook}
+        title={labels.facebook}
+        className={tileClass}
+      >
+        <FacebookLineIcon className={iconSizeClass} />
+      </button>
+
+      <button
+        type="button"
+        onClick={handleXShare}
         aria-label={labels.x}
         title={labels.x}
         className={tileClass}
       >
         <XLineIcon className={iconSizeClass} />
-      </a>
+      </button>
+
+      <button
+        type="button"
+        onClick={handleTelegramShare}
+        aria-label={labels.telegram}
+        title={labels.telegram}
+        className={tileClass}
+      >
+        <TelegramLineIcon className={iconSizeClass} />
+      </button>
 
       <div className="relative inline-flex">
         <button
           type="button"
-          onClick={() => handleCopyFor("instagram")}
-          aria-label={
-            copiedSource === "instagram"
-              ? labels.instagramCopied
-              : labels.instagram
-          }
-          title={
-            copiedSource === "instagram"
-              ? labels.instagramCopied
-              : labels.instagram
-          }
+          onClick={handleCopy}
+          aria-label={copied ? labels.copied : labels.copy}
+          title={copied ? labels.copied : labels.copy}
           className={cn(
             tileClass,
-            copiedSource === "instagram" && "bg-[#16A34A] hover:bg-[#16A34A]"
+            copied &&
+              "border-green-600/40 bg-green-50 text-green-600 hover:bg-green-100 hover:text-green-700"
           )}
         >
-          {copiedSource === "instagram" ? (
-            <Check className={iconSizeClass} strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <InstagramLineIcon className={iconSizeClass} />
-          )}
-        </button>
-
-        {copiedSource === "instagram" && (
-          <span
-            role="status"
-            className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap bg-[#101010] px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm"
-          >
-            {labels.instagramCopied}
-          </span>
-        )}
-      </div>
-
-      <div className="relative inline-flex">
-        <button
-          type="button"
-          onClick={() => handleCopyFor("copy")}
-          aria-label={copiedSource === "copy" ? labels.copied : labels.copy}
-          title={copiedSource === "copy" ? labels.copied : labels.copy}
-          className={cn(
-            tileClass,
-            copiedSource === "copy" && "bg-[#16A34A] hover:bg-[#16A34A]"
-          )}
-        >
-          {copiedSource === "copy" ? (
+          {copied ? (
             <Check className={iconSizeClass} strokeWidth={1.75} aria-hidden="true" />
           ) : (
             <Link2 className={iconSizeClass} strokeWidth={1.75} aria-hidden="true" />
           )}
         </button>
 
-        {copiedSource === "copy" && (
+        {copied && (
           <span
             role="status"
-            className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap bg-[#101010] px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm"
+            className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-[#101010] px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm"
           >
             {labels.copied}
           </span>

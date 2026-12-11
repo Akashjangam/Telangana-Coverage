@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils/cn";
 
 export const SOCIAL_TILE_BASE_CLASSES =
-  "inline-flex items-center justify-center rounded-none bg-[#661114] text-white transition-colors hover:bg-[#D71920] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D71920] focus-visible:ring-offset-2";
+  "inline-flex items-center justify-center rounded-md border border-zinc-200 bg-white text-[#101010] shadow-xs transition-colors hover:bg-zinc-100 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400";
 
 export const SOCIAL_TILE_SIZE_CLASSES = {
   bar: "h-9 w-9",
@@ -88,6 +88,26 @@ export function XLineIcon({ className }: LineIconProps) {
     >
       <path d="M4 4l11.733 16h4.267l-11.733 -16z" />
       <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
+    </svg>
+  );
+}
+
+export function TelegramLineIcon({ className }: LineIconProps) {
+  return (
+    <svg
+      width={18}
+      height={18}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={cn("h-[18px] w-[18px]", className)}
+    >
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
     </svg>
   );
 }
