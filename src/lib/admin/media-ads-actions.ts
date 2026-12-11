@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
 import { requireOwner } from "@/lib/auth/guards";
+import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -112,13 +113,14 @@ async function logMediaAdAudit(
 }
 
 function revalidateMediaAdPaths() {
+  invalidatePublicTag(CACHE_TAGS.mediaAds);
   revalidatePath("/admin/videos");
   revalidatePath("/admin/live");
   revalidatePath("/admin/breaking-news");
   revalidatePath("/admin/advertisements");
   revalidatePath("/admin/dashboard");
-  revalidatePath("/te");
-  revalidatePath("/en");
+  revalidatePath("/te", "layout");
+  revalidatePath("/en", "layout");
   revalidatePath("/te/videos");
   revalidatePath("/en/videos");
   revalidatePath("/te/live");

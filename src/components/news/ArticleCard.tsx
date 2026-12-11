@@ -38,12 +38,12 @@ export function ArticleCard({
     return (
       <article
         className={cn(
-          "group overflow-hidden rounded-lg border border-tc-border bg-tc-white shadow-xs transition-shadow hover:shadow-md",
+          "group overflow-hidden rounded-md border border-tc-border bg-tc-white transition-shadow hover:shadow-sm",
           className
         )}
       >
         <Link href={href} className="block">
-          <div className="relative aspect-video w-full overflow-hidden bg-tc-surface border-b border-tc-border">
+          <div className="relative aspect-video w-full overflow-hidden border-b border-tc-border bg-tc-surface">
             {article.featuredImageUrl ? (
               <Image
                 src={article.featuredImageUrl}
@@ -66,8 +66,8 @@ export function ArticleCard({
           </div>
         </Link>
 
-        <div className="p-5">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <div className="p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
             <Link
               href={`/${article.locale}/categories/${article.category.slug}`}
               className="rounded bg-tc-red/10 px-2 py-0.5 text-tc-red hover:bg-tc-red/20"
@@ -84,20 +84,20 @@ export function ArticleCard({
             )}
           </div>
 
-          <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-tc-black sm:text-3xl">
-            <Link href={href} className="hover:text-tc-red transition-colors">
+          <h1 className="mt-2 text-xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-2xl lg:text-[28px]">
+            <Link href={href} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
           </h1>
 
           {article.summary && (
-            <p className="mt-2.5 line-clamp-3 text-sm text-tc-ink-muted sm:text-base">
+            <p className="mt-2 line-clamp-2 text-sm text-tc-ink-muted sm:line-clamp-3">
               {article.summary}
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-zinc-600">
-            <span className="font-medium text-tc-ink-muted">{reporterName}</span>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-600">
+            <span className="font-semibold text-tc-ink-muted">{reporterName}</span>
             <span>•</span>
             <time dateTime={article.publishedAt}>{timestamp}</time>
           </div>
@@ -110,26 +110,26 @@ export function ArticleCard({
     return (
       <article
         className={cn(
-          "group flex items-start gap-3 border-b border-tc-border py-3 last:border-b-0",
+          "group flex items-start gap-2.5 border-b border-tc-border py-2.5 last:border-b-0",
           className
         )}
       >
         {article.featuredImageUrl && (
           <Link
             href={href}
-            className="relative h-16 w-24 shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface"
+            className="relative h-14 w-20 shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface"
           >
             <Image
               src={article.featuredImageUrl}
               alt={article.title}
               fill
-              sizes="96px"
+              sizes="80px"
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           </Link>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
             <span className="text-tc-red">{categoryName}</span>
             {districtName && (
               <>
@@ -138,14 +138,12 @@ export function ArticleCard({
               </>
             )}
           </div>
-          <h3 className="mt-0.5 line-clamp-2 text-sm font-bold text-tc-black">
-            <Link href={href} className="hover:text-tc-red transition-colors">
+          <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-tc-black">
+            <Link href={href} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
           </h3>
           <div className="mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
-            <span className="truncate">{reporterName}</span>
-            <span>•</span>
             <time dateTime={article.publishedAt} className="shrink-0">
               {timestamp}
             </time>
@@ -155,36 +153,36 @@ export function ArticleCard({
     );
   }
 
-  // Horizontal / Standard card
+  // Horizontal card: Thumbnail-left / Headline-right on all viewports (mobile 390px+ through desktop)
   return (
     <article
       className={cn(
-        "group flex flex-col overflow-hidden rounded-lg border border-tc-border bg-tc-white transition-shadow hover:shadow-sm sm:flex-row",
+        "group flex flex-row items-stretch overflow-hidden rounded-md border border-tc-border bg-tc-white transition-shadow hover:shadow-xs",
         className
       )}
     >
       <Link
         href={href}
-        className="relative aspect-video w-full shrink-0 overflow-hidden bg-tc-surface sm:aspect-auto sm:w-48 md:w-56"
+        className="relative m-2 h-20 w-28 shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface sm:m-0 sm:h-auto sm:min-h-[112px] sm:w-44 sm:rounded-none sm:border-0 sm:border-r"
       >
         {article.featuredImageUrl ? (
           <Image
             src={article.featuredImageUrl}
             alt={article.title}
             fill
-            sizes="(max-width: 640px) 100vw, 224px"
+            sizes="(max-width: 640px) 112px, 176px"
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full min-h-[120px] w-full items-center justify-center text-xs font-medium text-tc-ink-muted">
+          <div className="flex h-full w-full items-center justify-center px-2 text-center text-[10px] font-bold text-tc-ink-muted">
             {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
           </div>
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col justify-between p-4">
+      <div className="flex min-w-0 flex-1 flex-col justify-between py-2 pr-2.5 sm:p-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
             <Link
               href={`/${article.locale}/categories/${article.category.slug}`}
               className="text-tc-red hover:underline"
@@ -204,23 +202,27 @@ export function ArticleCard({
             )}
           </div>
 
-          <h2 className="mt-1.5 line-clamp-2 text-base font-bold text-tc-black sm:text-lg">
-            <Link href={href} className="hover:text-tc-red transition-colors">
+          <h2 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-tc-black sm:text-base">
+            <Link href={href} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
           </h2>
 
           {article.summary && (
-            <p className="mt-1.5 line-clamp-2 text-xs text-tc-ink-muted sm:text-sm">
+            <p className="mt-1 hidden line-clamp-2 text-xs text-tc-ink-muted sm:block">
               {article.summary}
             </p>
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-          <span className="font-medium text-tc-ink-muted">{reporterName}</span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+          <span className="truncate font-medium text-tc-ink-muted">
+            {reporterName}
+          </span>
           <span>•</span>
-          <time dateTime={article.publishedAt}>{timestamp}</time>
+          <time dateTime={article.publishedAt} className="shrink-0">
+            {timestamp}
+          </time>
         </div>
       </div>
     </article>

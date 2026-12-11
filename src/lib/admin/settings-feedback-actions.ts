@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
 import { requireOwner } from "@/lib/auth/guards";
+import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { createClient } from "@/lib/supabase/server";
 import type { FeedbackStatus } from "@/types/database";
 
@@ -247,9 +248,10 @@ export async function updateSiteSettingsAction(
       { brand_name_en: data.brandNameEn }
     );
 
+    invalidatePublicTag(CACHE_TAGS.siteSettings);
     revalidatePath("/admin/settings");
-    revalidatePath("/te");
-    revalidatePath("/en");
+    revalidatePath("/te", "layout");
+    revalidatePath("/en", "layout");
 
     return {
       status: "success",

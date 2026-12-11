@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOwner } from "@/lib/auth/guards";
+import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { generateArticleSlug } from "@/lib/reporter/validation";
 import { createClient } from "@/lib/supabase/server";
 import { extractYouTubeId } from "@/lib/utils/youtube";
@@ -136,6 +137,7 @@ const ownerArticleBaseSchema = z.object({
 export type OwnerArticlePayload = z.input<typeof ownerArticleBaseSchema>;
 
 function revalidateEditorialPaths(articleId?: string) {
+  invalidatePublicTag(CACHE_TAGS.articles);
   revalidatePath("/admin/dashboard");
   revalidatePath("/admin/approvals");
   revalidatePath("/admin/news");
@@ -146,8 +148,8 @@ function revalidateEditorialPaths(articleId?: string) {
   revalidatePath("/reporter/dashboard");
   revalidatePath("/reporter/articles");
   revalidatePath("/reporter/notifications");
-  revalidatePath("/te");
-  revalidatePath("/en");
+  revalidatePath("/te", "layout");
+  revalidatePath("/en", "layout");
   revalidatePath("/te/news");
   revalidatePath("/en/news");
 }

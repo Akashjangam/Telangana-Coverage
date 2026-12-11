@@ -1,5 +1,9 @@
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
+import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
-import { createClient } from "@/lib/supabase/server";
+import { CACHE_TAGS } from "@/lib/cache/tags";
+import { createPublicClient } from "@/lib/supabase/public";
 import type { MediaItem } from "@/types/database";
 
 export interface ArticleCategoryInfo {
@@ -231,92 +235,100 @@ function createEmptyCategoryStories(): Record<
   };
 }
 
-export async function getHomepageData(locale: Locale): Promise<HomepageData> {
-  const emptyResult: HomepageData = {
-    leadStory: null,
-    supportingStories: [],
-    latestStories: [],
-    categoryStories: createEmptyCategoryStories(),
-  };
-
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("articles")
-      .select(ARTICLE_SELECT)
-      .eq("status", "published")
-      .eq("article_translations.locale", locale)
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .limit(60);
-
-    if (error || !data) {
-      return emptyResult;
-    }
-
-    const mapped = (data as unknown as RawArticleRow[])
-      .map((row) => mapRawArticle(row, locale))
-      .filter((item): item is PublishedArticle => item !== null);
-
-    if (mapped.length === 0) {
-      return emptyResult;
-    }
-
-    const leadStory =
-      mapped.find((item) => item.isLead) ??
-      mapped.find((item) => item.isFeatured) ??
-      mapped[0] ??
-      null;
-
-    const flaggedSupporting = mapped
-      .filter((item) => item.id !== leadStory?.id && item.isSupporting)
-      .slice(0, 2);
-
-    const supportingStories =
-      flaggedSupporting.length >= 2
-        ? flaggedSupporting
-        : [
-            ...flaggedSupporting,
-            ...mapped.filter(
-              (item) =>
-                item.id !== leadStory?.id &&
-                !flaggedSupporting.some((s) => s.id === item.id)
-            ),
-          ].slice(0, 2);
-
-    const excludeIds = new Set<string>([
-      ...(leadStory ? [leadStory.id] : []),
-      ...supportingStories.map((s) => s.id),
-    ]);
-
-    const latestStories = mapped
-      .filter((item) => !excludeIds.has(item.id))
-      .slice(0, 8);
-
-    const categoryStories = createEmptyCategoryStories();
-
-    for (const slugKey of HOMEPAGE_CATEGORY_SLUGS) {
-      const acceptedSlugs = CATEGORY_SLUG_ALIASES[slugKey] ?? [slugKey];
-      categoryStories[slugKey] = mapped
-        .filter((item) => acceptedSlugs.includes(item.category.slug))
-        .slice(0, 4);
-    }
-
-    return {
-      leadStory,
-      supportingStories,
-      latestStories,
-      categoryStories,
+const fetchHomepageDataCached = unstable_cache(
+  async (locale: Locale): Promise<HomepageData> => {
+    const emptyResult: HomepageData = {
+      leadStory: null,
+      supportingStories: [],
+      latestStories: [],
+      categoryStories: createEmptyCategoryStories(),
     };
-  } catch {
-    return emptyResult;
-  }
-}
+
+    try {
+      const supabase = createPublicClient();
+      const { data, error } = await supabase
+        .from("articles")
+        .select(ARTICLE_SELECT)
+        .eq("status", "published")
+        .eq("article_translations.locale", locale)
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(60);
+
+      if (error || !data) {
+        return emptyResult;
+      }
+
+      const mapped = (data as unknown as RawArticleRow[])
+        .map((row) => mapRawArticle(row, locale))
+        .filter((item): item is PublishedArticle => item !== null);
+
+      if (mapped.length === 0) {
+        return emptyResult;
+      }
+
+      const leadStory =
+        mapped.find((item) => item.isLead) ??
+        mapped.find((item) => item.isFeatured) ??
+        mapped[0] ??
+        null;
+
+      const flaggedSupporting = mapped
+        .filter((item) => item.id !== leadStory?.id && item.isSupporting)
+        .slice(0, 2);
+
+      const supportingStories =
+        flaggedSupporting.length >= 2
+          ? flaggedSupporting
+          : [
+              ...flaggedSupporting,
+              ...mapped.filter(
+                (item) =>
+                  item.id !== leadStory?.id &&
+                  !flaggedSupporting.some((s) => s.id === item.id)
+              ),
+            ].slice(0, 2);
+
+      const excludeIds = new Set<string>([
+        ...(leadStory ? [leadStory.id] : []),
+        ...supportingStories.map((s) => s.id),
+      ]);
+
+      const latestStories = mapped
+        .filter((item) => !excludeIds.has(item.id))
+        .slice(0, 8);
+
+      const categoryStories = createEmptyCategoryStories();
+
+      for (const slugKey of HOMEPAGE_CATEGORY_SLUGS) {
+        const acceptedSlugs = CATEGORY_SLUG_ALIASES[slugKey] ?? [slugKey];
+        categoryStories[slugKey] = mapped
+          .filter((item) => acceptedSlugs.includes(item.category.slug))
+          .slice(0, 4);
+      }
+
+      return {
+        leadStory,
+        supportingStories,
+        latestStories,
+        categoryStories,
+      };
+    } catch {
+      return emptyResult;
+    }
+  },
+  ["public-homepage-data"],
+  { revalidate: 60, tags: [CACHE_TAGS.articles] }
+);
+
+export const getHomepageData = cache(async (locale: Locale) =>
+  fetchHomepageDataCached(locale)
+);
 
 function sanitizePostgrestSearch(raw: string): string {
   return raw.replace(/[%_,()]/g, " ").trim();
 }
 
-export async function getPaginatedArticles({
+async function queryPaginatedArticles({
   locale,
   page = 1,
   pageSize = 12,
@@ -339,40 +351,33 @@ export async function getPaginatedArticles({
   };
 
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
+
+    // Resolve category & district concurrently from cached taxonomy
+    const [categories, districts] = await Promise.all([
+      categorySlug ? getActiveCategories() : Promise.resolve([]),
+      districtSlug ? getActiveDistricts() : Promise.resolve([]),
+    ]);
 
     let categoryId: string | null = null;
     if (categorySlug) {
       const acceptedSlugs = CATEGORY_SLUG_ALIASES[categorySlug] ?? [
         categorySlug,
       ];
-      const { data: catData } = await supabase
-        .from("categories")
-        .select("id")
-        .in("slug", acceptedSlugs)
-        .eq("is_active", true)
-        .limit(1)
-        .maybeSingle();
-
-      if (!catData) {
+      const match = categories.find((c) => acceptedSlugs.includes(c.slug));
+      if (!match) {
         return emptyResult;
       }
-      categoryId = catData.id;
+      categoryId = match.id;
     }
 
     let districtId: string | null = null;
     if (districtSlug) {
-      const { data: distData } = await supabase
-        .from("districts")
-        .select("id")
-        .eq("slug", districtSlug)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (!distData) {
+      const match = districts.find((d) => d.slug === districtSlug);
+      if (!match) {
         return emptyResult;
       }
-      districtId = distData.id;
+      districtId = match.id;
     }
 
     let query = supabase
@@ -430,158 +435,196 @@ export async function getPaginatedArticles({
   }
 }
 
-export async function getArticleBySlug(
-  locale: Locale,
-  slug: string
-): Promise<ArticleDetailResult | null> {
-  const alternateLocale: Locale = locale === "te" ? "en" : "te";
+const fetchPaginatedBrowseCached = unstable_cache(
+  async (
+    locale: Locale,
+    page: number,
+    pageSize: number,
+    categorySlug: string,
+    districtSlug: string
+  ) =>
+    queryPaginatedArticles({
+      locale,
+      page,
+      pageSize,
+      categorySlug: categorySlug || undefined,
+      districtSlug: districtSlug || undefined,
+    }),
+  ["public-paginated-articles"],
+  { revalidate: 60, tags: [CACHE_TAGS.articles] }
+);
 
-  try {
-    const supabase = await createClient();
+export async function getPaginatedArticles(
+  params: PaginatedArticlesParams
+): Promise<PaginatedArticlesResult> {
+  if (params.searchQuery?.trim()) {
+    return queryPaginatedArticles(params);
+  }
 
-    const { data: translationHit } = await supabase
-      .from("article_translations")
-      .select("article_id")
-      .eq("locale", locale)
-      .eq("slug", slug)
-      .maybeSingle();
+  return fetchPaginatedBrowseCached(
+    params.locale,
+    params.page ?? 1,
+    params.pageSize ?? 12,
+    params.categorySlug ?? "",
+    params.districtSlug ?? ""
+  );
+}
 
-    let articleQuery = supabase
-      .from("articles")
-      .select(
-        `
-        id,
-        slug,
-        featured_image_url,
-        youtube_video_id,
-        is_breaking,
-        is_featured,
-        is_lead,
-        view_count,
-        published_at,
-        created_at,
-        category:categories!articles_category_id_fkey (
-          id,
-          slug,
-          name_en,
-          name_te
-        ),
-        district:districts!articles_district_id_fkey (
-          id,
-          slug,
-          name_en,
-          name_te
-        ),
-        author:profiles!articles_author_id_fkey (
-          id,
-          full_name,
-          full_name_te,
-          avatar_url
-        ),
-        article_translations (
-          locale,
-          slug,
-          title,
-          subtitle,
-          summary,
-          content,
-          seo_title,
-          seo_description
-        )
-      `
-      )
-      .eq("status", "published");
+const fetchArticleBySlugCached = unstable_cache(
+  async (locale: Locale, slug: string): Promise<ArticleDetailResult | null> => {
+    const alternateLocale: Locale = locale === "te" ? "en" : "te";
 
-    if (translationHit?.article_id) {
-      articleQuery = articleQuery.eq("id", translationHit.article_id);
-    } else {
-      articleQuery = articleQuery.eq("slug", slug);
-    }
+    try {
+      const supabase = createPublicClient();
 
-    const { data, error } = await articleQuery.maybeSingle();
+      const { data: translationHit } = await supabase
+        .from("article_translations")
+        .select("article_id")
+        .eq("locale", locale)
+        .eq("slug", slug)
+        .maybeSingle();
 
-    if (error || !data) {
-      return null;
-    }
-
-    const raw = data as unknown as RawArticleRow;
-    const article = mapRawArticle(raw, locale);
-
-    if (!article) {
-      return null;
-    }
-
-    const altTranslation = raw.article_translations?.find(
-      (t) => t.locale === alternateLocale
-    );
-    const alternateSlug = altTranslation
-      ? altTranslation.slug || raw.slug
-      : null;
-
-    // Fetch gallery images associated with this article
-    const { data: mediaData } = await supabase
-      .from("media")
-      .select("*")
-      .eq("article_id", article.id)
-      .order("created_at", { ascending: true });
-
-    const galleryMedia = ((mediaData as MediaItem[] | null) ?? []).filter(
-      (item) => item.public_url !== article.featuredImageUrl
-    );
-
-    // Fetch related articles in the same category
-    const { data: relatedData } = await supabase
-      .from("articles")
-      .select(ARTICLE_SELECT)
-      .eq("status", "published")
-      .eq("category_id", article.category.id)
-      .eq("article_translations.locale", locale)
-      .neq("id", article.id)
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .limit(4);
-
-    const relatedArticles = (
-      (relatedData as unknown as RawArticleRow[] | null) ?? []
-    )
-      .map((row) => mapRawArticle(row, locale))
-      .filter((item): item is PublishedArticle => item !== null);
-
-    // Fetch articles from the same district if assigned
-    let districtArticles: PublishedArticle[] = [];
-    if (article.district) {
-      const { data: districtData } = await supabase
+      let articleQuery = supabase
         .from("articles")
-        .select(ARTICLE_SELECT)
-        .eq("status", "published")
-        .eq("district_id", article.district.id)
-        .eq("article_translations.locale", locale)
-        .neq("id", article.id)
-        .order("published_at", { ascending: false, nullsFirst: false })
-        .limit(4);
+        .select(
+          `
+          id,
+          slug,
+          featured_image_url,
+          youtube_video_id,
+          is_breaking,
+          is_featured,
+          is_lead,
+          is_supporting,
+          view_count,
+          published_at,
+          created_at,
+          category:categories!articles_category_id_fkey (
+            id,
+            slug,
+            name_en,
+            name_te
+          ),
+          district:districts!articles_district_id_fkey (
+            id,
+            slug,
+            name_en,
+            name_te
+          ),
+          author:profiles!articles_author_id_fkey (
+            id,
+            full_name,
+            full_name_te,
+            avatar_url
+          ),
+          article_translations (
+            locale,
+            slug,
+            title,
+            subtitle,
+            summary,
+            content,
+            seo_title,
+            seo_description
+          )
+        `
+        )
+        .eq("status", "published");
 
-      districtArticles = (
-        (districtData as unknown as RawArticleRow[] | null) ?? []
+      if (translationHit?.article_id) {
+        articleQuery = articleQuery.eq("id", translationHit.article_id);
+      } else {
+        articleQuery = articleQuery.eq("slug", slug);
+      }
+
+      const { data, error } = await articleQuery.maybeSingle();
+
+      if (error || !data) {
+        return null;
+      }
+
+      const raw = data as unknown as RawArticleRow;
+      const article = mapRawArticle(raw, locale);
+
+      if (!article) {
+        return null;
+      }
+
+      const altTranslation = raw.article_translations?.find(
+        (t) => t.locale === alternateLocale
+      );
+      const alternateSlug = altTranslation
+        ? altTranslation.slug || raw.slug
+        : null;
+
+      // Parallelize gallery media, related category stories, and same-district stories
+      const [mediaRes, relatedRes, districtRes] = await Promise.all([
+        supabase
+          .from("media")
+          .select("*")
+          .eq("article_id", article.id)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("articles")
+          .select(ARTICLE_SELECT)
+          .eq("status", "published")
+          .eq("category_id", article.category.id)
+          .eq("article_translations.locale", locale)
+          .neq("id", article.id)
+          .order("published_at", { ascending: false, nullsFirst: false })
+          .limit(4),
+        article.district
+          ? supabase
+              .from("articles")
+              .select(ARTICLE_SELECT)
+              .eq("status", "published")
+              .eq("district_id", article.district.id)
+              .eq("article_translations.locale", locale)
+              .neq("id", article.id)
+              .order("published_at", { ascending: false, nullsFirst: false })
+              .limit(4)
+          : Promise.resolve({ data: null }),
+      ]);
+
+      const galleryMedia = ((mediaRes.data as MediaItem[] | null) ?? []).filter(
+        (item) => item.public_url !== article.featuredImageUrl
+      );
+
+      const relatedArticles = (
+        (relatedRes.data as unknown as RawArticleRow[] | null) ?? []
       )
         .map((row) => mapRawArticle(row, locale))
         .filter((item): item is PublishedArticle => item !== null);
-    }
 
-    return {
-      article,
-      alternateLocale,
-      alternateSlug,
-      galleryMedia,
-      relatedArticles,
-      districtArticles,
-    };
-  } catch {
-    return null;
-  }
-}
+      const districtArticles = (
+        (districtRes.data as unknown as RawArticleRow[] | null) ?? []
+      )
+        .map((row) => mapRawArticle(row, locale))
+        .filter((item): item is PublishedArticle => item !== null);
+
+      return {
+        article,
+        alternateLocale,
+        alternateSlug,
+        galleryMedia,
+        relatedArticles,
+        districtArticles,
+      };
+    } catch {
+      return null;
+    }
+  },
+  ["public-article-detail"],
+  { revalidate: 60, tags: [CACHE_TAGS.articles] }
+);
+
+export const getArticleBySlug = cache(async (locale: Locale, slug: string) =>
+  fetchArticleBySlugCached(locale, slug)
+);
 
 export async function incrementArticleViews(articleId: string): Promise<void> {
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     await supabase.rpc("increment_article_views", {
       p_article_id: articleId,
     });

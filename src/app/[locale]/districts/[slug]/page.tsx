@@ -9,6 +9,8 @@ import { getActiveDistricts, getDistrictBySlug } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
 
+export const revalidate = 60;
+
 export default async function DistrictDetailPage({
   params,
   searchParams,

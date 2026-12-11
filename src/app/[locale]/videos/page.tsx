@@ -5,6 +5,8 @@ import { isValidLocale } from "@/i18n/config";
 import { formatIstDateTime } from "@/lib/utils/date";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
+export const revalidate = 60;
+
 export default async function VideosPage({
   params,
 }: {

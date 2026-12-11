@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isValidLocale } from "@/i18n/config";
 
+export const revalidate = 60;
+
 export default async function AboutPage({
   params,
 }: {

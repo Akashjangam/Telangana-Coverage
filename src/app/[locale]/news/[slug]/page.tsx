@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { SectionHeader } from "@/components/home/SectionHeader";
 import { ArticleCard } from "@/components/news/ArticleCard";
 import { ShareButtons } from "@/components/news/ShareButtons";
 import { AdSlot } from "@/components/shared/AdSlot";
@@ -10,10 +12,16 @@ import {
   LanguageSwitcher,
   RegisterAlternateRoute,
 } from "@/components/shared/LanguageSwitcher";
-import { getArticleBySlug, incrementArticleViews } from "@/data/articles";
+import {
+  getArticleBySlug,
+  getHomepageData,
+  incrementArticleViews,
+} from "@/data/articles";
 import { isValidLocale } from "@/i18n/config";
 import { formatIstDateTime } from "@/lib/utils/date";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
+
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -78,7 +86,11 @@ export default async function ArticleDetailPage({
     notFound();
   }
 
-  const detail = await getArticleBySlug(locale, slug);
+  const [detail, homepageData] = await Promise.all([
+    getArticleBySlug(locale, slug),
+    getHomepageData(locale),
+  ]);
+
   if (!detail) {
     notFound();
   }
@@ -92,8 +104,8 @@ export default async function ArticleDetailPage({
     districtArticles,
   } = detail;
 
-  // Increment view count via Supabase RPC without blocking render failures
-  await incrementArticleViews(article.id);
+  // Schedule view count increment after response so SSR/ISR is never blocked
+  after(() => incrementArticleViews(article.id));
 
   const isTelugu = locale === "te";
   const categoryName = isTelugu
@@ -127,6 +139,23 @@ export default async function ArticleDetailPage({
     .map((p) => p.trim())
     .filter(Boolean);
 
+  const continuousLatestPool = [
+    ...(homepageData.leadStory ? [homepageData.leadStory] : []),
+    ...homepageData.supportingStories,
+    ...homepageData.latestStories,
+  ];
+  const seenIds = new Set<string>([
+    article.id,
+    ...districtArticles.map((d) => d.id),
+  ]);
+  const moreLatestNews = continuousLatestPool
+    .filter((item) => {
+      if (seenIds.has(item.id)) return false;
+      seenIds.add(item.id);
+      return true;
+    })
+    .slice(0, 6);
+
   const newsArticleJsonLd = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
@@ -151,7 +180,7 @@ export default async function ArticleDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
+    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-4 sm:py-6">
       <BreadcrumbJsonLd
         items={[
           { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
@@ -185,7 +214,7 @@ export default async function ArticleDetailPage({
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="mb-4 flex flex-wrap items-center gap-2 text-xs text-zinc-500"
+        className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500"
       >
         <Link href={`/${locale}`} className="hover:text-tc-red">
           {isTelugu ? "హోమ్" : "Home"}
@@ -210,63 +239,44 @@ export default async function ArticleDetailPage({
         )}
       </nav>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <article className="lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-              <span className="rounded bg-tc-red px-2.5 py-0.5 text-tc-white">
-                {categoryName}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <article className="min-w-0 lg:col-span-8">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span className="rounded bg-tc-red px-2.5 py-0.5 text-tc-white">
+              {categoryName}
+            </span>
+            {districtName && (
+              <span className="rounded bg-tc-surface px-2.5 py-0.5 text-tc-ink-muted">
+                {districtName}
               </span>
-              {districtName && (
-                <span className="rounded bg-tc-surface px-2.5 py-0.5 text-tc-ink-muted">
-                  {districtName}
-                </span>
-              )}
-              {article.isBreaking && (
-                <span className="rounded bg-tc-black px-2.5 py-0.5 text-tc-white">
-                  {isTelugu ? "బ్రేకింగ్" : "BREAKING"}
-                </span>
-              )}
-            </div>
-
-            <LanguageSwitcher
-              locale={locale}
-              alternateLocale={alternateLocale}
-              alternateHref={alternateHref}
-              variant="inline"
-            />
+            )}
+            {article.isBreaking && (
+              <span className="rounded bg-tc-black px-2.5 py-0.5 text-tc-white">
+                {isTelugu ? "బ్రేకింగ్" : "BREAKING"}
+              </span>
+            )}
           </div>
 
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-tc-black sm:text-4xl">
+          <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-3xl lg:text-4xl">
             {article.title}
           </h1>
 
           {article.subtitle && (
-            <p className="mt-3 text-lg font-medium text-tc-ink-muted">
+            <p className="mt-2.5 text-base font-medium leading-relaxed text-tc-ink-muted sm:text-lg">
               {article.subtitle}
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-y border-tc-border py-3 text-xs text-zinc-600">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-tc-black">
-                {reporterName}
-              </span>
-              <span>•</span>
-              <time dateTime={article.publishedAt}>
-                {formatIstDateTime(article.publishedAt, locale)}
-              </time>
-            </div>
-
-            <ShareButtons
-              title={article.title}
-              url={shareUrl}
-              locale={locale}
-            />
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600">
+            <span className="font-semibold text-tc-black">{reporterName}</span>
+            <span>•</span>
+            <time dateTime={article.publishedAt}>
+              {formatIstDateTime(article.publishedAt, locale)}
+            </time>
           </div>
 
           {article.featuredImageUrl && (
-            <div className="relative mt-6 aspect-video w-full overflow-hidden rounded-lg border border-tc-border bg-tc-surface">
+            <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-md border border-tc-border bg-tc-surface">
               <Image
                 src={article.featuredImageUrl}
                 alt={article.title}
@@ -278,8 +288,23 @@ export default async function ArticleDetailPage({
             </div>
           )}
 
+          {/* High-Visibility Top Share & Language Switcher Bar */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5">
+            <ShareButtons
+              title={article.title}
+              url={shareUrl}
+              locale={locale}
+            />
+            <LanguageSwitcher
+              locale={locale}
+              alternateLocale={alternateLocale}
+              alternateHref={alternateHref}
+              variant="inline"
+            />
+          </div>
+
           {youtubeEmbedUrl && (
-            <div className="mt-6 overflow-hidden rounded-lg border border-tc-border bg-tc-black">
+            <div className="mt-5 overflow-hidden rounded-md border border-tc-border bg-tc-black">
               <div className="aspect-video w-full">
                 <iframe
                   src={youtubeEmbedUrl}
@@ -293,14 +318,14 @@ export default async function ArticleDetailPage({
           )}
 
           {article.summary && (
-            <div className="mt-6 rounded-r-lg border-l-4 border-tc-red bg-tc-surface p-4 text-base font-medium text-tc-black">
+            <div className="mt-5 rounded-r-md border-l-4 border-tc-red bg-tc-surface p-3.5 text-sm font-semibold text-tc-black sm:text-base">
               {article.summary}
             </div>
           )}
 
-          <div className="mt-6 space-y-5 text-base text-tc-ink-muted sm:text-lg">
+          <div className="mt-5 space-y-4 text-base text-tc-ink-muted sm:text-lg">
             {paragraphs.map((paragraph, idx) => (
-              <div key={idx} className="space-y-5">
+              <div key={idx} className="space-y-4">
                 <p className="whitespace-pre-line">{paragraph}</p>
                 {idx === 1 && (
                   <AdSlot placement="in_article" locale={locale} />
@@ -314,10 +339,10 @@ export default async function ArticleDetailPage({
 
           {/* Article Media Gallery */}
           {galleryMedia.length > 0 && (
-            <section className="mt-8 space-y-3 border-t border-tc-border pt-6">
-              <h2 className="text-lg font-bold text-tc-black">
-                {isTelugu ? "ఫోటో గ్యాలరీ" : "Photo Gallery"}
-              </h2>
+            <section className="mt-6 space-y-3 border-t border-tc-border pt-5">
+              <SectionHeader
+                title={isTelugu ? "ఫోటో గ్యాలరీ" : "Photo Gallery"}
+              />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {galleryMedia.map((media) => {
                   const caption = isTelugu
@@ -330,7 +355,7 @@ export default async function ArticleDetailPage({
                   return (
                     <figure
                       key={media.id}
-                      className="overflow-hidden rounded-lg border border-tc-border bg-tc-surface"
+                      className="overflow-hidden rounded-md border border-tc-border bg-tc-surface"
                     >
                       <div className="relative aspect-video w-full">
                         <Image
@@ -353,25 +378,84 @@ export default async function ArticleDetailPage({
             </section>
           )}
 
-          <div className="mt-8 border-t border-tc-border pt-4">
+          {/* Bottom Share & Language Bar */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5">
             <ShareButtons
               title={article.title}
               url={shareUrl}
               locale={locale}
             />
+            <LanguageSwitcher
+              locale={locale}
+              alternateLocale={alternateLocale}
+              alternateHref={alternateHref}
+              variant="inline"
+            />
           </div>
+
+          {/* Continuous Reading Feed directly below the article */}
+          {(districtArticles.length > 0 || moreLatestNews.length > 0) && (
+            <section className="mt-8 space-y-6 border-t border-tc-border pt-6">
+              {districtArticles.length > 0 && districtName && article.district && (
+                <div className="space-y-3">
+                  <SectionHeader
+                    title={
+                      isTelugu
+                        ? `${districtName} మరిన్ని వార్తలు`
+                        : `More ${districtName} District News`
+                    }
+                    href={`/${locale}/districts/${article.district.slug}`}
+                    viewAllLabel={isTelugu ? "అన్నీ →" : "View All →"}
+                  />
+                  <div className="space-y-2.5">
+                    {districtArticles.map((item) => (
+                      <ArticleCard
+                        key={item.id}
+                        article={item}
+                        variant="horizontal"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {moreLatestNews.length > 0 && (
+                <div className="space-y-3">
+                  <SectionHeader
+                    title={
+                      isTelugu ? "మరిన్ని తాజా వార్తలు" : "More Latest News"
+                    }
+                    href={`/${locale}/news`}
+                    viewAllLabel={isTelugu ? "అన్నీ చూడండి →" : "View All →"}
+                  />
+                  <div className="space-y-2.5">
+                    {moreLatestNews.map((item) => (
+                      <ArticleCard
+                        key={item.id}
+                        article={item}
+                        variant="horizontal"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
         </article>
 
         {/* Sidebar: Related & Same-District Articles */}
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="space-y-5 lg:col-span-4">
           <AdSlot placement="sidebar_top" locale={locale} />
 
           {relatedArticles.length > 0 && (
-            <section className="rounded-lg border border-tc-border bg-tc-white p-4">
-              <h2 className="border-b-2 border-tc-red pb-2 text-base font-bold text-tc-black">
-                {isTelugu ? "సంబంధిత వార్తలు" : "Related Stories"}
-              </h2>
-              <div className="mt-2">
+            <section className="rounded-md border border-tc-border bg-tc-white p-3.5">
+              <SectionHeader
+                title={isTelugu ? "సంబంధిత వార్తలు" : "Related Stories"}
+                href={`/${locale}/categories/${article.category.slug}`}
+                viewAllLabel={isTelugu ? "మరిన్ని →" : "View All →"}
+                className="mb-2"
+              />
+              <div>
                 {relatedArticles.map((item) => (
                   <ArticleCard
                     key={item.id}
@@ -383,14 +467,19 @@ export default async function ArticleDetailPage({
             </section>
           )}
 
-          {districtArticles.length > 0 && districtName && (
-            <section className="rounded-lg border border-tc-border bg-tc-white p-4">
-              <h2 className="border-b-2 border-tc-red pb-2 text-base font-bold text-tc-black">
-                {isTelugu
-                  ? `${districtName} మరిన్ని వార్తలు`
-                  : `More from ${districtName}`}
-              </h2>
-              <div className="mt-2">
+          {districtArticles.length > 0 && districtName && article.district && (
+            <section className="rounded-md border border-tc-border bg-tc-white p-3.5">
+              <SectionHeader
+                title={
+                  isTelugu
+                    ? `${districtName} వార్తలు`
+                    : `More from ${districtName}`
+                }
+                href={`/${locale}/districts/${article.district.slug}`}
+                viewAllLabel={isTelugu ? "అన్నీ →" : "View All →"}
+                className="mb-2"
+              />
+              <div>
                 {districtArticles.map((item) => (
                   <ArticleCard
                     key={item.id}

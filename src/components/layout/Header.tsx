@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DistrictBar } from "@/components/layout/DistrictBar";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import type { Locale } from "@/i18n/config";
@@ -23,7 +24,7 @@ const NAV_CATEGORIES: ReadonlyArray<{
   { slug: "business", labelTe: "వ్యాపారం", labelEn: "Business" },
   { slug: "agriculture", labelTe: "వ్యవసాయం", labelEn: "Agriculture" },
   { slug: "education-jobs", labelTe: "విద్య & ఉద్యోగాలు", labelEn: "Education & Jobs" },
-  { slug: "crime", labelTe: "నేరం", labelEn: "Crime" },
+  { slug: "crime", labelTe: "క్రైమ్", labelEn: "Crime" },
   { slug: "cinema", labelTe: "సినిమా", labelEn: "Cinema" },
   { slug: "sports", labelTe: "క్రీడలు", labelEn: "Sports" },
   { slug: "technology", labelTe: "టెక్నాలజీ", labelEn: "Technology" },
@@ -34,47 +35,40 @@ export function Header({ locale }: HeaderProps) {
   const istDate = `${formatIstDate(new Date(), locale, { includeWeekday: true })} (IST)`;
 
   return (
-    <header className="w-full bg-tc-white border-b border-tc-border">
-      {/* Top Utility Bar */}
-      <div className="bg-tc-black text-tc-white text-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2">
-          <div className="flex items-center gap-3 text-zinc-300">
-            <span>{istDate}</span>
-            <span className="hidden sm:inline text-zinc-600">|</span>
-            <span className="hidden sm:inline">
+    <header className="w-full max-w-full bg-tc-white">
+      {/* Compact Top Utility Strip */}
+      <div className="bg-tc-black text-tc-white text-[11px]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2 text-zinc-300">
+            <span className="truncate">{istDate}</span>
+            <span className="hidden md:inline text-zinc-600">|</span>
+            <span className="hidden md:inline shrink-0">
               {isTelugu
                 ? "తెలంగాణ 33 జిల్లాల సమగ్ర వార్తలు"
                 : "All 33 Telangana Districts"}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <Link
               href={`/${locale}/news`}
-              className="text-zinc-300 transition-colors hover:text-tc-white"
+              className="hidden sm:inline text-zinc-300 transition-colors hover:text-tc-white"
             >
               {isTelugu ? "వెతకండి" : "Search"}
             </Link>
 
             <Link
-              href={`/${locale}/districts`}
-              className="text-zinc-300 transition-colors hover:text-tc-white"
-            >
-              {isTelugu ? "33 జిల్లాలు" : "Districts"}
-            </Link>
-
-            <Link
               href={`/${locale}/videos`}
-              className="text-zinc-300 transition-colors hover:text-tc-white"
+              className="hidden sm:inline text-zinc-300 transition-colors hover:text-tc-white"
             >
               {isTelugu ? "వీడియోలు" : "Videos"}
             </Link>
 
             <Link
               href={`/${locale}/live`}
-              className="inline-flex items-center gap-1.5 rounded bg-tc-red px-2.5 py-0.5 font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
+              className="inline-flex items-center gap-1 rounded bg-tc-red px-2 py-0.5 text-[11px] font-bold text-tc-white transition-colors hover:bg-tc-red-dark"
             >
-              <span className="h-2 w-2 rounded-full bg-tc-white animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-tc-white animate-pulse" />
               <span>{isTelugu ? "లైవ్ టీవీ" : "LIVE TV"}</span>
             </Link>
 
@@ -83,30 +77,34 @@ export function Header({ locale }: HeaderProps) {
         </div>
       </div>
 
-      {/* Masthead + Header Banner Ad Slot */}
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-4 md:flex-row">
-        <Link
-          href={`/${locale}`}
-          className="flex flex-col items-center md:items-start"
-        >
-          <span className="text-2xl font-extrabold tracking-tight text-tc-black sm:text-3xl">
-            <span className="text-tc-red">TELANGANA</span> COVERAGE
-          </span>
-          <span className="text-sm font-semibold text-tc-ink-muted">
-            తెలంగాణ కవరేజ్ •{" "}
-            {isTelugu ? "నిజాయితీ గల జర్నలిజం" : "Independent Digital News"}
-          </span>
-        </Link>
+      {/* Compact Newspaper Masthead + Header Banner Ad Slot */}
+      <div className="border-b border-tc-border bg-tc-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 md:flex-row">
+          <Link
+            href={`/${locale}`}
+            className="flex flex-col items-center md:items-start"
+          >
+            <span className="text-xl font-extrabold tracking-tight text-tc-black sm:text-2xl lg:text-3xl">
+              <span className="text-tc-red">TELANGANA</span> COVERAGE
+            </span>
+            <span className="text-xs font-semibold text-tc-ink-muted sm:text-sm">
+              తెలంగాణ కవరేజ్ •{" "}
+              {isTelugu ? "నిజాయితీ గల జర్నలిజం" : "Independent Digital News"}
+            </span>
+          </Link>
 
-        <AdSlot placement="header_banner" locale={locale} />
+          <div className="hidden w-full max-w-[728px] md:block">
+            <AdSlot placement="header_banner" locale={locale} />
+          </div>
+        </div>
       </div>
 
       {/* Sticky Category Navigation Bar */}
       <nav
         aria-label={isTelugu ? "వార్తా విభాగాలు" : "News categories"}
-        className="sticky top-0 z-40 border-t border-tc-border bg-tc-red text-tc-white shadow-sm"
+        className="sticky top-0 z-40 border-b border-tc-red-dark bg-tc-red text-tc-white shadow-xs"
       >
-        <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 py-2 no-scrollbar">
+        <div className="mx-auto flex max-w-7xl items-center gap-0.5 overflow-x-auto px-3 py-1.5 sm:px-4 no-scrollbar">
           {NAV_CATEGORIES.map((category) => {
             const href =
               category.slug === "districts"
@@ -118,7 +116,7 @@ export function Header({ locale }: HeaderProps) {
               <Link
                 key={category.slug || "home"}
                 href={href}
-                className="shrink-0 rounded px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark"
+                className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
               >
                 {isTelugu ? category.labelTe : category.labelEn}
               </Link>
@@ -126,6 +124,9 @@ export function Header({ locale }: HeaderProps) {
           })}
         </div>
       </nav>
+
+      {/* Quick-Access 33-District Selector Strip */}
+      <DistrictBar locale={locale} />
     </header>
   );
 }

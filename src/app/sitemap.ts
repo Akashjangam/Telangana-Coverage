@@ -2,7 +2,9 @@ import type { MetadataRoute } from "next";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { SUPPORTED_LOCALES } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl =
@@ -34,8 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Districts (33 Telangana districts)
-  const dbDistricts = await getActiveDistricts();
+  const [dbDistricts, categories] = await Promise.all([
+    getActiveDistricts(),
+    getActiveCategories(),
+  ]);
+
   const districtSlugs =
     dbDistricts.length > 0
       ? dbDistricts.map((d) => d.slug)
@@ -52,8 +57,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Categories
-  const categories = await getActiveCategories();
   for (const locale of SUPPORTED_LOCALES) {
     for (const category of categories) {
       entries.push({
@@ -67,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Published articles from public.article_translations
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const nowIso = now.toISOString();
 
     const { data, error } = await supabase

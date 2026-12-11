@@ -3,6 +3,8 @@ import { ContactForm } from "@/components/shared/ContactForm";
 import { getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 
+export const revalidate = 60;
+
 export default async function ContactPage({
   params,
 }: {

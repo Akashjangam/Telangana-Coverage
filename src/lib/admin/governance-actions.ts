@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
 import { requireOwner } from "@/lib/auth/guards";
+import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -101,14 +102,17 @@ async function logGovernanceAudit(
 }
 
 function revalidateGovernancePaths() {
+  invalidatePublicTag(CACHE_TAGS.taxonomy);
+  invalidatePublicTag(CACHE_TAGS.articles);
+  invalidatePublicTag(CACHE_TAGS.mediaAds);
   revalidatePath("/admin/dashboard");
   revalidatePath("/admin/reporters");
   revalidatePath("/admin/categories");
   revalidatePath("/admin/districts");
   revalidatePath("/admin/media");
   revalidatePath("/admin/audit-logs");
-  revalidatePath("/te");
-  revalidatePath("/en");
+  revalidatePath("/te", "layout");
+  revalidatePath("/en", "layout");
   revalidatePath("/te/districts");
   revalidatePath("/en/districts");
 }

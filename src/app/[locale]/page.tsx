@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SectionHeader } from "@/components/home/SectionHeader";
 import { ArticleCard } from "@/components/news/ArticleCard";
 import { AdSlot } from "@/components/shared/AdSlot";
 import {
@@ -18,13 +19,15 @@ import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
 import { formatIstDateTime } from "@/lib/utils/date";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
+export const revalidate = 60;
+
 const CATEGORY_LABELS: Record<
   HomepageCategorySlug,
   { te: string; en: string }
 > = {
   telangana: { te: "తెలంగాణ", en: "Telangana" },
   politics: { te: "రాజకీయాలు", en: "Politics" },
-  crime: { te: "నేరం", en: "Crime" },
+  crime: { te: "క్రైమ్", en: "Crime" },
   education: { te: "విద్య", en: "Education" },
   "government-jobs": { te: "ప్రభుత్వ ఉద్యోగాలు", en: "Government Jobs" },
   agriculture: { te: "వ్యవసాయం", en: "Agriculture" },
@@ -68,18 +71,18 @@ export default async function HomePage({
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 space-y-10">
-      {/* Live Breaking News Ticker */}
+    <div className="mx-auto max-w-7xl space-y-6 px-3 py-3 sm:px-4 sm:py-5">
+      {/* Prominent Breaking News Ticker directly beneath navigation */}
       <section
         aria-label={isTelugu ? "బ్రేకింగ్ న్యూస్" : "Breaking news"}
-        className="flex items-stretch overflow-hidden rounded border border-tc-border bg-tc-surface"
+        className="flex items-stretch overflow-hidden rounded border border-tc-red/40 bg-tc-white shadow-2xs"
       >
-        <div className="flex shrink-0 items-center gap-2 bg-tc-red px-4 py-2 text-xs font-bold uppercase tracking-wider text-tc-white">
+        <div className="flex shrink-0 items-center gap-1.5 bg-tc-red px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-tc-white sm:px-4 sm:text-xs">
           <span className="h-2 w-2 rounded-full bg-tc-white animate-pulse" />
-          <span>{isTelugu ? "బ్రేకింగ్ న్యూస్" : "BREAKING"}</span>
+          <span>{isTelugu ? "బ్రేకింగ్" : "BREAKING"}</span>
         </div>
 
-        <div className="flex flex-1 items-center gap-6 overflow-x-auto px-4 py-2 text-sm font-medium text-tc-black">
+        <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto px-3 py-1.5 text-xs font-semibold text-tc-black sm:px-4 sm:text-sm no-scrollbar">
           {breakingItems.length > 0 ? (
             breakingItems.map((item) => {
               const text = isTelugu ? item.text_te : item.text_en;
@@ -87,63 +90,64 @@ export default async function HomePage({
                 <Link
                   key={item.id}
                   href={item.link_url}
-                  className="shrink-0 hover:text-tc-red hover:underline"
+                  className="shrink-0 whitespace-nowrap transition-colors hover:text-tc-red hover:underline"
                 >
                   {text}
                 </Link>
               ) : (
-                <span key={item.id} className="shrink-0">
+                <span key={item.id} className="shrink-0 whitespace-nowrap">
                   {text}
                 </span>
               );
             })
           ) : (
-            <span>
+            <span className="truncate">
               {isTelugu
-                ? "తెలంగాణ కవరేజ్ పోర్టల్ ప్రారంభమైంది — 33 జిల్లాల తాజా వార్తలు ఇక్కడ ప్రత్యక్షమవుతాయి."
-                : "Telangana Coverage newsroom is online — live breaking updates from all 33 districts will appear here."}
+                ? "తెలంగాణ కవరేజ్ — 33 జిల్లాల తాజా వార్తలు, రాజకీయ విశ్లేషణలు మరియు లైవ్ అప్‌డేట్స్."
+                : "Telangana Coverage — Verified breaking updates across all 33 districts of Telangana."}
             </span>
           )}
         </div>
       </section>
 
-      {/* Main Editorial Grid: Lead & Supporting Stories + Live TV & Sidebar */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-8">
+      {/* Main Regional Newsroom Grid: Lead Story + Supporting + Stacked Latest News | Sidebar */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-8">
+          {/* Lead Story */}
           {homepageData.leadStory ? (
             <ArticleCard article={homepageData.leadStory} variant="featured" />
           ) : (
-            <article className="overflow-hidden rounded-lg border border-tc-border bg-tc-white shadow-xs">
+            <article className="overflow-hidden rounded-md border border-tc-border bg-tc-white">
               <div className="relative flex aspect-video w-full items-center justify-center border-b border-tc-border bg-tc-surface">
                 <div className="px-6 text-center">
                   <span className="inline-block rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase text-tc-white">
                     {isTelugu ? "ప్రధాన వార్త" : "LEAD STORY"}
                   </span>
-                  <p className="mt-3 text-sm text-tc-ink-muted">
+                  <p className="mt-2.5 text-xs text-tc-ink-muted sm:text-sm">
                     {isTelugu
-                      ? "ప్రధాన కథనం చిత్రం / మీడియా ఫ్రేమ్ (16:9)"
+                      ? "ప్రధాన కథనం మీడియా ఫ్రేమ్ (16:9)"
                       : "Lead Story Media Frame (16:9)"}
                   </p>
                 </div>
               </div>
-              <div className="p-5">
-                <h1 className="text-2xl font-bold tracking-tight text-tc-black sm:text-3xl">
+              <div className="p-4">
+                <h1 className="text-xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-2xl">
                   {isTelugu
                     ? "తెలంగాణ అంతటా సమగ్ర జిల్లా వార్తల కోసం ప్రత్యేక డిజిటల్ వేదిక"
                     : "Comprehensive District-Level Journalism Across Telangana"}
                 </h1>
-                <p className="mt-3 text-sm text-tc-ink-muted sm:text-base">
+                <p className="mt-2 text-sm text-tc-ink-muted">
                   {isTelugu
-                    ? "ఎడిటోరియల్ డెస్క్ నుండి కథనాలు ప్రచురించబడిన వెంటనే ఇక్కడ ప్రధాన వార్తలు, ఫోటోలు మరియు విశ్లేషణలు అందుబాటులో ఉంటాయి."
-                    : "Featured lead reporting, verified ground dispatches, and bilingual editorial coverage will populate automatically once stories are published."}
+                    ? "ఎడిటోరియల్ డెస్క్ నుండి కథనాలు ప్రచురించబడిన వెంటనే ఇక్కడ ప్రధాన వార్తలు అందుబాటులో ఉంటాయి."
+                    : "Featured lead reporting and bilingual editorial dispatches will populate here once published."}
                 </p>
               </div>
             </article>
           )}
 
-          {/* Supporting Stories */}
+          {/* 2 Supporting Stories */}
           {homepageData.supportingStories.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-3">
               {homepageData.supportingStories.map((story) => (
                 <ArticleCard
                   key={story.id}
@@ -153,19 +157,19 @@ export default async function HomePage({
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[1, 2].map((slot) => (
                 <article
                   key={slot}
-                  className="flex flex-col overflow-hidden rounded-lg border border-tc-border bg-tc-white"
+                  className="flex flex-row items-stretch overflow-hidden rounded-md border border-tc-border bg-tc-white sm:flex-col"
                 >
-                  <div className="flex aspect-video items-center justify-center border-b border-tc-border bg-tc-surface text-xs font-medium text-tc-ink-muted">
+                  <div className="flex w-28 shrink-0 items-center justify-center border-r border-tc-border bg-tc-surface px-2 text-center text-[11px] font-medium text-tc-ink-muted sm:aspect-video sm:w-full sm:border-b sm:border-r-0">
                     {isTelugu
-                      ? `అనుబంధ వార్త స్లాట్ #${slot}`
-                      : `Supporting Story Slot #${slot}`}
+                      ? `ప్రధాన వార్త #${slot}`
+                      : `Supporting #${slot}`}
                   </div>
-                  <div className="p-4">
-                    <span className="text-xs font-semibold text-tc-red">
+                  <div className="p-3">
+                    <span className="text-[11px] font-bold text-tc-red">
                       {slot === 1
                         ? isTelugu
                           ? "రాజకీయాలు"
@@ -174,7 +178,7 @@ export default async function HomePage({
                           ? "వ్యవసాయం"
                           : "Agriculture"}
                     </span>
-                    <h2 className="mt-1 text-base font-bold text-tc-black">
+                    <h2 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-tc-black">
                       {slot === 1
                         ? isTelugu
                           ? "రాష్ట్ర రాజకీయ పరిణామాలు & అసెంబ్లీ అప్‌డేట్స్"
@@ -189,21 +193,15 @@ export default async function HomePage({
             </div>
           )}
 
-          {/* Latest News Feed */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between border-b-2 border-tc-red pb-2">
-              <h2 className="text-lg font-bold text-tc-black">
-                {isTelugu ? "తాజా వార్తలు" : "Latest News"}
-              </h2>
-              <Link
-                href={`/${locale}/news`}
-                className="text-xs font-semibold text-tc-red hover:underline"
-              >
-                {isTelugu ? "అన్నీ చూడండి →" : "All Latest News →"}
-              </Link>
-            </div>
+          {/* Compact Stacked Latest News Feed (6-8 scannable headlines) */}
+          <section className="space-y-3">
+            <SectionHeader
+              title={isTelugu ? "తాజా వార్తలు" : "Latest News"}
+              href={`/${locale}/news`}
+              viewAllLabel={isTelugu ? "అన్నీ చూడండి →" : "View All →"}
+            />
             {homepageData.latestStories.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4">
+              <div className="space-y-2.5">
                 {homepageData.latestStories.map((story) => (
                   <ArticleCard
                     key={story.id}
@@ -213,7 +211,7 @@ export default async function HomePage({
                 ))}
               </div>
             ) : (
-              <div className="rounded border border-dashed border-tc-border bg-tc-surface p-6 text-center text-sm text-tc-ink-muted">
+              <div className="rounded-md border border-dashed border-tc-border bg-tc-surface p-5 text-center text-sm text-tc-ink-muted">
                 {isTelugu
                   ? "తాజా వార్తలు ప్రచురించబడిన వెంటనే ఇక్కడ కనిపిస్తాయి."
                   : "Latest published news updates will appear here."}
@@ -222,20 +220,14 @@ export default async function HomePage({
           </section>
 
           {/* Telangana State News Block */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between border-b-2 border-tc-red pb-2">
-              <h2 className="text-lg font-bold text-tc-black">
-                {isTelugu ? "తెలంగాణ రాష్ట్ర వార్తలు" : "Telangana State News"}
-              </h2>
-              <Link
-                href={`/${locale}/categories/telangana`}
-                className="text-xs font-semibold text-tc-red hover:underline"
-              >
-                {isTelugu ? "మరిన్ని →" : "More →"}
-              </Link>
-            </div>
+          <section className="space-y-3">
+            <SectionHeader
+              title={isTelugu ? "తెలంగాణ రాష్ట్ర వార్తలు" : "Telangana State News"}
+              href={`/${locale}/categories/telangana`}
+              viewAllLabel={isTelugu ? "మరిన్ని →" : "View All →"}
+            />
             {telanganaStories.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
                 {telanganaStories.map((story) => (
                   <ArticleCard
                     key={story.id}
@@ -245,7 +237,7 @@ export default async function HomePage({
                 ))}
               </div>
             ) : (
-              <div className="rounded border border-dashed border-tc-border bg-tc-surface p-6 text-center text-sm text-tc-ink-muted">
+              <div className="rounded-md border border-dashed border-tc-border bg-tc-surface p-5 text-center text-sm text-tc-ink-muted">
                 {isTelugu
                   ? "తెలంగాణ రాష్ట్ర విభాగంలోని కథనాలు ఇక్కడ ప్రదర్శించబడతాయి."
                   : "Statewide Telangana reports will appear here."}
@@ -254,16 +246,16 @@ export default async function HomePage({
           </section>
         </div>
 
-        {/* Right Sidebar: Live TV Widget + Ads + 33-Districts Navigator */}
-        <aside className="space-y-6 lg:col-span-4">
+        {/* Right Sidebar: Live TV Widget + Ads + 33-Districts Directory */}
+        <aside className="space-y-5 lg:col-span-4">
           <section
             id="live-tv"
-            className="overflow-hidden rounded-lg border border-tc-border bg-tc-black text-tc-white"
+            className="overflow-hidden rounded-md border border-tc-border bg-tc-black text-tc-white"
           >
-            <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+            <div className="flex items-center justify-between border-b border-zinc-800 px-3.5 py-2.5">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-tc-red animate-pulse" />
-                <h2 className="text-sm font-bold uppercase tracking-wide">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider sm:text-sm">
                   {isTelugu ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ" : "YouTube Live TV"}
                 </h2>
               </div>
@@ -294,7 +286,7 @@ export default async function HomePage({
                     allowFullScreen
                   />
                 </div>
-                <p className="px-4 py-2.5 text-xs font-medium text-zinc-200">
+                <p className="px-3.5 py-2 text-xs font-medium text-zinc-200">
                   {isTelugu ? liveStream.title_te : liveStream.title_en}
                 </p>
               </div>
@@ -308,7 +300,7 @@ export default async function HomePage({
                 <p className="mt-1 text-xs text-zinc-400">
                   {isTelugu
                     ? "ప్రస్తుతం లైవ్ ప్రసారం ఆఫ్‌లో ఉంది. తాజా వీడియోల కోసం వీడియో గ్యాలరీ చూడండి."
-                    : "No active live broadcast right now. Visit Live TV or Video Gallery for latest updates."}
+                    : "No active live broadcast right now. Watch latest bulletins in Video Gallery."}
                 </p>
                 <Link
                   href={`/${locale}/videos`}
@@ -322,34 +314,26 @@ export default async function HomePage({
 
           <AdSlot placement="sidebar_top" locale={locale} />
 
-          {/* Interactive 33-Districts Grid */}
+          {/* 33-Districts Directory Card */}
           <section
             aria-label={
               isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"
             }
-            className="rounded-lg border border-tc-border bg-tc-white p-4"
+            className="rounded-md border border-tc-border bg-tc-white p-3.5"
           >
-            <div className="flex items-center justify-between border-b border-tc-border pb-3">
-              <Link
-                href={`/${locale}/districts`}
-                className="text-base font-bold text-tc-black hover:text-tc-red"
-              >
-                {isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"}
-              </Link>
-              <Link
-                href={`/${locale}/districts`}
-                className="rounded-full bg-tc-surface px-2.5 py-0.5 text-xs font-semibold text-tc-red hover:bg-tc-red hover:text-tc-white"
-              >
-                {districts.length}
-              </Link>
-            </div>
+            <SectionHeader
+              title={isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"}
+              href={`/${locale}/districts`}
+              viewAllLabel={isTelugu ? "అన్నీ →" : "View All →"}
+              className="mb-3"
+            />
 
-            <ul className="mt-3 grid max-h-80 grid-cols-2 gap-1.5 overflow-y-auto pr-1 text-xs">
+            <ul className="grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto pr-1 text-xs">
               {districts.map((district) => (
                 <li key={district.slug}>
                   <Link
                     href={`/${locale}/districts/${district.slug}`}
-                    className="block rounded border border-tc-border bg-tc-surface px-2.5 py-1.5 font-medium text-tc-ink-muted transition-colors hover:border-tc-red hover:text-tc-red"
+                    className="block truncate rounded border border-tc-border bg-tc-surface px-2.5 py-1 font-medium text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
                   >
                     {isTelugu ? district.name_te : district.name_en}
                   </Link>
@@ -364,27 +348,22 @@ export default async function HomePage({
 
       {/* Category-Grouped Sections */}
       {otherCategorySlugs.length > 0 && (
-        <section className="space-y-6 border-t border-tc-border pt-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <section className="border-t border-tc-border pt-5">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {otherCategorySlugs.map((catSlug) => {
               const items = homepageData.categoryStories[catSlug];
               const label = CATEGORY_LABELS[catSlug];
               return (
                 <div
                   key={catSlug}
-                  className="rounded-lg border border-tc-border bg-tc-white p-4"
+                  className="rounded-md border border-tc-border bg-tc-white p-3.5"
                 >
-                  <div className="mb-3 flex items-center justify-between border-b-2 border-tc-red pb-2">
-                    <h2 className="text-base font-bold text-tc-black">
-                      {isTelugu ? label.te : label.en}
-                    </h2>
-                    <Link
-                      href={`/${locale}/categories/${catSlug}`}
-                      className="text-xs font-semibold text-tc-red hover:underline"
-                    >
-                      {isTelugu ? "మరిన్ని →" : "More →"}
-                    </Link>
-                  </div>
+                  <SectionHeader
+                    title={isTelugu ? label.te : label.en}
+                    href={`/${locale}/categories/${catSlug}`}
+                    viewAllLabel={isTelugu ? "మరిన్ని →" : "View All →"}
+                    className="mb-2"
+                  />
                   <div>
                     {items.map((item) => (
                       <ArticleCard
@@ -402,18 +381,12 @@ export default async function HomePage({
       )}
 
       {/* YouTube Video Section */}
-      <section className="space-y-4 border-t border-tc-border pt-6">
-        <div className="flex items-center justify-between border-b-2 border-tc-red pb-2">
-          <h2 className="text-lg font-bold text-tc-black">
-            {isTelugu ? "తాజా వీడియో వార్తలు" : "YouTube Video Bulletins"}
-          </h2>
-          <Link
-            href={`/${locale}/videos`}
-            className="text-xs font-semibold text-tc-red hover:underline"
-          >
-            {isTelugu ? "అన్ని వీడియోలు →" : "All Videos →"}
-          </Link>
-        </div>
+      <section className="space-y-3 border-t border-tc-border pt-5">
+        <SectionHeader
+          title={isTelugu ? "తాజా వీడియో వార్తలు" : "YouTube Video Bulletins"}
+          href={`/${locale}/videos`}
+          viewAllLabel={isTelugu ? "అన్ని వీడియోలు →" : "View All →"}
+        />
 
         {videos.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -425,7 +398,7 @@ export default async function HomePage({
               return (
                 <article
                   key={video.id}
-                  className="overflow-hidden rounded-lg border border-tc-border bg-tc-white"
+                  className="overflow-hidden rounded-md border border-tc-border bg-tc-white"
                 >
                   <div className="aspect-video w-full bg-tc-black">
                     {embedUrl ? (
@@ -439,7 +412,7 @@ export default async function HomePage({
                     ) : null}
                   </div>
                   <div className="p-3">
-                    <h3 className="line-clamp-2 text-sm font-bold text-tc-black">
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug text-tc-black">
                       {title}
                     </h3>
                     <time
@@ -454,7 +427,7 @@ export default async function HomePage({
             })}
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-tc-border bg-tc-surface p-6 text-center text-sm text-tc-ink-muted">
+          <div className="rounded-md border border-dashed border-tc-border bg-tc-surface p-5 text-center text-sm text-tc-ink-muted">
             {isTelugu
               ? "వీడియో గ్యాలరీలో కొత్త YouTube వార్తలు జోడించబడినప్పుడు ఇక్కడ కనిపిస్తాయి."
               : "Curated YouTube news videos will appear here once published."}

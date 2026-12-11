@@ -9,6 +9,8 @@ import { getCategoryBySlug } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { CATEGORY_FALLBACK_LABELS } from "@/lib/constants/telangana";
 
+export const revalidate = 60;
+
 export default async function CategoryDetailPage({
   params,
   searchParams,

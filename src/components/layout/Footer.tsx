@@ -107,38 +107,48 @@ export function Footer({ locale }: FooterProps) {
           </ul>
         </div>
 
-        <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
-            {isTelugu ? "భాష & పోర్టల్" : "Language & Portals"}
-          </h3>
-          <ul className="mt-3 space-y-2 text-sm text-zinc-400">
-            <li>
-              <Link href="/te" className="transition-colors hover:text-tc-white">
-                తెలుగు ఎడిషన్ (Telugu)
-              </Link>
-            </li>
-            <li>
-              <Link href="/en" className="transition-colors hover:text-tc-white">
-                English Edition
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/reporter/login"
-                className="transition-colors hover:text-tc-white"
-              >
-                {isTelugu ? "రిపోర్టర్ పోర్టల్" : "Reporter Desk"}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/admin/login"
-                className="transition-colors hover:text-tc-white"
-              >
-                {isTelugu ? "ఎడిటర్ / అడ్మిన్" : "Editorial Admin"}
-              </Link>
-            </li>
-          </ul>
+        <div className="space-y-5">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
+              {isTelugu ? "భాష" : "Language"}
+            </h3>
+            <ul className="mt-3 space-y-2 text-sm text-zinc-400">
+              <li>
+                <Link href="/te" className="transition-colors hover:text-tc-white">
+                  తెలుగు ఎడిషన్ (Telugu)
+                </Link>
+              </li>
+              <li>
+                <Link href="/en" className="transition-colors hover:text-tc-white">
+                  English Edition
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="border-t border-zinc-800/80 pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              {isTelugu ? "న్యూస్‌రూమ్ / సిబ్బంది" : "Newsroom / Staff"}
+            </h3>
+            <ul className="mt-2 space-y-1.5 text-xs text-zinc-400">
+              <li>
+                <Link
+                  href="/reporter/login"
+                  className="transition-colors hover:text-tc-white"
+                >
+                  {isTelugu ? "రిపోర్టర్ పోర్టల్" : "Reporter Portal"}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/admin/login"
+                  className="transition-colors hover:text-tc-white"
+                >
+                  {isTelugu ? "ఎడిటర్ / అడ్మిన్ లాగిన్" : "Editor / Admin Login"}
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
 
