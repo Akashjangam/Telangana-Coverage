@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { updateSiteSettingsAction } from "@/lib/admin/settings-feedback-actions";
 import { cn } from "@/lib/utils/cn";
 import { uploadImageViaApi } from "@/lib/utils/upload-client";
@@ -98,32 +99,39 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
     setBanner(null);
 
     startTransition(async () => {
-      const result = await updateSiteSettingsAction({
-        brandNameEn,
-        brandNameTe,
-        tagline,
-        logoUrl,
-        contactEmail,
-        contactPhone,
-        officeAddress,
-        youtubeChannelUrl,
-        facebookUrl,
-        twitterUrl,
-        instagramUrl,
-        defaultSeoTitleTe,
-        defaultSeoTitleEn,
-        defaultSeoDescriptionTe,
-        defaultSeoDescriptionEn,
-        footerAboutTe,
-        footerAboutEn,
-      });
+      try {
+        const result = await updateSiteSettingsAction({
+          brandNameEn,
+          brandNameTe,
+          tagline,
+          logoUrl,
+          contactEmail,
+          contactPhone,
+          officeAddress,
+          youtubeChannelUrl,
+          facebookUrl,
+          twitterUrl,
+          instagramUrl,
+          defaultSeoTitleTe,
+          defaultSeoTitleEn,
+          defaultSeoDescriptionTe,
+          defaultSeoDescriptionEn,
+          footerAboutTe,
+          footerAboutEn,
+        });
 
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to update website settings."),
+        });
       }
     });
   }

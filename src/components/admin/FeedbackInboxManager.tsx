@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   deleteFeedbackAction,
   updateFeedbackStatusAction,
@@ -44,13 +45,20 @@ export function FeedbackInboxManager({
   function handleStatusChange(feedbackId: string, status: FeedbackStatus) {
     setBanner(null);
     startTransition(async () => {
-      const result = await updateFeedbackStatusAction({ feedbackId, status });
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+      try {
+        const result = await updateFeedbackStatusAction({ feedbackId, status });
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to update feedback status."),
+        });
       }
     });
   }
@@ -65,13 +73,20 @@ export function FeedbackInboxManager({
 
     setBanner(null);
     startTransition(async () => {
-      const result = await deleteFeedbackAction(feedbackId);
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+      try {
+        const result = await deleteFeedbackAction(feedbackId);
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to delete feedback."),
+        });
       }
     });
   }

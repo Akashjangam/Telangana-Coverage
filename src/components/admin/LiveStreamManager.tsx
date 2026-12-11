@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { saveLiveStreamAction } from "@/lib/admin/media-ads-actions";
 import { cn } from "@/lib/utils/cn";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
@@ -38,20 +39,27 @@ export function LiveStreamManager({ initialStream }: LiveStreamManagerProps) {
     setBanner(null);
 
     startTransition(async () => {
-      const result = await saveLiveStreamAction({
-        youtubeUrl,
-        titleTe,
-        titleEn,
-        isActive,
-      });
+      try {
+        const result = await saveLiveStreamAction({
+          youtubeUrl,
+          titleTe,
+          titleEn,
+          isActive,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to update live stream."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      router.refresh();
     });
   }
 

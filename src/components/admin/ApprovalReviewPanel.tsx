@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   publishArticleAction,
   reviewArticleAction,
@@ -39,40 +40,54 @@ export function ApprovalReviewPanel({
     }
 
     startTransition(async () => {
-      const result = await reviewArticleAction({
-        articleId,
-        decision,
-        feedback,
-      });
+      try {
+        const result = await reviewArticleAction({
+          articleId,
+          decision,
+          feedback,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
-      }
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
 
-      setBanner({ type: "success", text: result.message });
-      if (decision !== "approved") {
-        setFeedback("");
+        setBanner({ type: "success", text: result.message });
+        if (decision !== "approved") {
+          setFeedback("");
+        }
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Failed to submit review decision."),
+        });
       }
-      router.refresh();
     });
   }
 
   function handlePublishNow() {
     setBanner(null);
     startTransition(async () => {
-      const result = await publishArticleAction({
-        articleId,
-        mode: "now",
-      });
+      try {
+        const result = await publishArticleAction({
+          articleId,
+          mode: "now",
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Failed to publish article."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      router.refresh();
     });
   }
 

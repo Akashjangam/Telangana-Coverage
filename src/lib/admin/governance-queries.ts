@@ -56,6 +56,14 @@ export async function getAdminReportersData(): Promise<{
       supabase.from("articles").select("author_id, status"),
     ]);
 
+    if (profilesRes.error || districtsRes.error || articlesRes.error) {
+      console.error("[admin/getAdminReportersData] Query error:", {
+        profiles: profilesRes.error?.message,
+        districts: districtsRes.error?.message,
+        articles: articlesRes.error?.message,
+      });
+    }
+
     const districts = (districtsRes.data as District[] | null) ?? [];
     const districtMap = new Map(districts.map((d) => [d.id, d.name_en]));
 
@@ -96,7 +104,8 @@ export async function getAdminReportersData(): Promise<{
     });
 
     return { reporters, districts };
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminReportersData] Unexpected error:", err);
     return { reporters: [], districts: [] };
   }
 }
@@ -113,6 +122,10 @@ export async function getAdminCategoriesData(): Promise<
         .order("display_order", { ascending: true }),
       supabase.from("articles").select("category_id"),
     ]);
+
+    if (categoriesRes.error) {
+      console.error("[admin/getAdminCategoriesData] Query error:", categoriesRes.error);
+    }
 
     const countMap = new Map<string, number>();
     for (const row of (articlesRes.data as Array<{
@@ -140,6 +153,10 @@ export async function getAdminDistrictsData(): Promise<AdminDistrictWithCount[]>
         .order("display_order", { ascending: true }),
       supabase.from("articles").select("district_id"),
     ]);
+
+    if (districtsRes.error) {
+      console.error("[admin/getAdminDistrictsData] Query error:", districtsRes.error);
+    }
 
     const countMap = new Map<string, number>();
     for (const row of (articlesRes.data as Array<{
@@ -182,6 +199,7 @@ export async function getAdminMediaLibrary(
 
     const { data, error } = await query;
     if (error || !data) {
+      if (error) console.error("[admin/getAdminMediaLibrary] Query error:", error);
       return [];
     }
 
@@ -229,6 +247,7 @@ export async function getAdminAuditLogs(
       .limit(limit);
 
     if (error || !data) {
+      if (error) console.error("[admin/getAdminAuditLogs] Query error:", error);
       return [];
     }
 

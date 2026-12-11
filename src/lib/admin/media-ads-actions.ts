@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
@@ -221,8 +222,12 @@ export async function saveVideoAction(input: {
 
     revalidateMediaAdPaths();
     return { status: "success", message: "YouTube video updated." };
-  } catch {
-    return { status: "error", message: "Unexpected error saving video." };
+  } catch (err) {
+    console.error("[admin/saveVideoAction] Unexpected error:", err);
+    return {
+      status: "error",
+      message: formatAdminError(err, "Unexpected error saving video."),
+    };
   }
 }
 
@@ -247,8 +252,12 @@ export async function deleteVideoAction(id: string): Promise<AdminActionResult> 
     await logMediaAdAudit(owner.id, "video.deleted", "video", id);
     revalidateMediaAdPaths();
     return { status: "success", message: "Video deleted." };
-  } catch {
-    return { status: "error", message: "Unexpected error deleting video." };
+  } catch (err) {
+    console.error("[admin/deleteVideoAction] Unexpected error:", err);
+    return {
+      status: "error",
+      message: formatAdminError(err, "Unexpected error deleting video."),
+    };
   }
 }
 
@@ -365,8 +374,12 @@ export async function saveLiveStreamAction(input: {
         ? "Live stream is now ON AIR."
         : "Live stream saved and set OFF AIR.",
     };
-  } catch {
-    return { status: "error", message: "Unexpected error updating live stream." };
+  } catch (err) {
+    console.error("[admin/saveLiveStreamAction] Unexpected error:", err);
+    return {
+      status: "error",
+      message: formatAdminError(err, "Unexpected error updating live stream."),
+    };
   }
 }
 
@@ -388,6 +401,15 @@ export async function saveBreakingNewsAction(input: {
       status: "error",
       message:
         parsed.error.issues[0]?.message || "Invalid breaking news fields.",
+    };
+  }
+
+  const startsIso = toNullableIso(parsed.data.startsAt);
+  const endsIso = toNullableIso(parsed.data.endsAt);
+  if (startsIso && endsIso && new Date(endsIso) <= new Date(startsIso)) {
+    return {
+      status: "error",
+      message: "Breaking news expiry time must be after the start time.",
     };
   }
 
@@ -414,8 +436,8 @@ export async function saveBreakingNewsAction(input: {
       link_url: linkUrl,
       priority: parsed.data.priority,
       is_active: parsed.data.isActive,
-      starts_at: toNullableIso(parsed.data.startsAt),
-      expires_at: toNullableIso(parsed.data.endsAt),
+      starts_at: startsIso,
+      expires_at: endsIso,
     };
 
     if (!parsed.data.id) {
@@ -472,10 +494,11 @@ export async function saveBreakingNewsAction(input: {
 
     revalidateMediaAdPaths();
     return { status: "success", message: "Breaking news ticker item updated." };
-  } catch {
+  } catch (err) {
+    console.error("[admin/saveBreakingNewsAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error saving breaking news.",
+      message: formatAdminError(err, "Unexpected error saving breaking news."),
     };
   }
 }
@@ -506,10 +529,14 @@ export async function deleteBreakingNewsAction(
     await logMediaAdAudit(owner.id, "breaking_news.deleted", "breaking_news", id);
     revalidateMediaAdPaths();
     return { status: "success", message: "Breaking news item deleted." };
-  } catch {
+  } catch (err) {
+    console.error("[admin/deleteBreakingNewsAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error deleting breaking news item.",
+      message: formatAdminError(
+        err,
+        "Unexpected error deleting breaking news item."
+      ),
     };
   }
 }
@@ -536,6 +563,15 @@ export async function saveAdvertisementAction(input: {
     };
   }
 
+  const startsIso = toNullableIso(parsed.data.startDate);
+  const endsIso = toNullableIso(parsed.data.endDate);
+  if (startsIso && endsIso && new Date(endsIso) < new Date(startsIso)) {
+    return {
+      status: "error",
+      message: "Campaign end date must be on or after the start date.",
+    };
+  }
+
   try {
     const supabase = await createClient();
     const rowPayload = {
@@ -545,8 +581,8 @@ export async function saveAdvertisementAction(input: {
       image_url: parsed.data.bannerImageUrl,
       target_url: parsed.data.targetUrl,
       alt_text: parsed.data.title,
-      starts_at: toNullableIso(parsed.data.startDate),
-      ends_at: toNullableIso(parsed.data.endDate),
+      starts_at: startsIso,
+      ends_at: endsIso,
       is_active: parsed.data.isActive,
     };
 
@@ -604,10 +640,14 @@ export async function saveAdvertisementAction(input: {
 
     revalidateMediaAdPaths();
     return { status: "success", message: "Advertisement campaign updated." };
-  } catch {
+  } catch (err) {
+    console.error("[admin/saveAdvertisementAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error saving advertisement.",
+      message: formatAdminError(
+        err,
+        "Unexpected error saving advertisement."
+      ),
     };
   }
 }
@@ -676,10 +716,14 @@ export async function deleteAdvertisementAction(
     );
     revalidateMediaAdPaths();
     return { status: "success", message: "Advertisement deleted." };
-  } catch {
+  } catch (err) {
+    console.error("[admin/deleteAdvertisementAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error deleting advertisement.",
+      message: formatAdminError(
+        err,
+        "Unexpected error deleting advertisement."
+      ),
     };
   }
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { generateArticleSlug } from "@/lib/reporter/validation";
@@ -211,7 +212,15 @@ export async function reviewArticleAction(input: {
       .eq("id", articleId)
       .maybeSingle();
 
-    if (fetchError || !article) {
+    if (fetchError) {
+      console.error("[admin/reviewArticleAction] Fetch error:", fetchError);
+      return {
+        status: "error",
+        message: formatAdminError(fetchError, "Unable to load article."),
+      };
+    }
+
+    if (!article) {
       return { status: "error", message: "Article not found." };
     }
 
@@ -271,13 +280,16 @@ export async function reviewArticleAction(input: {
         : `"${title}" was rejected by the editorial desk.`,
     };
 
-    await supabase.from("notifications").insert({
+    const { error: notifError } = await supabase.from("notifications").insert({
       recipient_id: article.author_id as string,
       title: decisionTitleMap[decision],
       message: decisionMessageMap[decision],
       article_id: articleId,
       is_read: false,
     });
+    if (notifError) {
+      console.error("[admin/reviewArticleAction] Notification insert failed:", notifError);
+    }
 
     await insertAdminAuditLog(profile.id, "article.reviewed", "article", articleId, {
       decision,
@@ -296,10 +308,11 @@ export async function reviewArticleAction(input: {
             ? "Changes requested and reporter notified."
             : "Article marked as rejected.",
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/reviewArticleAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error during editorial review.",
+      message: formatAdminError(err, "Unexpected error during editorial review."),
     };
   }
 }
@@ -339,7 +352,15 @@ export async function publishArticleAction(input: {
       .eq("id", articleId)
       .maybeSingle();
 
-    if (fetchError || !article) {
+    if (fetchError) {
+      console.error("[admin/publishArticleAction] Fetch error:", fetchError);
+      return {
+        status: "error",
+        message: formatAdminError(fetchError, "Unable to load article."),
+      };
+    }
+
+    if (!article) {
       return { status: "error", message: "Article not found." };
     }
 
@@ -446,10 +467,11 @@ export async function publishArticleAction(input: {
       articleId,
       message: `Article approved and scheduled for ${new Date(scheduledIso).toLocaleString()}.`,
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/publishArticleAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error while publishing article.",
+      message: formatAdminError(err, "Unexpected error while publishing article."),
     };
   }
 }
@@ -480,7 +502,15 @@ export async function updateArticleLifecycleAction(input: {
       .eq("id", articleId)
       .maybeSingle();
 
-    if (fetchError || !existing) {
+    if (fetchError) {
+      console.error("[admin/updateArticleLifecycleAction] Fetch error:", fetchError);
+      return {
+        status: "error",
+        message: formatAdminError(fetchError, "Unable to load article."),
+      };
+    }
+
+    if (!existing) {
       return { status: "error", message: "Article not found." };
     }
 
@@ -559,10 +589,14 @@ export async function updateArticleLifecycleAction(input: {
       articleId,
       message: successMessage,
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/updateArticleLifecycleAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error updating article lifecycle.",
+      message: formatAdminError(
+        err,
+        "Unexpected error updating article lifecycle."
+      ),
     };
   }
 }
@@ -772,10 +806,16 @@ export async function saveOwnerArticleAction(
     );
 
     if (mediaIds.length > 0) {
-      await supabase
+      const { error: mediaLinkError } = await supabase
         .from("media")
         .update({ article_id: articleId })
         .in("id", mediaIds);
+      if (mediaLinkError) {
+        console.error(
+          "[admin/saveOwnerArticleAction] Media association warning:",
+          mediaLinkError
+        );
+      }
     }
 
     await insertAdminAuditLog(
@@ -798,10 +838,11 @@ export async function saveOwnerArticleAction(
             ? "Article saved as Approved."
             : "Article draft saved.",
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/saveOwnerArticleAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error saving owner article.",
+      message: formatAdminError(err, "Unexpected error saving owner article."),
     };
   }
 }

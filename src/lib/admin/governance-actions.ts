@@ -3,10 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
-import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  deleteCloudinaryAsset,
+  formatUploadError,
+  isCloudinarySignedConfigured,
+} from "@/lib/cloudinary/server";
+import {
+  createAdminClient,
+  isServiceRoleConfigured,
+} from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const optionalUuid = z
@@ -138,6 +146,14 @@ export async function createReporterAccountAction(input: {
 
   const { fullName, email, password, assignedDistrictId, phone } = parsed.data;
 
+  if (!isServiceRoleConfigured()) {
+    return {
+      status: "error",
+      message:
+        "Server configuration error: SUPABASE_SERVICE_ROLE_KEY is missing or placeholder. Set it in your environment variables before provisioning reporters.",
+    };
+  }
+
   try {
     const adminClient = createAdminClient();
     const { data: created, error: createError } =
@@ -149,6 +165,7 @@ export async function createReporterAccountAction(input: {
       });
 
     if (createError || !created.user) {
+      console.error("[admin/createReporterAccountAction] Auth user error:", createError);
       return {
         status: "error",
         message:
@@ -176,10 +193,16 @@ export async function createReporterAccountAction(input: {
       );
 
     if (profileError) {
+      console.error("[admin/createReporterAccountAction] Profile upsert failed:", profileError);
+      try {
+        await adminClient.auth.admin.deleteUser(userId);
+      } catch (cleanupErr) {
+        console.error("[admin/createReporterAccountAction] Orphaned auth user cleanup failed:", cleanupErr);
+      }
       return {
         status: "error",
         message:
-          profileError.message || "Auth user created, but profile insert failed.",
+          profileError.message || "Auth user creation rolled back because profile insert failed.",
       };
     }
 
@@ -203,12 +226,10 @@ export async function createReporterAccountAction(input: {
       message: `Reporter account provisioned for ${fullName} (${email}).`,
     };
   } catch (err) {
+    console.error("[admin/createReporterAccountAction] Unexpected error:", err);
     return {
       status: "error",
-      message:
-        err instanceof Error
-          ? err.message
-          : "Unexpected error provisioning reporter account.",
+      message: formatAdminError(err, "Unexpected error provisioning reporter account."),
     };
   }
 }
@@ -289,10 +310,11 @@ export async function updateReporterAccountAction(input: {
       status: "success",
       message: `Updated ${fullName} (${isActive ? "Active" : "Deactivated"}).`,
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/updateReporterAccountAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error updating reporter account.",
+      message: formatAdminError(err, "Unexpected error updating reporter account."),
     };
   }
 }
@@ -378,10 +400,11 @@ export async function saveCategoryAction(input: {
 
     revalidateGovernancePaths();
     return { status: "success", message: `Category "${nameEn}" updated.` };
-  } catch {
+  } catch (err) {
+    console.error("[admin/saveCategoryAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error saving category.",
+      message: formatAdminError(err, "Unexpected error saving category."),
     };
   }
 }
@@ -400,20 +423,24 @@ export async function deleteCategoryAction(
     const { error } = await supabase.from("categories").delete().eq("id", id);
 
     if (error) {
+      console.error("[admin/deleteCategoryAction] Delete error:", error);
       return {
         status: "error",
         message:
-          "Cannot delete category while articles are assigned to it. Deactivate it instead.",
+          error.code === "23503"
+            ? "Cannot delete category while articles are assigned to it. Deactivate it instead."
+            : formatAdminError(error, "Unable to delete category."),
       };
     }
 
     await logGovernanceAudit(owner.id, "category.deleted", "category", id);
     revalidateGovernancePaths();
     return { status: "success", message: "Category deleted." };
-  } catch {
+  } catch (err) {
+    console.error("[admin/deleteCategoryAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error deleting category.",
+      message: formatAdminError(err, "Unexpected error deleting category."),
     };
   }
 }
@@ -473,10 +500,11 @@ export async function updateDistrictAction(input: {
 
     revalidateGovernancePaths();
     return { status: "success", message: `District "${nameEn}" updated.` };
-  } catch {
+  } catch (err) {
+    console.error("[admin/updateDistrictAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error updating district.",
+      message: formatAdminError(err, "Unexpected error updating district."),
     };
   }
 }
@@ -491,14 +519,22 @@ export async function deleteMediaAction(
   }
 
   try {
-    const adminClient = createAdminClient();
-    const { data: mediaRow, error: fetchError } = await adminClient
+    const supabase = await createClient();
+    const { data: mediaRow, error: fetchError } = await supabase
       .from("media")
       .select("id, file_name, storage_path, public_url")
       .eq("id", mediaId)
       .maybeSingle();
 
-    if (fetchError || !mediaRow) {
+    if (fetchError) {
+      console.error("[admin/deleteMediaAction] Fetch error:", fetchError);
+      return {
+        status: "error",
+        message: formatAdminError(fetchError, "Unable to look up media asset."),
+      };
+    }
+
+    if (!mediaRow) {
       return { status: "error", message: "Media asset not found." };
     }
 
@@ -508,8 +544,18 @@ export async function deleteMediaAction(
       publicUrl.includes("res.cloudinary.com") ||
       storagePath.startsWith("telangana-coverage/");
 
+    let remoteWarning = "";
+
     if (isCloudinaryAsset) {
-      await deleteCloudinaryAsset(storagePath);
+      if (isCloudinarySignedConfigured()) {
+        try {
+          await deleteCloudinaryAsset(storagePath);
+        } catch (cloudErr) {
+          const reason = formatUploadError(cloudErr);
+          console.error("[admin/deleteMediaAction] Cloudinary destroy warning:", reason);
+          remoteWarning = ` (Cloudinary cleanup note: ${reason})`;
+        }
+      }
     } else {
       const bucket =
         publicUrl.includes("/ad-banners/") ||
@@ -520,18 +566,32 @@ export async function deleteMediaAction(
         /^(news-media|ad-banners)\//,
         ""
       );
-      await adminClient.storage.from(bucket).remove([cleanStoragePath]);
+      const storageClient = isServiceRoleConfigured()
+        ? createAdminClient()
+        : supabase;
+      const { error: removeError } = await storageClient.storage
+        .from(bucket)
+        .remove([cleanStoragePath]);
+      if (removeError) {
+        console.error("[admin/deleteMediaAction] Storage remove warning:", {
+          bucket,
+          cleanStoragePath,
+          error: removeError,
+        });
+        remoteWarning = ` (Storage cleanup note: ${removeError.message})`;
+      }
     }
 
-    const { error: deleteError } = await adminClient
+    const { error: deleteError } = await supabase
       .from("media")
       .delete()
       .eq("id", mediaId);
 
     if (deleteError) {
+      console.error("[admin/deleteMediaAction] DB delete error:", deleteError);
       return {
         status: "error",
-        message: deleteError.message || "Unable to delete media record.",
+        message: formatAdminError(deleteError, "Unable to delete media record."),
       };
     }
 
@@ -543,15 +603,13 @@ export async function deleteMediaAction(
     revalidateGovernancePaths();
     return {
       status: "success",
-      message: `Deleted "${mediaRow.file_name}".`,
+      message: `Deleted "${mediaRow.file_name}"${remoteWarning}.`,
     };
   } catch (err) {
+    console.error("[admin/deleteMediaAction] Unexpected error:", err);
     return {
       status: "error",
-      message:
-        err instanceof Error
-          ? err.message
-          : "Unexpected error deleting media asset.",
+      message: formatAdminError(err, "Unexpected error deleting media asset."),
     };
   }
 }

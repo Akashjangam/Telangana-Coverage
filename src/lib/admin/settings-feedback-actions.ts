@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { createClient } from "@/lib/supabase/server";
@@ -141,10 +142,14 @@ export async function updateFeedbackStatusAction(input: {
       status: "success",
       message: `Feedback marked as ${status}.`,
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/updateFeedbackStatusAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error updating feedback status.",
+      message: formatAdminError(
+        err,
+        "Unexpected error updating feedback status."
+      ),
     };
   }
 }
@@ -182,10 +187,11 @@ export async function deleteFeedbackAction(
     revalidatePath("/admin/feedback");
     revalidatePath("/admin/dashboard");
     return { status: "success", message: "Feedback entry deleted." };
-  } catch {
+  } catch (err) {
+    console.error("[admin/deleteFeedbackAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error deleting feedback.",
+      message: formatAdminError(err, "Unexpected error deleting feedback."),
     };
   }
 }
@@ -257,10 +263,14 @@ export async function updateSiteSettingsAction(
       status: "success",
       message: "Website settings saved successfully.",
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/updateSiteSettingsAction] Unexpected error:", err);
     return {
       status: "error",
-      message: "Unexpected error updating website settings.",
+      message: formatAdminError(
+        err,
+        "Unexpected error updating website settings."
+      ),
     };
   }
 }

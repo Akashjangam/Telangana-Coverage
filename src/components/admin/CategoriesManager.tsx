@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   deleteCategoryAction,
   saveCategoryAction,
@@ -39,25 +40,32 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
     setBanner(null);
 
     startTransition(async () => {
-      const result = await saveCategoryAction({
-        nameEn: newNameEn,
-        nameTe: newNameTe,
-        slug: newSlug,
-        displayOrder: Number(newOrder) || 0,
-        isActive: true,
-      });
+      try {
+        const result = await saveCategoryAction({
+          nameEn: newNameEn,
+          nameTe: newNameTe,
+          slug: newSlug,
+          displayOrder: Number(newOrder) || 0,
+          isActive: true,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        setNewNameEn("");
+        setNewNameTe("");
+        setNewSlug("");
+        setNewOrder(categories.length + 2);
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to create category."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      setNewNameEn("");
-      setNewNameTe("");
-      setNewSlug("");
-      setNewOrder(categories.length + 2);
-      router.refresh();
     });
   }
 
@@ -74,45 +82,59 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
   function handleSaveEdit(id: string) {
     setBanner(null);
     startTransition(async () => {
-      const result = await saveCategoryAction({
-        id,
-        nameEn: editNameEn,
-        nameTe: editNameTe,
-        slug: editSlug,
-        displayOrder: Number(editOrder) || 0,
-        isActive: editActive,
-      });
+      try {
+        const result = await saveCategoryAction({
+          id,
+          nameEn: editNameEn,
+          nameTe: editNameTe,
+          slug: editSlug,
+          displayOrder: Number(editOrder) || 0,
+          isActive: editActive,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        setEditingId(null);
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to update category."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      setEditingId(null);
-      router.refresh();
     });
   }
 
   function handleToggleActive(cat: AdminCategoryWithCount) {
     setBanner(null);
     startTransition(async () => {
-      const result = await saveCategoryAction({
-        id: cat.id,
-        nameEn: cat.name_en,
-        nameTe: cat.name_te,
-        slug: cat.slug,
-        displayOrder: cat.display_order,
-        isActive: !cat.is_active,
-      });
+      try {
+        const result = await saveCategoryAction({
+          id: cat.id,
+          nameEn: cat.name_en,
+          nameTe: cat.name_te,
+          slug: cat.slug,
+          displayOrder: cat.display_order,
+          isActive: !cat.is_active,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to toggle category."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      router.refresh();
     });
   }
 
@@ -126,13 +148,20 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
 
     setBanner(null);
     startTransition(async () => {
-      const result = await deleteCategoryAction(cat.id);
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+      try {
+        const result = await deleteCategoryAction(cat.id);
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to delete category."),
+        });
       }
     });
   }

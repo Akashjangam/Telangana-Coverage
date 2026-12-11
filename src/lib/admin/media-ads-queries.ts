@@ -25,11 +25,19 @@ export async function getAdminVideosData(): Promise<{
         .order("display_order", { ascending: true }),
     ]);
 
+    if (videosRes.error || categoriesRes.error) {
+      console.error("[admin/getAdminVideosData] Query error:", {
+        videos: videosRes.error?.message,
+        categories: categoriesRes.error?.message,
+      });
+    }
+
     return {
       videos: (videosRes.data as Video[] | null) ?? [],
       categories: (categoriesRes.data as Category[] | null) ?? [],
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminVideosData] Unexpected error:", err);
     return { videos: [], categories: [] };
   }
 }
@@ -37,15 +45,17 @@ export async function getAdminVideosData(): Promise<{
 export async function getAdminLiveStream(): Promise<LiveStream | null> {
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("live_streams")
       .select("*")
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
+    if (error) console.error("[admin/getAdminLiveStream] Query error:", error);
     return (data as LiveStream | null) ?? null;
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminLiveStream] Unexpected error:", err);
     return null;
   }
 }
@@ -97,13 +107,15 @@ export async function getAdminBreakingNewsData(): Promise<{
 export async function getAdminAdvertisements(): Promise<Advertisement[]> {
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("advertisements")
       .select("*")
       .order("created_at", { ascending: false });
 
+    if (error) console.error("[admin/getAdminAdvertisements] Query error:", error);
     return (data as Advertisement[] | null) ?? [];
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminAdvertisements] Unexpected error:", err);
     return [];
   }
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   createReporterAccountAction,
   updateReporterAccountAction,
@@ -50,27 +51,34 @@ export function ReportersManager({
     setBanner(null);
 
     startTransition(async () => {
-      const result = await createReporterAccountAction({
-        fullName,
-        email,
-        password,
-        assignedDistrictId,
-        phone,
-      });
+      try {
+        const result = await createReporterAccountAction({
+          fullName,
+          email,
+          password,
+          assignedDistrictId,
+          phone,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        setFullName("");
+        setEmail("");
+        setPassword("");
+        setPhone("");
+        setAssignedDistrictId("");
+        setShowCreateModal(false);
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to provision reporter account."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      setFullName("");
-      setEmail("");
-      setPassword("");
-      setPhone("");
-      setAssignedDistrictId("");
-      setShowCreateModal(false);
-      router.refresh();
     });
   }
 
@@ -86,43 +94,57 @@ export function ReportersManager({
   function handleSaveEdit(reporterId: string) {
     setBanner(null);
     startTransition(async () => {
-      const result = await updateReporterAccountAction({
-        reporterId,
-        fullName: editName,
-        assignedDistrictId: editDistrictId,
-        phone: editPhone,
-        isActive: editActive,
-      });
+      try {
+        const result = await updateReporterAccountAction({
+          reporterId,
+          fullName: editName,
+          assignedDistrictId: editDistrictId,
+          phone: editPhone,
+          isActive: editActive,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        setEditingReporterId(null);
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to update reporter account."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      setEditingReporterId(null);
-      router.refresh();
     });
   }
 
   function handleQuickToggleActive(item: AdminReporterSummary) {
     setBanner(null);
     startTransition(async () => {
-      const result = await updateReporterAccountAction({
-        reporterId: item.profile.id,
-        fullName: item.profile.full_name,
-        assignedDistrictId: item.profile.assigned_district_id ?? "",
-        phone: item.profile.phone ?? "",
-        isActive: !item.profile.is_active,
-      });
+      try {
+        const result = await updateReporterAccountAction({
+          reporterId: item.profile.id,
+          fullName: item.profile.full_name,
+          assignedDistrictId: item.profile.assigned_district_id ?? "",
+          phone: item.profile.phone ?? "",
+          isActive: !item.profile.is_active,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to toggle reporter status."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      router.refresh();
     });
   }
 

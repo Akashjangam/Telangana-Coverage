@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { deleteMediaAction } from "@/lib/admin/governance-actions";
 import type { AdminMediaListItem } from "@/lib/admin/governance-queries";
 import { cn } from "@/lib/utils/cn";
@@ -82,13 +83,20 @@ export function MediaLibraryManager({
 
     setBanner(null);
     startTransition(async () => {
-      const result = await deleteMediaAction(item.id);
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+      try {
+        const result = await deleteMediaAction(item.id);
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to delete media asset."),
+        });
       }
     });
   }
@@ -102,7 +110,7 @@ export function MediaLibraryManager({
           </h1>
           <p className="mt-1 text-sm text-tc-ink-muted">
             Browse, upload, copy URLs, and manage newsroom assets stored in
-            Supabase Storage.
+            Cloudinary or Supabase Storage.
           </p>
         </div>
 

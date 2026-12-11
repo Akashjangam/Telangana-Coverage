@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   deleteBreakingNewsAction,
   saveBreakingNewsAction,
@@ -72,48 +73,62 @@ export function BreakingNewsManager({
     setBanner(null);
 
     startTransition(async () => {
-      const result = await saveBreakingNewsAction({
-        id: editingId || undefined,
-        headlineTe,
-        headlineEn,
-        articleId,
-        priority: Number(priority) || 0,
-        isActive,
-        startsAt,
-        endsAt,
-      });
+      try {
+        const result = await saveBreakingNewsAction({
+          id: editingId || undefined,
+          headlineTe,
+          headlineEn,
+          articleId,
+          priority: Number(priority) || 0,
+          isActive,
+          startsAt,
+          endsAt,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        resetForm();
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to save breaking news item."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      resetForm();
-      router.refresh();
     });
   }
 
   function handleToggleActive(item: BreakingNewsItem) {
     setBanner(null);
     startTransition(async () => {
-      const result = await saveBreakingNewsAction({
-        id: item.id,
-        headlineTe: item.text_te,
-        headlineEn: item.text_en,
-        articleId: item.article_id ?? "",
-        priority: item.priority,
-        isActive: !item.is_active,
-        startsAt: item.starts_at ?? "",
-        endsAt: item.expires_at ?? "",
-      });
+      try {
+        const result = await saveBreakingNewsAction({
+          id: item.id,
+          headlineTe: item.text_te,
+          headlineEn: item.text_en,
+          articleId: item.article_id ?? "",
+          priority: item.priority,
+          isActive: !item.is_active,
+          startsAt: item.starts_at ?? "",
+          endsAt: item.expires_at ?? "",
+        });
 
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to toggle breaking news item."),
+        });
       }
     });
   }
@@ -128,14 +143,21 @@ export function BreakingNewsManager({
 
     setBanner(null);
     startTransition(async () => {
-      const result = await deleteBreakingNewsAction(item.id);
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        if (editingId === item.id) resetForm();
-        router.refresh();
+      try {
+        const result = await deleteBreakingNewsAction(item.id);
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          if (editingId === item.id) resetForm();
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to delete breaking news item."),
+        });
       }
     });
   }

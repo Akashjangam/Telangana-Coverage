@@ -74,6 +74,7 @@ export async function getAdminFeedbackList(
 
     const { data, error } = await query;
     if (error || !data) {
+      if (error) console.error("[admin/getAdminFeedbackList] Query error:", error);
       return [];
     }
 
@@ -131,6 +132,7 @@ export async function getAdminSiteSettings(): Promise<SiteSettings> {
       .maybeSingle();
 
     if (error || !data) {
+      if (error) console.error("[admin/getAdminSiteSettings] Query error:", error);
       return DEFAULT_SITE_SETTINGS;
     }
 
@@ -374,7 +376,8 @@ export async function getAdminAnalyticsData(): Promise<AdminAnalyticsData> {
       categoryBreakdown,
       reporterProductivity,
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminAnalyticsData] Unexpected error:", err);
     return empty;
   }
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   publishArticleAction,
   updateArticleLifecycleAction,
@@ -33,17 +34,21 @@ export function AdminNewsTableActions({
   function runPublish(mode: "now" | "schedule") {
     setErrorText(null);
     startTransition(async () => {
-      const result = await publishArticleAction({
-        articleId,
-        mode,
-        scheduledFor,
-      });
-      if (result.status === "error") {
-        setErrorText(result.message);
-        return;
+      try {
+        const result = await publishArticleAction({
+          articleId,
+          mode,
+          scheduledFor,
+        });
+        if (result.status === "error") {
+          setErrorText(result.message);
+          return;
+        }
+        setShowSchedule(false);
+        router.refresh();
+      } catch (err) {
+        setErrorText(formatAdminError(err, "Unable to publish article."));
       }
-      setShowSchedule(false);
-      router.refresh();
     });
   }
 
@@ -65,12 +70,16 @@ export function AdminNewsTableActions({
 
     setErrorText(null);
     startTransition(async () => {
-      const result = await updateArticleLifecycleAction({ articleId, action });
-      if (result.status === "error") {
-        setErrorText(result.message);
-        return;
+      try {
+        const result = await updateArticleLifecycleAction({ articleId, action });
+        if (result.status === "error") {
+          setErrorText(result.message);
+          return;
+        }
+        router.refresh();
+      } catch (err) {
+        setErrorText(formatAdminError(err, "Unable to update article."));
       }
-      router.refresh();
     });
   }
 

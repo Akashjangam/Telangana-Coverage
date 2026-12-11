@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
 import { saveOwnerArticleAction } from "@/lib/admin/actions";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { cn } from "@/lib/utils/cn";
 import { uploadImageViaApi } from "@/lib/utils/upload-client";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
@@ -161,32 +162,39 @@ export function OwnerArticleEditorForm({
   function handleSave(intent: "draft" | "approved" | "published") {
     setBanner(null);
     startTransition(async () => {
-      const result = await saveOwnerArticleAction({
-        articleId: initialData?.id || "",
-        intent,
-        categoryId,
-        districtId,
-        featuredImageUrl,
-        featuredMediaId,
-        galleryMediaIds: galleryMedia.map((m) => m.id),
-        youtubeUrl,
-        isBreaking,
-        isLead,
-        isSupporting,
-        te,
-        en,
-      });
+      try {
+        const result = await saveOwnerArticleAction({
+          articleId: initialData?.id || "",
+          intent,
+          categoryId,
+          districtId,
+          featuredImageUrl,
+          featuredMediaId,
+          galleryMediaIds: galleryMedia.map((m) => m.id),
+          youtubeUrl,
+          isBreaking,
+          isLead,
+          isSupporting,
+          te,
+          en,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
-      }
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
 
-      setBanner({ type: "success", text: result.message });
-      if (mode === "create" && result.articleId) {
-        router.push(`/admin/news/${result.articleId}/edit`);
-      } else {
-        router.refresh();
+        setBanner({ type: "success", text: result.message });
+        if (mode === "create" && result.articleId) {
+          router.push(`/admin/news/${result.articleId}/edit`);
+        } else {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to save article."),
+        });
       }
     });
   }

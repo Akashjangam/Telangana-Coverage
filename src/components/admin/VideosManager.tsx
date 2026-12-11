@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   deleteVideoAction,
   saveVideoAction,
@@ -65,50 +66,64 @@ export function VideosManager({ videos, categories }: VideosManagerProps) {
     setBanner(null);
 
     startTransition(async () => {
-      const result = await saveVideoAction({
-        id: editingId || undefined,
-        youtubeUrl,
-        titleTe,
-        titleEn,
-        categoryId,
-        isFeatured,
-        isPublished,
-        displayOrder: Number(displayOrder) || 0,
-      });
+      try {
+        const result = await saveVideoAction({
+          id: editingId || undefined,
+          youtubeUrl,
+          titleTe,
+          titleEn,
+          categoryId,
+          isFeatured,
+          isPublished,
+          displayOrder: Number(displayOrder) || 0,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        resetForm();
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to save video."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      resetForm();
-      router.refresh();
     });
   }
 
   function handleQuickToggle(video: Video, field: "isFeatured" | "isPublished") {
     setBanner(null);
     startTransition(async () => {
-      const result = await saveVideoAction({
-        id: video.id,
-        youtubeUrl: video.youtube_url,
-        titleTe: video.title_te,
-        titleEn: video.title_en,
-        categoryId: video.category_id ?? "",
-        isFeatured:
-          field === "isFeatured" ? !video.is_featured : video.is_featured,
-        isPublished:
-          field === "isPublished" ? !video.is_published : video.is_published,
-        displayOrder: video.display_order ?? 0,
-      });
+      try {
+        const result = await saveVideoAction({
+          id: video.id,
+          youtubeUrl: video.youtube_url,
+          titleTe: video.title_te,
+          titleEn: video.title_en,
+          categoryId: video.category_id ?? "",
+          isFeatured:
+            field === "isFeatured" ? !video.is_featured : video.is_featured,
+          isPublished:
+            field === "isPublished" ? !video.is_published : video.is_published,
+          displayOrder: video.display_order ?? 0,
+        });
 
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to update video."),
+        });
       }
     });
   }
@@ -123,14 +138,21 @@ export function VideosManager({ videos, categories }: VideosManagerProps) {
 
     setBanner(null);
     startTransition(async () => {
-      const result = await deleteVideoAction(video.id);
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        if (editingId === video.id) resetForm();
-        router.refresh();
+      try {
+        const result = await deleteVideoAction(video.id);
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          if (editingId === video.id) resetForm();
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to delete video."),
+        });
       }
     });
   }

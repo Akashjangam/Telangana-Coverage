@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import { updateDistrictAction } from "@/lib/admin/governance-actions";
 import type { AdminDistrictWithCount } from "@/lib/admin/governance-queries";
 import { cn } from "@/lib/utils/cn";
@@ -39,44 +40,58 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
   function handleSave(id: string) {
     setBanner(null);
     startTransition(async () => {
-      const result = await updateDistrictAction({
-        id,
-        nameEn: editNameEn,
-        nameTe: editNameTe,
-        slug: editSlug,
-        displayOrder: Number(editOrder) || 0,
-        isActive: editActive,
-      });
+      try {
+        const result = await updateDistrictAction({
+          id,
+          nameEn: editNameEn,
+          nameTe: editNameTe,
+          slug: editSlug,
+          displayOrder: Number(editOrder) || 0,
+          isActive: editActive,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        setEditingId(null);
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to update district."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      setEditingId(null);
-      router.refresh();
     });
   }
 
   function handleToggle(dist: AdminDistrictWithCount) {
     setBanner(null);
     startTransition(async () => {
-      const result = await updateDistrictAction({
-        id: dist.id,
-        nameEn: dist.name_en,
-        nameTe: dist.name_te,
-        slug: dist.slug,
-        displayOrder: dist.display_order,
-        isActive: !dist.is_active,
-      });
+      try {
+        const result = await updateDistrictAction({
+          id: dist.id,
+          nameEn: dist.name_en,
+          nameTe: dist.name_te,
+          slug: dist.slug,
+          displayOrder: dist.display_order,
+          isActive: !dist.is_active,
+        });
 
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to toggle district."),
+        });
       }
     });
   }

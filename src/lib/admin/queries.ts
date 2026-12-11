@@ -256,6 +256,24 @@ export async function getAdminDashboardData(): Promise<{
         .limit(8),
     ]);
 
+    if (
+      totalRes.error ||
+      publishedRes.error ||
+      pendingRes.error ||
+      draftsRes.error ||
+      reportersRes.error ||
+      todaysRes.error ||
+      viewsRes.error ||
+      queueRes.error ||
+      auditRes.error
+    ) {
+      console.error("[admin/getAdminDashboardData] Query error:", {
+        total: totalRes.error?.message,
+        queue: queueRes.error?.message,
+        audit: auditRes.error?.message,
+      });
+    }
+
     const totalViews = (
       (viewsRes.data as Array<{ view_count: number }> | null) ?? []
     ).reduce((sum, row) => sum + (row.view_count || 0), 0);
@@ -295,7 +313,8 @@ export async function getAdminDashboardData(): Promise<{
       pendingQueue,
       recentAuditLogs,
     };
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminDashboardData] Unexpected error:", err);
     return {
       metrics: emptyMetrics,
       pendingQueue: [],
@@ -314,11 +333,13 @@ export async function getAdminApprovalQueue(): Promise<AdminArticleSummary[]> {
       .order("submitted_at", { ascending: false, nullsFirst: false });
 
     if (error || !data) {
+      if (error) console.error("[admin/getAdminApprovalQueue] Query error:", error);
       return [];
     }
 
     return (data as unknown as RawAdminArticleRow[]).map(mapAdminArticleSummary);
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminApprovalQueue] Unexpected error:", err);
     return [];
   }
 }
@@ -339,11 +360,13 @@ export async function getAdminNewsList(
 
     const { data, error } = await query;
     if (error || !data) {
+      if (error) console.error("[admin/getAdminNewsList] Query error:", error);
       return [];
     }
 
     return (data as unknown as RawAdminArticleRow[]).map(mapAdminArticleSummary);
-  } catch {
+  } catch (err) {
+    console.error("[admin/getAdminNewsList] Unexpected error:", err);
     return [];
   }
 }

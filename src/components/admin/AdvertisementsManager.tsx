@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   ADMIN_AD_PLACEMENTS,
   deleteAdvertisementAction,
@@ -115,50 +116,64 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
     setBanner(null);
 
     startTransition(async () => {
-      const result = await saveAdvertisementAction({
-        id: editingId || undefined,
-        title,
-        sponsorName,
-        bannerImageUrl,
-        targetUrl,
-        placement,
-        startDate,
-        endDate,
-        isActive,
-      });
+      try {
+        const result = await saveAdvertisementAction({
+          id: editingId || undefined,
+          title,
+          sponsorName,
+          bannerImageUrl,
+          targetUrl,
+          placement,
+          startDate,
+          endDate,
+          isActive,
+        });
 
-      if (result.status === "error") {
-        setBanner({ type: "error", text: result.message });
-        return;
+        if (result.status === "error") {
+          setBanner({ type: "error", text: result.message });
+          return;
+        }
+
+        setBanner({ type: "success", text: result.message });
+        resetForm();
+        router.refresh();
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to save advertisement."),
+        });
       }
-
-      setBanner({ type: "success", text: result.message });
-      resetForm();
-      router.refresh();
     });
   }
 
   function handleToggleActive(ad: Advertisement) {
     setBanner(null);
     startTransition(async () => {
-      const result = await saveAdvertisementAction({
-        id: ad.id,
-        title: ad.title,
-        sponsorName: ad.sponsor_name,
-        bannerImageUrl: ad.image_url,
-        targetUrl: ad.target_url,
-        placement: normalizePlacement(ad.placement),
-        startDate: ad.starts_at ?? "",
-        endDate: ad.ends_at ?? "",
-        isActive: !ad.is_active,
-      });
+      try {
+        const result = await saveAdvertisementAction({
+          id: ad.id,
+          title: ad.title,
+          sponsorName: ad.sponsor_name,
+          bannerImageUrl: ad.image_url,
+          targetUrl: ad.target_url,
+          placement: normalizePlacement(ad.placement),
+          startDate: ad.starts_at ?? "",
+          endDate: ad.ends_at ?? "",
+          isActive: !ad.is_active,
+        });
 
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        router.refresh();
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to toggle advertisement."),
+        });
       }
     });
   }
@@ -173,14 +188,21 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
 
     setBanner(null);
     startTransition(async () => {
-      const result = await deleteAdvertisementAction(ad.id);
-      setBanner({
-        type: result.status === "error" ? "error" : "success",
-        text: result.message,
-      });
-      if (result.status === "success") {
-        if (editingId === ad.id) resetForm();
-        router.refresh();
+      try {
+        const result = await deleteAdvertisementAction(ad.id);
+        setBanner({
+          type: result.status === "error" ? "error" : "success",
+          text: result.message,
+        });
+        if (result.status === "success") {
+          if (editingId === ad.id) resetForm();
+          router.refresh();
+        }
+      } catch (err) {
+        setBanner({
+          type: "error",
+          text: formatAdminError(err, "Unable to delete advertisement."),
+        });
       }
     });
   }

@@ -14,10 +14,11 @@ Apply the migrations in `supabase/migrations/` in exact chronological order via 
 8. `supabase/migrations/20261211000008_article_scheduling_and_supporting.sql` — Adds `articles.is_supporting` and `articles.scheduled_for`.
 9. `supabase/migrations/20261211000009_site_settings.sql` — Single-row `public.site_settings` table + RLS + default seed row.
 10. `supabase/migrations/20261211000010_phase6_extensions.sql` — Adds `ad_placement` enum values (`homepage_sidebar`, `homepage_in_feed`, `article_sidebar`, `article_in_content`, `footer`), `videos.display_order`, `breaking_news.starts_at`, and `feedback.status`.
+11. `supabase/migrations/20261211000011_table_grants.sql` — Explicit `GRANT` statements for `anon` and `authenticated` roles across all 15 `public` tables and sequences.
 
 ### Seed Taxonomy & Verify RLS
 
-After running all 10 migrations:
+After running all 11 migrations:
 1. Run `supabase/seed.sql` to populate all **33 Telangana districts** and **13 news categories**.
 2. Run `supabase/verify_rls.sql` (executes inside `BEGIN; ... ROLLBACK;`) to verify anonymous isolation, reporter anti-escalation/anti-publish guardrails, and owner publishing permissions.
 
