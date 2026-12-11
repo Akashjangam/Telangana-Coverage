@@ -146,9 +146,10 @@ export function ShareButtons({
     }
   }
 
-  const buttonBase = isCompact
-    ? "inline-flex h-7 w-7 items-center justify-center rounded-full border border-tc-border bg-tc-white transition-colors"
-    : "inline-flex h-8 min-w-9 items-center justify-center gap-1.5 rounded-full border border-tc-border bg-tc-white px-2.5 text-xs font-semibold transition-colors";
+  const buttonBase = cn(
+    "inline-flex items-center justify-center rounded-md border border-zinc-200 bg-white transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D71920]",
+    isCompact ? "h-7 w-7" : "h-9 w-9"
+  );
 
   const iconSize = isCompact ? "h-3.5 w-3.5" : "h-4 w-4";
 
@@ -158,15 +159,21 @@ export function ShareButtons({
     x: isTelugu ? "X (Twitter) లో షేర్ చేయండి" : "Share on X",
     telegram: isTelugu ? "Telegram లో షేర్ చేయండి" : "Share on Telegram",
     copy: isTelugu ? "లింక్ కాపీ చేయండి" : "Copy Link",
-    copied: isTelugu ? "కాపీ అయింది!" : "Copied!",
+    copied: isTelugu ? "కాపీ అయింది" : "Copied",
     native: isTelugu ? "మరిన్ని యాప్‌లలో షేర్ చేయండి" : "Share via device",
   };
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
+    <div
+      className={cn(
+        "flex flex-wrap items-center",
+        isCompact ? "gap-1" : "gap-1.5",
+        className
+      )}
+    >
       {!isCompact && (
-        <span className="mr-0.5 text-xs font-bold uppercase tracking-wider text-tc-ink-muted">
-          {isTelugu ? "షేర్:" : "Share:"}
+        <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          {isTelugu ? "షేర్" : "Share"}
         </span>
       )}
 
@@ -178,7 +185,7 @@ export function ShareButtons({
         title={labels.whatsapp}
         className={cn(
           buttonBase,
-          "text-[#25D366] hover:border-[#25D366]/60 hover:bg-[#25D366]/10"
+          "text-[#25D366] hover:border-[#25D366]"
         )}
       >
         <WhatsAppIcon className={iconSize} />
@@ -192,7 +199,7 @@ export function ShareButtons({
         title={labels.facebook}
         className={cn(
           buttonBase,
-          "text-[#1877F2] hover:border-[#1877F2]/60 hover:bg-[#1877F2]/10"
+          "text-[#1877F2] hover:border-[#1877F2]"
         )}
       >
         <FacebookIcon className={iconSize} />
@@ -206,7 +213,7 @@ export function ShareButtons({
         title={labels.x}
         className={cn(
           buttonBase,
-          "text-[#101010] hover:border-[#101010]/50 hover:bg-zinc-100"
+          "text-[#101010] hover:border-[#101010]"
         )}
       >
         <XIcon className={iconSize} />
@@ -220,7 +227,7 @@ export function ShareButtons({
         title={labels.telegram}
         className={cn(
           buttonBase,
-          "text-[#229ED9] hover:border-[#229ED9]/60 hover:bg-[#229ED9]/10"
+          "text-[#229ED9] hover:border-[#229ED9]"
         )}
       >
         <TelegramIcon className={iconSize} />
@@ -235,8 +242,8 @@ export function ShareButtons({
           className={cn(
             buttonBase,
             copied
-              ? "border-tc-success/60 bg-tc-success/10 text-tc-success"
-              : "text-tc-ink-muted hover:border-tc-red/60 hover:text-tc-red"
+              ? "border-[#16A34A] bg-[#16A34A]/10 text-[#16A34A] hover:bg-[#16A34A]/15"
+              : "text-zinc-600 hover:border-zinc-400 hover:text-zinc-900"
           )}
         >
           {copied ? (
@@ -249,7 +256,7 @@ export function ShareButtons({
         {copied && (
           <span
             role="status"
-            className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-tc-black px-2 py-0.5 text-[11px] font-semibold text-tc-white shadow-sm"
+            className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-[#101010] px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm"
           >
             {labels.copied}
           </span>
@@ -264,7 +271,7 @@ export function ShareButtons({
           title={labels.native}
           className={cn(
             buttonBase,
-            "text-tc-ink-muted hover:border-tc-red/60 hover:text-tc-red"
+            "text-zinc-600 hover:border-[#D71920] hover:text-[#D71920]"
           )}
         >
           <Share2 className={iconSize} aria-hidden="true" />

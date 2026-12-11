@@ -105,10 +105,14 @@ export function ArticleCard({
           )}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-tc-border/70 pt-2.5 text-xs text-zinc-600">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-tc-ink-muted">{reporterName}</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="truncate font-semibold text-tc-ink-muted">
+                {reporterName}
+              </span>
               <span>•</span>
-              <time dateTime={article.publishedAt}>{timestamp}</time>
+              <time dateTime={article.publishedAt} className="shrink-0">
+                {timestamp}
+              </time>
             </div>
             {shouldShowShare && (
               <ShareButtons
