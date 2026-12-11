@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tc-red: #D71920;
+  --color-tc-red-dark: #B01218;
+  --color-tc-black: #101010;
+  --color-tc-white: #FFFFFF;
+  --color-tc-surface: #F4F4F5;
+  --color-tc-ink-muted: #27272A;
+  --color-tc-border: #E4E4E7;
+  --color-tc-success: #16A34A;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-telugu), system-ui, -apple-system, sans-serif;
+  --font-telugu: var(--font-telugu), system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--color-tc-white);
+  color: var(--color-tc-black);
+}
+
+/* Prevent Telugu vowel marks and diacritics from clipping vertically */
+[lang="te"] {
+  line-height: 1.75;
+}
+
+[lang="te"] h1,
+[lang="te"] h2,
+[lang="te"] h3,
+[lang="te"] h4,
+[lang="te"] h5,
+[lang="te"] h6 {
+  line-height: 1.45;
+}

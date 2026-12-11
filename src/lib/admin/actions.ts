@@ -1,0 +1,805 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireOwner } from "@/lib/auth/guards";
+import { generateArticleSlug } from "@/lib/reporter/validation";
+import { createClient } from "@/lib/supabase/server";
+import { extractYouTubeId } from "@/lib/utils/youtube";
+import type { ArticleStatus, ReviewDecision } from "@/types/database";
+
+export interface AdminActionResult {
+  status: "success" | "error";
+  message: string;
+  articleId?: string;
+}
+
+const reviewArticleSchema = z
+  .object({
+    articleId: z.string().uuid("Invalid article ID."),
+    decision: z.enum(["approved", "changes_requested", "rejected"]),
+    feedback: z.string().trim().max(2000).optional().default(""),
+  })
+  .refine(
+    (data) =>
+      data.decision !== "changes_requested" || data.feedback.trim().length > 0,
+    {
+      message: "Feedback is required when requesting changes.",
+      path: ["feedback"],
+    }
+  );
+
+const publishArticleSchema = z
+  .object({
+    articleId: z.string().uuid("Invalid article ID."),
+    mode: z.enum(["now", "schedule"]),
+    scheduledFor: z.string().trim().optional().default(""),
+  })
+  .refine(
+    (data) => {
+      if (data.mode !== "schedule") return true;
+      if (!data.scheduledFor) return false;
+      const parsedDate = new Date(data.scheduledFor);
+      return !Number.isNaN(parsedDate.getTime());
+    },
+    {
+      message: "Please choose a valid scheduled date and time.",
+      path: ["scheduledFor"],
+    }
+  );
+
+const lifecycleSchema = z.object({
+  articleId: z.string().uuid("Invalid article ID."),
+  action: z.enum([
+    "unpublish",
+    "archive",
+    "delete",
+    "toggle_lead",
+    "toggle_supporting",
+  ]),
+});
+
+const optionalUuid = z
+  .string()
+  .trim()
+  .refine(
+    (val) =>
+      val === "" ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        val
+      ),
+    "Invalid identifier."
+  );
+
+const optionalUrlOrPath = z
+  .string()
+  .trim()
+  .refine(
+    (val) =>
+      val === "" ||
+      val.startsWith("https://") ||
+      val.startsWith("http://") ||
+      val.startsWith("/"),
+    "Must be a valid http(s) URL or relative path."
+  );
+
+const optionalYouTubeUrl = z
+  .string()
+  .trim()
+  .refine(
+    (val) => val === "" || extractYouTubeId(val) !== null,
+    "Please enter a valid YouTube URL or 11-character video ID."
+  );
+
+const ownerTranslationLoose = z.object({
+  title: z.string().trim().max(240),
+  subtitle: z.string().trim().max(300),
+  summary: z.string().trim().max(600),
+  content: z.string().trim().max(50000),
+});
+
+const ownerTranslationStrict = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(5, "Headline must be at least 5 characters.")
+    .max(240),
+  subtitle: z.string().trim().max(300),
+  summary: z
+    .string()
+    .trim()
+    .min(10, "Short summary must be at least 10 characters.")
+    .max(600),
+  content: z
+    .string()
+    .trim()
+    .min(50, "Full article content must be at least 50 characters.")
+    .max(50000),
+});
+
+const ownerArticleBaseSchema = z.object({
+  articleId: optionalUuid.optional().default(""),
+  intent: z.enum(["draft", "approved", "published"]),
+  categoryId: z.string().uuid("Please select a valid category."),
+  districtId: optionalUuid.optional().default(""),
+  featuredImageUrl: optionalUrlOrPath.optional().default(""),
+  featuredMediaId: optionalUuid.optional().default(""),
+  galleryMediaIds: z.array(z.string().uuid()).max(12).default([]),
+  youtubeUrl: optionalYouTubeUrl.optional().default(""),
+  isBreaking: z.boolean().optional().default(false),
+  isLead: z.boolean().optional().default(false),
+  isSupporting: z.boolean().optional().default(false),
+  te: ownerTranslationLoose,
+  en: ownerTranslationLoose,
+});
+
+export type OwnerArticlePayload = z.input<typeof ownerArticleBaseSchema>;
+
+function revalidateEditorialPaths(articleId?: string) {
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/approvals");
+  revalidatePath("/admin/news");
+  if (articleId) {
+    revalidatePath(`/admin/approvals/${articleId}`);
+    revalidatePath(`/admin/news/${articleId}/edit`);
+  }
+  revalidatePath("/reporter/dashboard");
+  revalidatePath("/reporter/articles");
+  revalidatePath("/reporter/notifications");
+  revalidatePath("/te");
+  revalidatePath("/en");
+  revalidatePath("/te/news");
+  revalidatePath("/en/news");
+}
+
+async function insertAdminAuditLog(
+  actorId: string,
+  action: string,
+  entityType: string,
+  entityId: string,
+  metadata: Record<string, unknown> = {}
+) {
+  try {
+    const supabase = await createClient();
+    await supabase.from("audit_logs").insert({
+      actor_id: actorId,
+      action,
+      entity_type: entityType,
+      entity_id: entityId,
+      metadata,
+    });
+  } catch {
+    // Non-blocking audit insert
+  }
+}
+
+export async function reviewArticleAction(input: {
+  articleId: string;
+  decision: ReviewDecision;
+  feedback?: string;
+}): Promise<AdminActionResult> {
+  const { profile } = await requireOwner();
+
+  const parsed = reviewArticleSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message ||
+        "Invalid review submission parameters.",
+    };
+  }
+
+  const { articleId, decision, feedback } = parsed.data;
+  const nowIso = new Date().toISOString();
+
+  try {
+    const supabase = await createClient();
+    const { data: article, error: fetchError } = await supabase
+      .from("articles")
+      .select(
+        `
+        id,
+        slug,
+        author_id,
+        status,
+        article_translations ( locale, title )
+      `
+      )
+      .eq("id", articleId)
+      .maybeSingle();
+
+    if (fetchError || !article) {
+      return { status: "error", message: "Article not found." };
+    }
+
+    const { error: updateError } = await supabase
+      .from("articles")
+      .update({
+        status: decision,
+        reviewed_by: profile.id,
+        reviewed_at: nowIso,
+      })
+      .eq("id", articleId);
+
+    if (updateError) {
+      return {
+        status: "error",
+        message: updateError.message || "Unable to update article status.",
+      };
+    }
+
+    const { error: reviewError } = await supabase
+      .from("article_reviews")
+      .insert({
+        article_id: articleId,
+        reviewer_id: profile.id,
+        decision,
+        comments: feedback || null,
+      });
+
+    if (reviewError) {
+      return {
+        status: "error",
+        message: reviewError.message || "Failed to record review history.",
+      };
+    }
+
+    const translations =
+      (article.article_translations as Array<{
+        locale: string;
+        title: string;
+      }> | null) ?? [];
+    const title =
+      translations.find((t) => t.locale === "en")?.title ||
+      translations.find((t) => t.locale === "te")?.title ||
+      (article.slug as string);
+
+    const decisionTitleMap: Record<ReviewDecision, string> = {
+      approved: "Article Approved by Editor",
+      changes_requested: "Changes Requested on Your Article",
+      rejected: "Article Rejected by Editorial Desk",
+    };
+
+    const decisionMessageMap: Record<ReviewDecision, string> = {
+      approved: `"${title}" has been approved and is queued for Owner publication.`,
+      changes_requested: `Revision requested on "${title}": ${feedback}`,
+      rejected: feedback
+        ? `"${title}" was rejected: ${feedback}`
+        : `"${title}" was rejected by the editorial desk.`,
+    };
+
+    await supabase.from("notifications").insert({
+      recipient_id: article.author_id as string,
+      title: decisionTitleMap[decision],
+      message: decisionMessageMap[decision],
+      article_id: articleId,
+      is_read: false,
+    });
+
+    await insertAdminAuditLog(profile.id, "article.reviewed", "article", articleId, {
+      decision,
+      feedback: feedback || null,
+    });
+
+    revalidateEditorialPaths(articleId);
+
+    return {
+      status: "success",
+      articleId,
+      message:
+        decision === "approved"
+          ? "Article approved (ready for explicit publication)."
+          : decision === "changes_requested"
+            ? "Changes requested and reporter notified."
+            : "Article marked as rejected.",
+    };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error during editorial review.",
+    };
+  }
+}
+
+export async function publishArticleAction(input: {
+  articleId: string;
+  mode: "now" | "schedule";
+  scheduledFor?: string;
+}): Promise<AdminActionResult> {
+  const { profile } = await requireOwner();
+
+  const parsed = publishArticleSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message || "Invalid publication request.",
+    };
+  }
+
+  const { articleId, mode, scheduledFor } = parsed.data;
+  const nowIso = new Date().toISOString();
+
+  try {
+    const supabase = await createClient();
+    const { data: article, error: fetchError } = await supabase
+      .from("articles")
+      .select(
+        `
+        id,
+        slug,
+        author_id,
+        status,
+        article_translations ( locale, title, summary, content )
+      `
+      )
+      .eq("id", articleId)
+      .maybeSingle();
+
+    if (fetchError || !article) {
+      return { status: "error", message: "Article not found." };
+    }
+
+    const translations =
+      (article.article_translations as Array<{
+        locale: string;
+        title: string | null;
+        summary: string | null;
+        content: string | null;
+      }> | null) ?? [];
+
+    const te = translations.find((t) => t.locale === "te");
+    const en = translations.find((t) => t.locale === "en");
+
+    const hasCompleteBilingual =
+      Boolean(te?.title?.trim()) &&
+      Boolean(te?.summary?.trim()) &&
+      Boolean(te?.content?.trim()) &&
+      Boolean(en?.title?.trim()) &&
+      Boolean(en?.summary?.trim()) &&
+      Boolean(en?.content?.trim());
+
+    if (mode === "now") {
+      if (!hasCompleteBilingual) {
+        return {
+          status: "error",
+          message:
+            "Both Telugu and English translations must have non-empty headline, summary, and content before publishing.",
+        };
+      }
+
+      const { error: updateError } = await supabase
+        .from("articles")
+        .update({
+          status: "published",
+          published_by: profile.id,
+          published_at: nowIso,
+          scheduled_for: null,
+        })
+        .eq("id", articleId);
+
+      if (updateError) {
+        return {
+          status: "error",
+          message: updateError.message || "Unable to publish article.",
+        };
+      }
+
+      await insertAdminAuditLog(
+        profile.id,
+        "article.published",
+        "article",
+        articleId,
+        { mode: "now" }
+      );
+
+      await supabase.from("notifications").insert({
+        recipient_id: article.author_id as string,
+        title: "Article Published",
+        message: `Your story "${en?.title || te?.title || article.slug}" is now live on Telangana Coverage.`,
+        article_id: articleId,
+        is_read: false,
+      });
+
+      revalidateEditorialPaths(articleId);
+
+      return {
+        status: "success",
+        articleId,
+        message: "Article published to the public portal.",
+      };
+    }
+
+    // Schedule mode
+    const scheduledIso = new Date(scheduledFor).toISOString();
+
+    const { error: scheduleError } = await supabase
+      .from("articles")
+      .update({
+        status: "approved",
+        scheduled_for: scheduledIso,
+      })
+      .eq("id", articleId);
+
+    if (scheduleError) {
+      return {
+        status: "error",
+        message: scheduleError.message || "Unable to schedule article.",
+      };
+    }
+
+    await insertAdminAuditLog(
+      profile.id,
+      "article.scheduled",
+      "article",
+      articleId,
+      { scheduled_for: scheduledIso }
+    );
+
+    revalidateEditorialPaths(articleId);
+
+    return {
+      status: "success",
+      articleId,
+      message: `Article approved and scheduled for ${new Date(scheduledIso).toLocaleString()}.`,
+    };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error while publishing article.",
+    };
+  }
+}
+
+export async function updateArticleLifecycleAction(input: {
+  articleId: string;
+  action:
+    | "unpublish"
+    | "archive"
+    | "delete"
+    | "toggle_lead"
+    | "toggle_supporting";
+}): Promise<AdminActionResult> {
+  const { profile } = await requireOwner();
+
+  const parsed = lifecycleSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: "error", message: "Invalid lifecycle action." };
+  }
+
+  const { articleId, action } = parsed.data;
+
+  try {
+    const supabase = await createClient();
+    const { data: existing, error: fetchError } = await supabase
+      .from("articles")
+      .select("id, status, is_lead, is_supporting")
+      .eq("id", articleId)
+      .maybeSingle();
+
+    if (fetchError || !existing) {
+      return { status: "error", message: "Article not found." };
+    }
+
+    if (action === "delete") {
+      await insertAdminAuditLog(
+        profile.id,
+        "article.deleted",
+        "article",
+        articleId,
+        { previous_status: existing.status }
+      );
+
+      const { error: deleteError } = await supabase
+        .from("articles")
+        .delete()
+        .eq("id", articleId);
+
+      if (deleteError) {
+        return {
+          status: "error",
+          message: deleteError.message || "Unable to delete article.",
+        };
+      }
+
+      revalidateEditorialPaths();
+      return { status: "success", message: "Article deleted." };
+    }
+
+    let updatePatch: Record<string, unknown> = {};
+    let successMessage = "Article updated.";
+
+    if (action === "unpublish") {
+      updatePatch = { status: "approved", scheduled_for: null };
+      successMessage = "Article unpublished and moved back to Approved.";
+    } else if (action === "archive") {
+      updatePatch = { status: "archived" };
+      successMessage = "Article archived.";
+    } else if (action === "toggle_lead") {
+      const nextValue = !Boolean(existing.is_lead);
+      updatePatch = { is_lead: nextValue };
+      successMessage = nextValue
+        ? "Marked as Lead Story."
+        : "Removed from Lead Story slot.";
+    } else if (action === "toggle_supporting") {
+      const nextValue = !Boolean(existing.is_supporting);
+      updatePatch = { is_supporting: nextValue };
+      successMessage = nextValue
+        ? "Marked as Supporting Story."
+        : "Removed from Supporting Story slot.";
+    }
+
+    const { error: updateError } = await supabase
+      .from("articles")
+      .update(updatePatch)
+      .eq("id", articleId);
+
+    if (updateError) {
+      return {
+        status: "error",
+        message: updateError.message || "Unable to update article.",
+      };
+    }
+
+    await insertAdminAuditLog(
+      profile.id,
+      `article.${action}`,
+      "article",
+      articleId,
+      updatePatch
+    );
+
+    revalidateEditorialPaths(articleId);
+
+    return {
+      status: "success",
+      articleId,
+      message: successMessage,
+    };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error updating article lifecycle.",
+    };
+  }
+}
+
+export async function saveOwnerArticleAction(
+  payload: OwnerArticlePayload
+): Promise<AdminActionResult> {
+  const { profile } = await requireOwner();
+
+  const parsedBase = ownerArticleBaseSchema.safeParse(payload);
+  if (!parsedBase.success) {
+    return {
+      status: "error",
+      message:
+        parsedBase.error.issues[0]?.message ||
+        "Please check the article fields.",
+    };
+  }
+
+  const data = parsedBase.data;
+
+  if (data.intent === "published") {
+    const teCheck = ownerTranslationStrict.safeParse(data.te);
+    const enCheck = ownerTranslationStrict.safeParse(data.en);
+    if (!teCheck.success) {
+      return {
+        status: "error",
+        message: `Telugu edition: ${teCheck.error.issues[0]?.message}`,
+      };
+    }
+    if (!enCheck.success) {
+      return {
+        status: "error",
+        message: `English edition: ${enCheck.error.issues[0]?.message}`,
+      };
+    }
+  } else if (
+    data.te.title.trim().length < 2 &&
+    data.en.title.trim().length < 2
+  ) {
+    return {
+      status: "error",
+      message:
+        "Provide at least a Telugu or English headline (minimum 2 characters).",
+    };
+  }
+
+  const targetStatus: ArticleStatus = data.intent;
+  const youtubeVideoId = data.youtubeUrl
+    ? extractYouTubeId(data.youtubeUrl)
+    : null;
+  const nowIso = new Date().toISOString();
+
+  try {
+    const supabase = await createClient();
+    let articleId = data.articleId || "";
+    let baseSlug = "";
+
+    if (!articleId) {
+      baseSlug = generateArticleSlug(data.en.title || data.te.title);
+
+      const { data: inserted, error: insertError } = await supabase
+        .from("articles")
+        .insert({
+          slug: baseSlug,
+          author_id: profile.id,
+          category_id: data.categoryId,
+          district_id: data.districtId || null,
+          featured_media_id: data.featuredMediaId || null,
+          featured_image_url: data.featuredImageUrl || null,
+          youtube_video_id: youtubeVideoId,
+          status: targetStatus,
+          is_breaking: data.isBreaking,
+          is_lead: data.isLead,
+          is_supporting: data.isSupporting,
+          reviewed_by:
+            targetStatus === "approved" || targetStatus === "published"
+              ? profile.id
+              : null,
+          reviewed_at:
+            targetStatus === "approved" || targetStatus === "published"
+              ? nowIso
+              : null,
+          published_by: targetStatus === "published" ? profile.id : null,
+          published_at: targetStatus === "published" ? nowIso : null,
+        })
+        .select("id, slug")
+        .single();
+
+      if (insertError || !inserted) {
+        return {
+          status: "error",
+          message: insertError?.message || "Unable to create article.",
+        };
+      }
+
+      articleId = inserted.id as string;
+      baseSlug = inserted.slug as string;
+    } else {
+      const { data: existing, error: fetchError } = await supabase
+        .from("articles")
+        .select("id, slug, published_at")
+        .eq("id", articleId)
+        .maybeSingle();
+
+      if (fetchError || !existing) {
+        return { status: "error", message: "Article not found." };
+      }
+
+      baseSlug = existing.slug as string;
+
+      const { error: updateError } = await supabase
+        .from("articles")
+        .update({
+          category_id: data.categoryId,
+          district_id: data.districtId || null,
+          featured_media_id: data.featuredMediaId || null,
+          featured_image_url: data.featuredImageUrl || null,
+          youtube_video_id: youtubeVideoId,
+          status: targetStatus,
+          is_breaking: data.isBreaking,
+          is_lead: data.isLead,
+          is_supporting: data.isSupporting,
+          ...(targetStatus === "approved" || targetStatus === "published"
+            ? { reviewed_by: profile.id, reviewed_at: nowIso }
+            : {}),
+          ...(targetStatus === "published"
+            ? {
+                published_by: profile.id,
+                published_at: existing.published_at || nowIso,
+                scheduled_for: null,
+              }
+            : {}),
+        })
+        .eq("id", articleId);
+
+      if (updateError) {
+        return {
+          status: "error",
+          message: updateError.message || "Unable to update article.",
+        };
+      }
+    }
+
+    const translationsToUpsert: Array<{
+      article_id: string;
+      locale: "te" | "en";
+      slug: string;
+      title: string;
+      subtitle: string | null;
+      summary: string | null;
+      content: string;
+    }> = [];
+
+    if (
+      targetStatus === "published" ||
+      data.te.title ||
+      data.te.summary ||
+      data.te.content
+    ) {
+      translationsToUpsert.push({
+        article_id: articleId,
+        locale: "te",
+        slug: `${baseSlug}-te`,
+        title: data.te.title || data.en.title,
+        subtitle: data.te.subtitle || null,
+        summary: data.te.summary || null,
+        content: data.te.content || "",
+      });
+    }
+
+    if (
+      targetStatus === "published" ||
+      data.en.title ||
+      data.en.summary ||
+      data.en.content
+    ) {
+      translationsToUpsert.push({
+        article_id: articleId,
+        locale: "en",
+        slug: `${baseSlug}-en`,
+        title: data.en.title || data.te.title,
+        subtitle: data.en.subtitle || null,
+        summary: data.en.summary || null,
+        content: data.en.content || "",
+      });
+    }
+
+    if (translationsToUpsert.length > 0) {
+      const { error: transError } = await supabase
+        .from("article_translations")
+        .upsert(translationsToUpsert, { onConflict: "article_id,locale" });
+
+      if (transError) {
+        return {
+          status: "error",
+          message: transError.message || "Unable to save translations.",
+        };
+      }
+    }
+
+    const mediaIds = Array.from(
+      new Set([
+        ...data.galleryMediaIds,
+        ...(data.featuredMediaId ? [data.featuredMediaId] : []),
+      ])
+    );
+
+    if (mediaIds.length > 0) {
+      await supabase
+        .from("media")
+        .update({ article_id: articleId })
+        .in("id", mediaIds);
+    }
+
+    await insertAdminAuditLog(
+      profile.id,
+      data.articleId ? "owner.article_updated" : "owner.article_created",
+      "article",
+      articleId,
+      { status: targetStatus }
+    );
+
+    revalidateEditorialPaths(articleId);
+
+    return {
+      status: "success",
+      articleId,
+      message:
+        targetStatus === "published"
+          ? "Article saved and published live."
+          : targetStatus === "approved"
+            ? "Article saved as Approved."
+            : "Article draft saved.",
+    };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error saving owner article.",
+    };
+  }
+}

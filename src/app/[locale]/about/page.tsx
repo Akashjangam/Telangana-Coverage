@@ -1,0 +1,75 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isValidLocale } from "@/i18n/config";
+
+export default async function AboutPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  if (!isValidLocale(locale)) {
+    notFound();
+  }
+
+  const isTelugu = locale === "te";
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
+      <div className="border-b-2 border-tc-red pb-4">
+        <h1 className="text-3xl font-extrabold text-tc-black">
+          {isTelugu ? "తెలంగాణ కవరేజ్ గురించి" : "About Telangana Coverage"}
+        </h1>
+        <p className="mt-2 text-base text-tc-ink-muted">
+          {isTelugu
+            ? "తెలంగాణలోని 33 జిల్లాల ప్రజల స్వరాన్ని ప్రతిబింబించే స్వతంత్ర డిజిటల్ వార్తా వేదిక."
+            : "An independent bilingual digital newsroom dedicated to verified journalism across all 33 districts of Telangana."}
+        </p>
+      </div>
+
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="rounded-lg border border-tc-border bg-tc-white p-5">
+          <h2 className="text-lg font-bold text-tc-black">
+            {isTelugu ? "మా లక్ష్యం" : "Our Editorial Mission"}
+          </h2>
+          <p className="mt-2 text-sm text-tc-ink-muted">
+            {isTelugu
+              ? "గ్రామీణ స్థాయి నుండి రాజధాని హైదరాబాద్ వరకు ప్రతి ముఖ్యమైన వార్తను నిష్పక్షపాతంగా, ఖచ్చితత్వంతో తెలుగు మరియు ఆంగ్ల భాషల్లో పాఠకులకు అందించడం మా ప్రధాన ధ్యేయం."
+              : "From rural mandals to Greater Hyderabad, our mission is to deliver accurate, timely, and unbiased reporting in both Telugu and English."}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-tc-border bg-tc-white p-5">
+          <h2 className="text-lg font-bold text-tc-black">
+            {isTelugu ? "కవరేజ్ ప్రమాణాలు" : "Editorial Standards"}
+          </h2>
+          <p className="mt-2 text-sm text-tc-ink-muted">
+            {isTelugu
+              ? "ప్రతి కథనం మా జిల్లా రిపోర్టర్ల క్షేత్రస్థాయి నివేదికలతో ప్రారంభమై, ఎడిటోరియల్ డెస్క్ సమీక్ష మరియు వాస్తవ నిర్ధారణ తర్వాతే ప్రచురించబడుతుంది."
+              : "Every dispatch filed by our district correspondents undergoes multi-stage editorial review and fact verification before publication."}
+          </p>
+        </div>
+      </section>
+
+      <section className="rounded-lg border border-tc-border bg-tc-surface p-6">
+        <h2 className="text-lg font-bold text-tc-black">
+          {isTelugu ? "వార్తల కోసం సంప్రదించండి" : "Connect With Our Newsroom"}
+        </h2>
+        <p className="mt-2 text-sm text-tc-ink-muted">
+          {isTelugu
+            ? "మీ ప్రాంతంలో జరిగే ముఖ్య సంఘటనలు, ప్రజా సమస్యలు లేదా అభిప్రాయాలను మాతో పంచుకోవడానికి సంప్రదింపు పేజీని ఉపయోగించండి."
+            : "Have a local news tip, correction request, or reader feedback? Reach our editorial desk directly."}
+        </p>
+        <div className="mt-4">
+          <Link
+            href={`/${locale}/contact`}
+            className="inline-block rounded bg-tc-red px-5 py-2.5 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
+          >
+            {isTelugu ? "సంప్రదించండి / ఫీడ్‌బ్యాక్ ఇవ్వండి" : "Contact & Send Feedback"}
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}

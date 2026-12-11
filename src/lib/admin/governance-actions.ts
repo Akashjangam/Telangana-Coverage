@@ -1,0 +1,542 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { AdminActionResult } from "@/lib/admin/actions";
+import { requireOwner } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+const optionalUuid = z
+  .string()
+  .trim()
+  .refine(
+    (val) =>
+      val === "" ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        val
+      ),
+    "Invalid identifier."
+  );
+
+const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const createReporterSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters.")
+    .max(120),
+  email: z.string().trim().email("Please enter a valid email address."),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters long.")
+    .max(128)
+    .regex(
+      /^(?=.*[A-Za-z])(?=.*\d).+$/,
+      "Password must include at least one letter and one number."
+    ),
+  assignedDistrictId: optionalUuid.optional().default(""),
+  phone: z.string().trim().max(20).optional().default(""),
+});
+
+const updateReporterSchema = z.object({
+  reporterId: z.string().uuid("Invalid reporter ID."),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters.")
+    .max(120),
+  assignedDistrictId: optionalUuid.optional().default(""),
+  phone: z.string().trim().max(20).optional().default(""),
+  isActive: z.boolean(),
+});
+
+const saveCategorySchema = z.object({
+  id: optionalUuid.optional().default(""),
+  nameEn: z.string().trim().min(2, "English name is required.").max(100),
+  nameTe: z.string().trim().min(2, "Telugu name is required.").max(100),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(slugRegex, "Slug must use lowercase letters, numbers, and hyphens."),
+  displayOrder: z.number().int().min(0).max(999),
+  isActive: z.boolean(),
+});
+
+const updateDistrictSchema = z.object({
+  id: z.string().uuid("Invalid district ID."),
+  nameEn: z.string().trim().min(2, "English name is required.").max(100),
+  nameTe: z.string().trim().min(2, "Telugu name is required.").max(100),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(slugRegex, "Slug must use lowercase letters, numbers, and hyphens."),
+  displayOrder: z.number().int().min(0).max(999),
+  isActive: z.boolean(),
+});
+
+async function logGovernanceAudit(
+  actorId: string,
+  action: string,
+  entityType: string,
+  entityId: string,
+  metadata: Record<string, unknown> = {}
+) {
+  try {
+    const supabase = await createClient();
+    await supabase.from("audit_logs").insert({
+      actor_id: actorId,
+      action,
+      entity_type: entityType,
+      entity_id: entityId,
+      metadata,
+    });
+  } catch {
+    // Non-blocking audit logging
+  }
+}
+
+function revalidateGovernancePaths() {
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/reporters");
+  revalidatePath("/admin/categories");
+  revalidatePath("/admin/districts");
+  revalidatePath("/admin/media");
+  revalidatePath("/admin/audit-logs");
+  revalidatePath("/te");
+  revalidatePath("/en");
+  revalidatePath("/te/districts");
+  revalidatePath("/en/districts");
+}
+
+export async function createReporterAccountAction(input: {
+  fullName: string;
+  email: string;
+  password: string;
+  assignedDistrictId?: string;
+  phone?: string;
+}): Promise<AdminActionResult> {
+  const { profile: owner } = await requireOwner();
+
+  const parsed = createReporterSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message ||
+        "Please check the reporter provisioning fields.",
+    };
+  }
+
+  const { fullName, email, password, assignedDistrictId, phone } = parsed.data;
+
+  try {
+    const adminClient = createAdminClient();
+    const { data: created, error: createError } =
+      await adminClient.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: fullName },
+      });
+
+    if (createError || !created.user) {
+      return {
+        status: "error",
+        message:
+          createError?.message ||
+          "Unable to create Supabase Auth user. Verify SUPABASE_SERVICE_ROLE_KEY.",
+      };
+    }
+
+    const userId = created.user.id;
+
+    // Upsert handles both direct provisioning and the on_auth_user_created trigger
+    const { error: profileError } = await adminClient
+      .from("profiles")
+      .upsert(
+        {
+          id: userId,
+          email,
+          full_name: fullName,
+          role: "reporter",
+          assigned_district_id: assignedDistrictId || null,
+          phone: phone || null,
+          is_active: true,
+        },
+        { onConflict: "id" }
+      );
+
+    if (profileError) {
+      return {
+        status: "error",
+        message:
+          profileError.message || "Auth user created, but profile insert failed.",
+      };
+    }
+
+    await logGovernanceAudit(
+      owner.id,
+      "reporter.created",
+      "profile",
+      userId,
+      {
+        email,
+        full_name: fullName,
+        assigned_district_id: assignedDistrictId || null,
+        new_status: "active",
+      }
+    );
+
+    revalidateGovernancePaths();
+
+    return {
+      status: "success",
+      message: `Reporter account provisioned for ${fullName} (${email}).`,
+    };
+  } catch (err) {
+    return {
+      status: "error",
+      message:
+        err instanceof Error
+          ? err.message
+          : "Unexpected error provisioning reporter account.",
+    };
+  }
+}
+
+export async function updateReporterAccountAction(input: {
+  reporterId: string;
+  fullName: string;
+  assignedDistrictId?: string;
+  phone?: string;
+  isActive: boolean;
+}): Promise<AdminActionResult> {
+  const { profile: owner } = await requireOwner();
+
+  const parsed = updateReporterSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message || "Invalid reporter update fields.",
+    };
+  }
+
+  const { reporterId, fullName, assignedDistrictId, phone, isActive } =
+    parsed.data;
+
+  try {
+    const supabase = await createClient();
+    const { data: target, error: fetchError } = await supabase
+      .from("profiles")
+      .select("id, role, is_active")
+      .eq("id", reporterId)
+      .maybeSingle();
+
+    if (fetchError || !target) {
+      return { status: "error", message: "Reporter profile not found." };
+    }
+
+    if (target.role === "owner") {
+      return {
+        status: "error",
+        message: "Guardrail: Owner accounts cannot be modified here.",
+      };
+    }
+
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({
+        full_name: fullName,
+        assigned_district_id: assignedDistrictId || null,
+        phone: phone || null,
+        is_active: isActive,
+      })
+      .eq("id", reporterId)
+      .eq("role", "reporter");
+
+    if (updateError) {
+      return {
+        status: "error",
+        message: updateError.message || "Unable to update reporter profile.",
+      };
+    }
+
+    await logGovernanceAudit(
+      owner.id,
+      "reporter.updated",
+      "profile",
+      reporterId,
+      {
+        previous_status: target.is_active ? "active" : "deactivated",
+        new_status: isActive ? "active" : "deactivated",
+        assigned_district_id: assignedDistrictId || null,
+      }
+    );
+
+    revalidateGovernancePaths();
+
+    return {
+      status: "success",
+      message: `Updated ${fullName} (${isActive ? "Active" : "Deactivated"}).`,
+    };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error updating reporter account.",
+    };
+  }
+}
+
+export async function saveCategoryAction(input: {
+  id?: string;
+  nameEn: string;
+  nameTe: string;
+  slug: string;
+  displayOrder: number;
+  isActive: boolean;
+}): Promise<AdminActionResult> {
+  const { profile: owner } = await requireOwner();
+
+  const parsed = saveCategorySchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message || "Please check the category fields.",
+    };
+  }
+
+  const { id, nameEn, nameTe, slug, displayOrder, isActive } = parsed.data;
+
+  try {
+    const supabase = await createClient();
+
+    if (!id) {
+      const { data: inserted, error } = await supabase
+        .from("categories")
+        .insert({
+          name_en: nameEn,
+          name_te: nameTe,
+          slug,
+          display_order: displayOrder,
+          is_active: isActive,
+        })
+        .select("id")
+        .single();
+
+      if (error || !inserted) {
+        return {
+          status: "error",
+          message: error?.message || "Unable to create category.",
+        };
+      }
+
+      await logGovernanceAudit(
+        owner.id,
+        "category.created",
+        "category",
+        inserted.id as string,
+        { slug, new_status: isActive ? "active" : "disabled" }
+      );
+
+      revalidateGovernancePaths();
+      return { status: "success", message: `Category "${nameEn}" created.` };
+    }
+
+    const { error } = await supabase
+      .from("categories")
+      .update({
+        name_en: nameEn,
+        name_te: nameTe,
+        slug,
+        display_order: displayOrder,
+        is_active: isActive,
+      })
+      .eq("id", id);
+
+    if (error) {
+      return {
+        status: "error",
+        message: error.message || "Unable to update category.",
+      };
+    }
+
+    await logGovernanceAudit(owner.id, "category.updated", "category", id, {
+      slug,
+      new_status: isActive ? "active" : "disabled",
+    });
+
+    revalidateGovernancePaths();
+    return { status: "success", message: `Category "${nameEn}" updated.` };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error saving category.",
+    };
+  }
+}
+
+export async function deleteCategoryAction(
+  id: string
+): Promise<AdminActionResult> {
+  const { profile: owner } = await requireOwner();
+
+  if (!z.string().uuid().safeParse(id).success) {
+    return { status: "error", message: "Invalid category ID." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.from("categories").delete().eq("id", id);
+
+    if (error) {
+      return {
+        status: "error",
+        message:
+          "Cannot delete category while articles are assigned to it. Deactivate it instead.",
+      };
+    }
+
+    await logGovernanceAudit(owner.id, "category.deleted", "category", id);
+    revalidateGovernancePaths();
+    return { status: "success", message: "Category deleted." };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error deleting category.",
+    };
+  }
+}
+
+export async function updateDistrictAction(input: {
+  id: string;
+  nameEn: string;
+  nameTe: string;
+  slug: string;
+  displayOrder: number;
+  isActive: boolean;
+}): Promise<AdminActionResult> {
+  const { profile: owner } = await requireOwner();
+
+  const parsed = updateDistrictSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message || "Please check the district fields.",
+    };
+  }
+
+  const { id, nameEn, nameTe, slug, displayOrder, isActive } = parsed.data;
+
+  try {
+    const supabase = await createClient();
+    const { data: existing } = await supabase
+      .from("districts")
+      .select("is_active")
+      .eq("id", id)
+      .maybeSingle();
+
+    const { error } = await supabase
+      .from("districts")
+      .update({
+        name_en: nameEn,
+        name_te: nameTe,
+        slug,
+        display_order: displayOrder,
+        is_active: isActive,
+      })
+      .eq("id", id);
+
+    if (error) {
+      return {
+        status: "error",
+        message: error.message || "Unable to update district.",
+      };
+    }
+
+    await logGovernanceAudit(owner.id, "district.updated", "district", id, {
+      slug,
+      previous_status: existing?.is_active ? "active" : "disabled",
+      new_status: isActive ? "active" : "disabled",
+    });
+
+    revalidateGovernancePaths();
+    return { status: "success", message: `District "${nameEn}" updated.` };
+  } catch {
+    return {
+      status: "error",
+      message: "Unexpected error updating district.",
+    };
+  }
+}
+
+export async function deleteMediaAction(
+  mediaId: string
+): Promise<AdminActionResult> {
+  const { profile: owner } = await requireOwner();
+
+  if (!z.string().uuid().safeParse(mediaId).success) {
+    return { status: "error", message: "Invalid media ID." };
+  }
+
+  try {
+    const adminClient = createAdminClient();
+    const { data: mediaRow, error: fetchError } = await adminClient
+      .from("media")
+      .select("id, file_name, storage_path, public_url")
+      .eq("id", mediaId)
+      .maybeSingle();
+
+    if (fetchError || !mediaRow) {
+      return { status: "error", message: "Media asset not found." };
+    }
+
+    const storagePath = mediaRow.storage_path as string;
+    const publicUrl = mediaRow.public_url as string;
+    const bucket =
+      publicUrl.includes("/ad-banners/") ||
+      storagePath.startsWith("ad-banners/")
+        ? "ad-banners"
+        : "news-media";
+
+    const cleanStoragePath = storagePath.replace(/^(news-media|ad-banners)\//, "");
+    await adminClient.storage.from(bucket).remove([cleanStoragePath]);
+
+    const { error: deleteError } = await adminClient
+      .from("media")
+      .delete()
+      .eq("id", mediaId);
+
+    if (deleteError) {
+      return {
+        status: "error",
+        message: deleteError.message || "Unable to delete media record.",
+      };
+    }
+
+    await logGovernanceAudit(owner.id, "media.deleted", "media", mediaId, {
+      file_name: mediaRow.file_name,
+      bucket,
+    });
+
+    revalidateGovernancePaths();
+    return {
+      status: "success",
+      message: `Deleted "${mediaRow.file_name}".`,
+    };
+  } catch (err) {
+    return {
+      status: "error",
+      message:
+        err instanceof Error
+          ? err.message
+          : "Unexpected error deleting media asset.",
+    };
+  }
+}

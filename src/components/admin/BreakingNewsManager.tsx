@@ -1,0 +1,390 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
+import {
+  deleteBreakingNewsAction,
+  saveBreakingNewsAction,
+} from "@/lib/admin/media-ads-actions";
+import { cn } from "@/lib/utils/cn";
+import { formatIstDateTime } from "@/lib/utils/date";
+import type { BreakingNewsItem } from "@/types/database";
+
+interface BreakingNewsManagerProps {
+  items: BreakingNewsItem[];
+  publishedArticles: Array<{ id: string; slug: string; title: string }>;
+}
+
+function toDatetimeLocalValue(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function BreakingNewsManager({
+  items,
+  publishedArticles,
+}: BreakingNewsManagerProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const [editingId, setEditingId] = useState("");
+  const [headlineTe, setHeadlineTe] = useState("");
+  const [headlineEn, setHeadlineEn] = useState("");
+  const [articleId, setArticleId] = useState("");
+  const [priority, setPriority] = useState(10);
+  const [isActive, setIsActive] = useState(true);
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+
+  const [banner, setBanner] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  function resetForm() {
+    setEditingId("");
+    setHeadlineTe("");
+    setHeadlineEn("");
+    setArticleId("");
+    setPriority(10);
+    setIsActive(true);
+    setStartsAt("");
+    setEndsAt("");
+  }
+
+  function startEdit(item: BreakingNewsItem) {
+    setEditingId(item.id);
+    setHeadlineTe(item.text_te);
+    setHeadlineEn(item.text_en);
+    setArticleId(item.article_id ?? "");
+    setPriority(item.priority);
+    setIsActive(item.is_active);
+    setStartsAt(toDatetimeLocalValue(item.starts_at));
+    setEndsAt(toDatetimeLocalValue(item.expires_at));
+    setBanner(null);
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setBanner(null);
+
+    startTransition(async () => {
+      const result = await saveBreakingNewsAction({
+        id: editingId || undefined,
+        headlineTe,
+        headlineEn,
+        articleId,
+        priority: Number(priority) || 0,
+        isActive,
+        startsAt,
+        endsAt,
+      });
+
+      if (result.status === "error") {
+        setBanner({ type: "error", text: result.message });
+        return;
+      }
+
+      setBanner({ type: "success", text: result.message });
+      resetForm();
+      router.refresh();
+    });
+  }
+
+  function handleToggleActive(item: BreakingNewsItem) {
+    setBanner(null);
+    startTransition(async () => {
+      const result = await saveBreakingNewsAction({
+        id: item.id,
+        headlineTe: item.text_te,
+        headlineEn: item.text_en,
+        articleId: item.article_id ?? "",
+        priority: item.priority,
+        isActive: !item.is_active,
+        startsAt: item.starts_at ?? "",
+        endsAt: item.expires_at ?? "",
+      });
+
+      setBanner({
+        type: result.status === "error" ? "error" : "success",
+        text: result.message,
+      });
+      if (result.status === "success") {
+        router.refresh();
+      }
+    });
+  }
+
+  function handleDelete(item: BreakingNewsItem) {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Delete breaking news "${item.text_en}"?`)
+    ) {
+      return;
+    }
+
+    setBanner(null);
+    startTransition(async () => {
+      const result = await deleteBreakingNewsAction(item.id);
+      setBanner({
+        type: result.status === "error" ? "error" : "success",
+        text: result.message,
+      });
+      if (result.status === "success") {
+        if (editingId === item.id) resetForm();
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-tc-border pb-4">
+        <h1 className="text-2xl font-extrabold text-tc-black">
+          Breaking News Ticker
+        </h1>
+        <p className="mt-1 text-sm text-tc-ink-muted">
+          Publish bilingual breaking news alerts with priority ordering and
+          optional start/end schedules.
+        </p>
+      </div>
+
+      {banner && (
+        <div
+          role="status"
+          className={cn(
+            "rounded-lg border px-4 py-3 text-sm font-medium",
+            banner.type === "success"
+              ? "border-tc-success/40 bg-tc-success/10 text-tc-success"
+              : "border-tc-red/40 bg-tc-red/10 text-tc-red"
+          )}
+        >
+          {banner.text}
+        </div>
+      )}
+
+      {/* Create / Edit Form */}
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4 rounded-lg border border-tc-border bg-tc-white p-5"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-tc-black">
+            {editingId ? "Edit Breaking News Item" : "Add Breaking News Ticker"}
+          </h2>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="text-xs font-semibold text-tc-red hover:underline"
+            >
+              Cancel Edit
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-tc-black">
+              Telugu Ticker Headline *
+            </label>
+            <input
+              type="text"
+              required
+              lang="te"
+              value={headlineTe}
+              onChange={(e) => setHeadlineTe(e.target.value)}
+              placeholder="బ్రేకింగ్ న్యూస్ తెలుగు శీర్షిక..."
+              className="mt-1 w-full rounded border border-tc-border px-3 py-2 text-sm focus:border-tc-red focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-tc-black">
+              English Ticker Headline *
+            </label>
+            <input
+              type="text"
+              required
+              value={headlineEn}
+              onChange={(e) => setHeadlineEn(e.target.value)}
+              placeholder="Breaking news English headline..."
+              className="mt-1 w-full rounded border border-tc-border px-3 py-2 text-sm focus:border-tc-red focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <div>
+            <label className="block text-xs font-semibold text-tc-black">
+              Link Published Article
+            </label>
+            <select
+              value={articleId}
+              onChange={(e) => setArticleId(e.target.value)}
+              className="mt-1 w-full rounded border border-tc-border bg-white px-3 py-2 text-sm focus:border-tc-red focus:outline-none"
+            >
+              <option value="">-- No linked story --</option>
+              {publishedArticles.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-tc-black">
+              Priority (Higher = First)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={999}
+              value={priority}
+              onChange={(e) => setPriority(Number(e.target.value))}
+              className="mt-1 w-full rounded border border-tc-border px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-tc-black">
+              Starts At (Optional)
+            </label>
+            <input
+              type="datetime-local"
+              value={startsAt}
+              onChange={(e) => setStartsAt(e.target.value)}
+              className="mt-1 w-full rounded border border-tc-border px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-tc-black">
+              Ends / Expires At (Optional)
+            </label>
+            <input
+              type="datetime-local"
+              value={endsAt}
+              onChange={(e) => setEndsAt(e.target.value)}
+              className="mt-1 w-full rounded border border-tc-border px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <label className="flex items-center gap-2 text-sm font-medium text-tc-black">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-4 w-4 accent-tc-red"
+            />
+            <span>Active on Public Ticker</span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="rounded-md bg-tc-red px-5 py-2 text-sm font-semibold text-white hover:bg-tc-red-dark disabled:opacity-60"
+          >
+            {isPending
+              ? "Saving..."
+              : editingId
+                ? "Update Ticker"
+                : "+ Add Breaking News"}
+          </button>
+        </div>
+      </form>
+
+      {/* Ticker Items Table */}
+      <div className="overflow-hidden rounded-lg border border-tc-border bg-tc-white">
+        {items.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-tc-border bg-tc-surface text-xs uppercase text-zinc-500">
+                <tr>
+                  <th className="px-4 py-3">Priority</th>
+                  <th className="px-4 py-3">Bilingual Ticker</th>
+                  <th className="px-4 py-3">Schedule</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-tc-border">
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td className="px-4 py-3 text-xs font-bold text-tc-black">
+                      {item.priority}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-tc-black">
+                        {item.text_en}
+                      </p>
+                      <p className="mt-0.5 text-xs text-tc-ink-muted" lang="te">
+                        {item.text_te}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-zinc-500">
+                      <p>
+                        Start:{" "}
+                        {item.starts_at
+                          ? formatIstDateTime(item.starts_at, "en")
+                          : "Immediate"}
+                      </p>
+                      <p>
+                        End:{" "}
+                        {item.expires_at
+                          ? formatIstDateTime(item.expires_at, "en")
+                          : "No expiry"}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleToggleActive(item)}
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                          item.is_active
+                            ? "bg-tc-success/15 text-tc-success"
+                            : "bg-zinc-200 text-zinc-700"
+                        )}
+                      >
+                        {item.is_active ? "Active" : "Inactive"}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-right space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(item)}
+                        className="rounded border border-tc-border px-2.5 py-1 text-xs font-semibold text-tc-black hover:border-tc-black"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleDelete(item)}
+                        className="rounded border border-tc-red/40 px-2.5 py-1 text-xs font-semibold text-tc-red hover:bg-tc-red hover:text-white"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-8 text-center text-sm text-tc-ink-muted">
+            No breaking news items configured yet.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

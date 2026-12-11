@@ -1,0 +1,146 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AdSlot } from "@/components/shared/AdSlot";
+import { getActiveLiveStream, getPublishedVideos } from "@/data/media-ads";
+import { isValidLocale } from "@/i18n/config";
+import { formatIstDateTime } from "@/lib/utils/date";
+import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
+
+export default async function LiveTvPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  if (!isValidLocale(locale)) {
+    notFound();
+  }
+
+  const isTelugu = locale === "te";
+  const [liveStream, recentVideos] = await Promise.all([
+    getActiveLiveStream(),
+    getPublishedVideos(4),
+  ]);
+
+  const embedUrl = liveStream
+    ? getYouTubeEmbedUrl(liveStream.youtube_url || liveStream.youtube_video_id)
+    : null;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-tc-red pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-tc-red animate-pulse" />
+            <h1 className="text-2xl font-extrabold text-tc-black sm:text-3xl">
+              {isTelugu ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ" : "Telangana Coverage Live TV"}
+            </h1>
+          </div>
+          <p className="mt-1 text-sm text-tc-ink-muted">
+            {isTelugu
+              ? "24×7 ప్రత్యక్ష ప్రసారం, బ్రేకింగ్ బులెటిన్లు మరియు ప్రత్యేక చర్చలు."
+              : "24×7 live broadcast, breaking bulletins, and special ground coverage."}
+          </p>
+        </div>
+
+        <Link
+          href={`/${locale}/videos`}
+          className="rounded border border-tc-border bg-tc-surface px-4 py-2 text-sm font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
+        >
+          {isTelugu ? "అన్ని వీడియోలు →" : "All Videos →"}
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <div className="overflow-hidden rounded-lg border border-tc-border bg-tc-black text-tc-white">
+            {embedUrl && liveStream ? (
+              <div>
+                <div className="aspect-video w-full">
+                  <iframe
+                    src={embedUrl}
+                    title={
+                      isTelugu ? liveStream.title_te : liveStream.title_en
+                    }
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+                <div className="p-4">
+                  <span className="inline-flex items-center gap-1.5 rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase">
+                    <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                    {isTelugu ? "ప్రత్యక్ష ప్రసారం" : "ON AIR NOW"}
+                  </span>
+                  <h2 className="mt-2 text-lg font-bold">
+                    {isTelugu ? liveStream.title_te : liveStream.title_en}
+                  </h2>
+                  {liveStream.started_at && (
+                    <p className="mt-1 text-xs text-zinc-400">
+                      {isTelugu ? "ప్రారంభం:" : "Started:"}{" "}
+                      {formatIstDateTime(liveStream.started_at, locale)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex aspect-video w-full flex-col items-center justify-center bg-zinc-900 px-6 text-center">
+                <span className="rounded bg-zinc-800 px-3 py-1 text-xs font-bold uppercase tracking-wider text-zinc-300">
+                  {isTelugu ? "ఆఫ్‌లైన్" : "STREAM STANDBY"}
+                </span>
+                <h2 className="mt-3 text-lg font-bold text-white">
+                  {isTelugu
+                    ? "ప్రస్తుతం ప్రత్యక్ష ప్రసారం అందుబాటులో లేదు"
+                    : "No Live Broadcast Active Right Now"}
+                </h2>
+                <p className="mt-2 max-w-md text-sm text-zinc-400">
+                  {isTelugu
+                    ? "తదుపరి లైవ్ బులెటిన్ ప్రారంభమైన వెంటనే ఇక్కడ ప్రసారం అవుతుంది. అప్పటివరకు మా తాజా వీడియో నివేదికలు చూడండి."
+                    : "The live stream will begin here as soon as our broadcast goes on air. Watch our latest video reports in the meantime."}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <aside className="space-y-6 lg:col-span-4">
+          <AdSlot placement="sidebar_top" locale={locale} />
+
+          {recentVideos.length > 0 && (
+            <section className="rounded-lg border border-tc-border bg-tc-white p-4">
+              <h2 className="border-b-2 border-tc-red pb-2 text-base font-bold text-tc-black">
+                {isTelugu ? "తాజా వీడియోలు" : "Recent Bulletins"}
+              </h2>
+              <ul className="mt-3 space-y-3">
+                {recentVideos.map((v) => {
+                  const embed = getYouTubeEmbedUrl(
+                    v.youtube_url || v.youtube_video_id
+                  );
+                  return (
+                    <li
+                      key={v.id}
+                      className="border-b border-tc-border pb-3 last:border-b-0 last:pb-0"
+                    >
+                      <p className="text-sm font-semibold text-tc-black">
+                        {isTelugu ? v.title_te : v.title_en}
+                      </p>
+                      {embed && (
+                        <Link
+                          href={`/${locale}/videos`}
+                          className="mt-1 inline-block text-xs font-semibold text-tc-red hover:underline"
+                        >
+                          {isTelugu ? "వీడియో గ్యాలరీలో చూడండి →" : "Watch in gallery →"}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
