@@ -29,9 +29,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${notoSansTelugu.variable}`}
     >
-      <body className="min-h-screen bg-tc-white text-tc-black font-sans antialiased">
+      <body
+        suppressHydrationWarning
+        className="min-h-screen bg-tc-white text-tc-black font-sans antialiased"
+      >
         {children}
       </body>
     </html>
