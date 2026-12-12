@@ -113,7 +113,7 @@ export function ArticleReaderControls({
         disabled={!canDecrease}
         aria-label={isTelugu ? "అక్షర పరిమాణం తగ్గించు" : "Decrease font size"}
         title={isTelugu ? "చిన్నది (A-)" : "Smaller text"}
-        className="rounded px-2 py-1 text-xs font-bold text-tc-black transition-colors hover:bg-tc-surface disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded px-2 py-1 text-xs font-bold text-tc-black transition-colors hover:bg-tc-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-tc-red disabled:cursor-not-allowed disabled:opacity-40"
       >
         A-
       </button>
@@ -125,7 +125,7 @@ export function ArticleReaderControls({
         aria-label={isTelugu ? "సాధారణ అక్షర పరిమాణం" : "Reset font size"}
         title={isTelugu ? "సాధారణం (A)" : "Default text size"}
         className={cn(
-          "rounded px-2 py-1 text-xs font-bold transition-colors",
+          "rounded px-2 py-1 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-tc-red",
           scale === "md"
             ? "bg-tc-red text-tc-white"
             : "text-tc-black hover:bg-tc-surface"
@@ -140,7 +140,7 @@ export function ArticleReaderControls({
         disabled={!canIncrease}
         aria-label={isTelugu ? "అక్షర పరిమాణం పెంచు" : "Increase font size"}
         title={isTelugu ? "పెద్దది (A+)" : "Larger text"}
-        className="rounded px-2 py-1 text-xs font-bold text-tc-black transition-colors hover:bg-tc-surface disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded px-2 py-1 text-xs font-bold text-tc-black transition-colors hover:bg-tc-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-tc-red disabled:cursor-not-allowed disabled:opacity-40"
       >
         A+
       </button>

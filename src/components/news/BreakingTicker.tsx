@@ -33,7 +33,7 @@ function TickerItemNode({
         target="_blank"
         rel="noopener noreferrer"
         tabIndex={tabIndex}
-        className="inline-flex shrink-0 items-center whitespace-nowrap font-semibold text-tc-black transition-colors hover:text-tc-red hover:underline focus-visible:text-tc-red focus-visible:underline focus-visible:outline-none"
+        className="inline-flex shrink-0 items-center whitespace-nowrap rounded font-semibold text-tc-black transition-colors hover:text-tc-red hover:underline focus-visible:text-tc-red focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
       >
         {item.text}
       </a>
@@ -44,7 +44,7 @@ function TickerItemNode({
     <Link
       href={item.href}
       tabIndex={tabIndex}
-      className="inline-flex shrink-0 items-center whitespace-nowrap font-semibold text-tc-black transition-colors hover:text-tc-red hover:underline focus-visible:text-tc-red focus-visible:underline focus-visible:outline-none"
+      className="inline-flex shrink-0 items-center whitespace-nowrap rounded font-semibold text-tc-black transition-colors hover:text-tc-red hover:underline focus-visible:text-tc-red focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
     >
       {item.text}
     </Link>
@@ -168,7 +168,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
                   ? "ఆపు"
                   : "Pause"
             }
-            className="flex shrink-0 items-center justify-center border-l border-tc-border bg-tc-surface px-2.5 text-tc-ink-muted transition-colors hover:bg-zinc-200 hover:text-tc-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tc-red"
+            className="flex shrink-0 items-center justify-center border-l border-tc-border bg-tc-surface px-2.5 text-tc-ink-muted transition-colors hover:bg-zinc-200 hover:text-tc-black focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
           >
             {isUserPaused ? (
               <Play className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Telugu } from "next/font/google";
+import { headers } from "next/headers";
 import "@/app/globals.css";
 
 const inter = Inter({
@@ -21,14 +22,17 @@ export const metadata: Metadata = {
     "Bilingual news portal and editorial newsroom covering all 33 districts of Telangana.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headerStore = await headers();
+  const htmlLang = headerStore.get("x-tc-locale") === "te" ? "te" : "en";
+
   return (
     <html
-      lang="en"
+      lang={htmlLang}
       suppressHydrationWarning
       className={`${inter.variable} ${notoSansTelugu.variable}`}
     >

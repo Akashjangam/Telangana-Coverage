@@ -105,3 +105,8 @@ body {
 [lang="te"] .tc-article-prose {
   line-height: 1.85;
 }
+
+/* Prevent browser synthetic-bold distortion on Telugu glyphs beyond loaded 700 weight */
+[lang="te"] .font-extrabold {
+  font-weight: 700;
+}

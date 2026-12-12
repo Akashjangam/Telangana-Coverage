@@ -57,10 +57,14 @@ export function ArticleGalleryLightbox({
 
   const activeItem = activeIndex !== null ? items[activeIndex] : null;
 
+  const fallbackAlt = isTelugu ? "వార్తా ఫోటో గ్యాలరీ చిత్రం" : "Article gallery photo";
+
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {items.map((item, idx) => (
+        {items.map((item, idx) => {
+          const resolvedAlt = item.alt?.trim() || item.caption?.trim() || fallbackAlt;
+          return (
           <figure
             key={item.id}
             className="overflow-hidden rounded-md border border-tc-border bg-tc-surface"
@@ -70,14 +74,14 @@ export function ArticleGalleryLightbox({
               onClick={() => setActiveIndex(idx)}
               aria-label={
                 isTelugu
-                  ? `ఫోటో పెద్దదిగా చూడండి: ${item.alt}`
-                  : `View photo full screen: ${item.alt}`
+                  ? `ఫోటో పెద్దదిగా చూడండి: ${resolvedAlt}`
+                  : `View photo full screen: ${resolvedAlt}`
               }
-              className="group relative block aspect-video w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tc-red"
+              className="group relative block aspect-video w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
             >
               <Image
                 src={item.publicUrl}
-                alt={item.alt}
+                alt={resolvedAlt}
                 fill
                 sizes="(max-width: 640px) 100vw, 33vw"
                 className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -96,7 +100,8 @@ export function ArticleGalleryLightbox({
               </figcaption>
             )}
           </figure>
-        ))}
+          );
+        })}
       </div>
 
       {activeItem && activeIndex !== null && (
@@ -122,7 +127,7 @@ export function ArticleGalleryLightbox({
                 type="button"
                 onClick={() => setActiveIndex(null)}
                 aria-label={isTelugu ? "మూసివేయండి" : "Close"}
-                className="inline-flex h-8 w-8 items-center justify-center rounded border border-zinc-700 text-zinc-200 transition-colors hover:bg-zinc-800 hover:text-white"
+                className="inline-flex h-8 w-8 items-center justify-center rounded border border-zinc-700 text-zinc-200 transition-colors hover:bg-zinc-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -131,7 +136,7 @@ export function ArticleGalleryLightbox({
             <div className="relative aspect-video w-full bg-black">
               <Image
                 src={activeItem.publicUrl}
-                alt={activeItem.alt}
+                alt={activeItem.alt?.trim() || activeItem.caption?.trim() || fallbackAlt}
                 fill
                 sizes="100vw"
                 unoptimized
@@ -148,7 +153,7 @@ export function ArticleGalleryLightbox({
                       )
                     }
                     aria-label={isTelugu ? "మునుపటి ఫోటో" : "Previous photo"}
-                    className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-tc-red"
+                    className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-tc-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
                     <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -158,7 +163,7 @@ export function ArticleGalleryLightbox({
                       setActiveIndex((activeIndex + 1) % items.length)
                     }
                     aria-label={isTelugu ? "తరువాతి ఫోటో" : "Next photo"}
-                    className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-tc-red"
+                    className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-tc-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
                     <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   </button>

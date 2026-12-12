@@ -67,21 +67,21 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <Link
               href={`/${locale}/search`}
-              className="hidden sm:inline text-zinc-300 transition-colors hover:text-tc-white"
+              className="hidden sm:inline rounded text-zinc-300 transition-colors hover:text-tc-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {isTelugu ? "వెతకండి" : "Search"}
             </Link>
 
             <Link
               href={`/${locale}/videos`}
-              className="hidden sm:inline text-zinc-300 transition-colors hover:text-tc-white"
+              className="hidden sm:inline rounded text-zinc-300 transition-colors hover:text-tc-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {isTelugu ? "వీడియోలు" : "Videos"}
             </Link>
 
             <Link
               href={`/${locale}/live`}
-              className="inline-flex items-center gap-1 rounded bg-tc-red px-2 py-0.5 text-[11px] font-bold text-tc-white transition-colors hover:bg-tc-red-dark"
+              className="inline-flex items-center gap-1 rounded bg-tc-red px-2 py-0.5 text-[11px] font-bold text-tc-white transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-tc-white animate-pulse" />
               <span>{isTelugu ? "లైవ్ టీవీ" : "LIVE TV"}</span>
@@ -98,7 +98,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
           <div className="flex flex-col items-center md:items-start">
             <Link
               href={`/${locale}`}
-              className="flex flex-col items-center md:items-start"
+              className="flex flex-col items-center rounded md:items-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
             >
               <MastheadLogo
                 logoUrl={siteSettings.logoUrl}
@@ -138,7 +138,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
           <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar">
             <Link
               href={`/${locale}`}
-              className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
+              className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:text-sm"
             >
               {isTelugu ? "హోమ్" : "Home"}
             </Link>
@@ -151,7 +151,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
                 <Link
                   key={category.slug}
                   href={href}
-                  className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
+                  className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:text-sm"
                 >
                   {isTelugu ? category.name_te : category.name_en}
                 </Link>

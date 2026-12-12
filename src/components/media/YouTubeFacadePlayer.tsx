@@ -22,6 +22,9 @@ export function YouTubeFacadePlayer({
 }: YouTubeFacadePlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const isTelugu = locale === "te";
+  const resolvedTitle =
+    title.trim() ||
+    (isTelugu ? "తెలంగాణ కవరేజ్ వీడియో" : "Telangana Coverage video");
   const embedUrl = getYouTubeEmbedUrl(videoIdOrUrl);
   const thumbnailUrl = getYouTubeThumbnailUrl(videoIdOrUrl, "hqdefault");
 
@@ -38,7 +41,7 @@ export function YouTubeFacadePlayer({
       <div className="aspect-video w-full bg-tc-black">
         <iframe
           src={`${embedUrl}?autoplay=1&rel=0`}
-          title={title}
+          title={resolvedTitle}
           className="h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -52,13 +55,15 @@ export function YouTubeFacadePlayer({
       type="button"
       onClick={() => setIsPlaying(true)}
       aria-label={
-        isTelugu ? `వీడియో ప్లే చేయండి: ${title}` : `Play video: ${title}`
+        isTelugu
+          ? `వీడియో ప్లే చేయండి: ${resolvedTitle}`
+          : `Play video: ${resolvedTitle}`
       }
-      className="group relative aspect-video w-full overflow-hidden bg-tc-black text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tc-red"
+      className="group relative aspect-video w-full overflow-hidden bg-tc-black text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
     >
       <Image
         src={thumbnailUrl}
-        alt={title}
+        alt={resolvedTitle}
         fill
         sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
         className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"

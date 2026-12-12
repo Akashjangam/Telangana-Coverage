@@ -3,8 +3,11 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { BreakingTicker } from "@/components/news/BreakingTicker";
+import { HtmlLangSync } from "@/components/seo/HtmlLangSync";
+import { PortalStructuredData } from "@/components/seo/PortalStructuredData";
 import { LocaleAlternateProvider } from "@/components/shared/LanguageSwitcher";
 import { getBreakingTickerItems } from "@/data/breaking-news";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale, SUPPORTED_LOCALES } from "@/i18n/config";
 
@@ -65,10 +68,11 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [categories, districts, breakingItems] = await Promise.all([
+  const [categories, districts, breakingItems, siteSettings] = await Promise.all([
     getActiveCategories(),
     getActiveDistricts(),
     getBreakingTickerItems(locale, 10),
+    getPublicSiteSettings(),
   ]);
 
   return (
@@ -76,6 +80,8 @@ export default async function LocaleLayout({
       lang={locale}
       className="min-h-screen flex flex-col bg-tc-white text-tc-black font-sans antialiased"
     >
+      <HtmlLangSync locale={locale} />
+      <PortalStructuredData locale={locale} siteSettings={siteSettings} />
       <LocaleAlternateProvider>
         <Header locale={locale} categories={categories} districts={districts} />
         <BreakingTicker items={breakingItems} locale={locale} />

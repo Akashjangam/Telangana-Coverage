@@ -22,7 +22,21 @@ function redirectWithCookies(
 }
 
 export async function proxy(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  const firstPathSegment = request.nextUrl.pathname.split("/")[1] ?? "";
+  const resolvedHtmlLang =
+    firstPathSegment === "te"
+      ? "te"
+      : firstPathSegment === "en"
+        ? "en"
+        : request.nextUrl.pathname === "/"
+          ? DEFAULT_LOCALE
+          : "en";
+  requestHeaders.set("x-tc-locale", resolvedHtmlLang);
+
+  let supabaseResponse = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -40,7 +54,10 @@ export async function proxy(request: NextRequest) {
             cookiesToSet.forEach(({ name, value }) =>
               request.cookies.set(name, value)
             );
-            supabaseResponse = NextResponse.next({ request });
+            requestHeaders.set("cookie", request.cookies.toString());
+            supabaseResponse = NextResponse.next({
+              request: { headers: requestHeaders },
+            });
             cookiesToSet.forEach(({ name, value, options }) =>
               supabaseResponse.cookies.set(name, value, options)
             );

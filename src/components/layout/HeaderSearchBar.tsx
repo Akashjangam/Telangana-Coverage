@@ -32,12 +32,12 @@ export function HeaderSearchBar({ locale }: HeaderSearchBarProps) {
           type="search"
           name="q"
           placeholder={placeholder}
-          className="h-8 w-40 rounded-l border border-white/25 bg-tc-white px-2.5 text-xs text-tc-black placeholder:text-zinc-500 focus:border-tc-black focus:outline-none lg:w-52"
+          className="h-8 w-40 rounded-l border border-white/25 bg-tc-white px-2.5 text-xs text-tc-black placeholder:text-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white lg:w-52"
         />
         <button
           type="submit"
           aria-label={isTelugu ? "వెతకండి" : "Search"}
-          className="inline-flex h-8 items-center justify-center rounded-r border border-l-0 border-white/25 bg-tc-black px-2.5 text-tc-white transition-colors hover:bg-zinc-800"
+          className="inline-flex h-8 items-center justify-center rounded-r border border-l-0 border-white/25 bg-tc-black px-2.5 text-tc-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white"
         >
           <Search className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -58,7 +58,7 @@ export function HeaderSearchBar({ locale }: HeaderSearchBarProps) {
               ? "వెతకండి"
               : "Open search"
         }
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/25 bg-tc-red-dark/70 text-tc-white transition-colors hover:bg-tc-red-dark md:hidden"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/25 bg-tc-red-dark/70 text-tc-white transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white md:hidden"
       >
         {mobileOpen ? (
           <X className="h-4 w-4" aria-hidden="true" />
@@ -92,7 +92,7 @@ export function HeaderSearchBar({ locale }: HeaderSearchBarProps) {
             />
             <button
               type="submit"
-              className="inline-flex h-9 shrink-0 items-center gap-1 rounded bg-tc-black px-3 text-xs font-semibold text-tc-white transition-colors hover:bg-zinc-800"
+              className="inline-flex h-9 shrink-0 items-center gap-1 rounded bg-tc-black px-3 text-xs font-semibold text-tc-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isTelugu ? "వెతకండి" : "Search"}</span>
