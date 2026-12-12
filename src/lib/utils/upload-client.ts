@@ -82,10 +82,6 @@ async function tryDirectCloudinaryUpload(
     return { kind: "fallback" };
   }
 
-  if (sigRes.status === 503) {
-    return { kind: "fallback" };
-  }
-
   const { json: sigJson, rawText: sigRaw } = await readParsedResponse(sigRes);
   if (
     !sigRes.ok ||
@@ -195,9 +191,10 @@ async function tryDirectCloudinaryUpload(
 
 /**
  * Shared client upload helper for Admin and Reporter portals.
- * Validates file type/size locally, uploads directly to Cloudinary when configured
- * (bypassing serverless body size limits), and falls back to `/api/reporter/upload`
- * (Supabase Storage) when Cloudinary is not configured.
+ * Validates file type/size locally, uploads directly to Cloudinary using a signed
+ * `/api/cloudinary/signature` payload (bypassing serverless body size limits), and
+ * falls back to server-side Cloudinary upload via `/api/reporter/upload` only when
+ * browser-to-Cloudinary requests fail at the network layer. Requires `CLOUDINARY_URL`.
  */
 export async function uploadImageViaApi(
   file: File,

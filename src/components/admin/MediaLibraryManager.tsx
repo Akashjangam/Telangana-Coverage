@@ -110,7 +110,7 @@ export function MediaLibraryManager({
           </h1>
           <p className="mt-1 text-sm text-tc-ink-muted">
             Browse, upload, copy URLs, and manage newsroom assets stored in
-            Cloudinary or Supabase Storage.
+            Cloudinary.
           </p>
         </div>
 

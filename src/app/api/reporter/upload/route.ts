@@ -283,82 +283,43 @@ export async function POST(request: NextRequest) {
     let height: number | null = null;
 
     const cloudinaryEnv = getCloudinaryEnv();
-    if (cloudinaryEnv.hasEnvValue) {
-      if (cloudinaryEnv.error) {
-        return NextResponse.json(
-          { error: cloudinaryEnv.error },
-          { status: 500 }
-        );
-      }
-      const folder = isAdBanner
-        ? "telangana-coverage/ad-banners"
-        : `telangana-coverage/news-media/${user.id}`;
-      try {
-        const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
-          folder,
-          publicId: `${Date.now()}-${baseName}`,
-          mimeType: resolvedMimeType,
-        });
-        publicUrl = uploadResult.secureUrl;
-        storagePath = uploadResult.publicId;
-        width = uploadResult.width || null;
-        height = uploadResult.height || null;
-      } catch (cloudinaryErr) {
-        const reason = formatUploadError(cloudinaryErr);
-        const maybeHttpCode = (cloudinaryErr as { http_code?: unknown } | null)
-          ?.http_code;
-        const statusCode =
-          typeof maybeHttpCode === "number" &&
-          maybeHttpCode >= 400 &&
-          maybeHttpCode < 500
-            ? maybeHttpCode
-            : 500;
-        console.error("[reporter/upload] Cloudinary upload error:", {
-          folder,
-          statusCode,
-          reason,
-          raw: cloudinaryErr,
-        });
-        return NextResponse.json({ error: reason }, { status: statusCode });
-      }
-    } else {
-      const bucket = isAdBanner ? "ad-banners" : "news-media";
-      const objectPath = isAdBanner
-        ? `${Date.now()}-${baseName}.${extension}`
-        : `${user.id}/${Date.now()}-${baseName}.${extension}`;
+    if (cloudinaryEnv.error) {
+      return NextResponse.json(
+        { error: cloudinaryEnv.error },
+        { status: 500 }
+      );
+    }
 
-      const { error: storageError } = await supabase.storage
-        .from(bucket)
-        .upload(objectPath, fileBuffer, {
-          contentType: resolvedMimeType,
-          upsert: false,
-        });
-
-      if (storageError) {
-        console.error("[reporter/upload] Supabase Storage upload error:", {
-          bucket,
-          objectPath,
-          error: storageError,
-        });
-        const lower = storageError.message.toLowerCase();
-        const statusCode =
-          lower.includes("row-level security") || lower.includes("permission")
-            ? 403
-            : 500;
-        return NextResponse.json(
-          {
-            error: `Supabase Storage (${bucket}) upload failed: ${storageError.message}`,
-          },
-          { status: statusCode }
-        );
-      }
-
-      const {
-        data: { publicUrl: supabasePublicUrl },
-      } = supabase.storage.from(bucket).getPublicUrl(objectPath);
-
-      publicUrl = supabasePublicUrl;
-      storagePath = `${bucket}/${objectPath}`;
+    const folder = isAdBanner
+      ? "telangana-coverage/ad-banners"
+      : `telangana-coverage/news-media/${user.id}`;
+    try {
+      const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
+        folder,
+        publicId: `${Date.now()}-${baseName}`,
+        mimeType: resolvedMimeType,
+      });
+      publicUrl = uploadResult.secureUrl;
+      storagePath = uploadResult.publicId;
+      width = uploadResult.width || null;
+      height = uploadResult.height || null;
+    } catch (cloudinaryErr) {
+      const reason = formatUploadError(cloudinaryErr);
+      const maybeHttpCode = (cloudinaryErr as { http_code?: unknown } | null)
+        ?.http_code;
+      const statusCode =
+        typeof maybeHttpCode === "number" &&
+        maybeHttpCode >= 400 &&
+        maybeHttpCode < 500
+          ? maybeHttpCode
+          : 500;
+      console.error("[reporter/upload] Cloudinary upload error:", {
+        folder,
+        statusCode,
+        reason,
+        raw: cloudinaryErr,
+      });
+      return NextResponse.json({ error: reason }, { status: statusCode });
     }
 
     const { data: mediaRow, error: mediaInsertError } = await supabase

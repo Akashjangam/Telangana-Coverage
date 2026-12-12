@@ -23,7 +23,6 @@ export interface CloudinaryEnvConfig {
   cloudName: string;
   apiKey: string;
   apiSecret: string;
-  hasEnvValue: boolean;
   error: string | null;
 }
 
@@ -60,22 +59,11 @@ function isPlaceholderValue(value: string): boolean {
  */
 export function getCloudinaryEnv(): CloudinaryEnvConfig {
   const rawUrl = readTrimmedEnv(process.env.CLOUDINARY_URL);
-  if (!rawUrl) {
+  if (!rawUrl || !rawUrl.toLowerCase().startsWith("cloudinary://")) {
     return {
       cloudName: "",
       apiKey: "",
       apiSecret: "",
-      hasEnvValue: false,
-      error: CLOUDINARY_URL_ERROR,
-    };
-  }
-
-  if (!rawUrl.toLowerCase().startsWith("cloudinary://")) {
-    return {
-      cloudName: "",
-      apiKey: "",
-      apiSecret: "",
-      hasEnvValue: true,
       error: CLOUDINARY_URL_ERROR,
     };
   }
@@ -91,7 +79,6 @@ export function getCloudinaryEnv(): CloudinaryEnvConfig {
         cloudName: "",
         apiKey: "",
         apiSecret: "",
-        hasEnvValue: true,
         error: CLOUDINARY_URL_ERROR,
       };
     }
@@ -109,7 +96,6 @@ export function getCloudinaryEnv(): CloudinaryEnvConfig {
         cloudName: "",
         apiKey: "",
         apiSecret: "",
-        hasEnvValue: true,
         error: CLOUDINARY_URL_ERROR,
       };
     }
@@ -118,7 +104,6 @@ export function getCloudinaryEnv(): CloudinaryEnvConfig {
       cloudName,
       apiKey,
       apiSecret,
-      hasEnvValue: true,
       error: null,
     };
   } catch {
@@ -126,7 +111,6 @@ export function getCloudinaryEnv(): CloudinaryEnvConfig {
       cloudName: "",
       apiKey: "",
       apiSecret: "",
-      hasEnvValue: true,
       error: CLOUDINARY_URL_ERROR,
     };
   }
@@ -199,7 +183,6 @@ export function isCloudinarySignedConfigured(): boolean {
 
 /**
  * Returns true when a valid `CLOUDINARY_URL` is configured.
- * Otherwise uploads fall back to Supabase Storage.
  */
 export function isCloudinaryConfigured(): boolean {
   return isCloudinarySignedConfigured();

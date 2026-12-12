@@ -14,12 +14,6 @@ import type { Profile } from "@/types/database";
 export async function POST(request: NextRequest) {
   try {
     const cloudinaryEnv = getCloudinaryEnv();
-    if (!cloudinaryEnv.hasEnvValue) {
-      return NextResponse.json(
-        { error: cloudinaryEnv.error },
-        { status: 503 }
-      );
-    }
     if (cloudinaryEnv.error) {
       return NextResponse.json(
         { error: cloudinaryEnv.error },
