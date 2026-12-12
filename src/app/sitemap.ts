@@ -23,6 +23,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/live",
     "/about",
     "/contact",
+    "/privacy",
+    "/terms",
+    "/editorial-policy",
   ];
 
   for (const locale of SUPPORTED_LOCALES) {

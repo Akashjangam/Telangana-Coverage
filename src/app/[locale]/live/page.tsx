@@ -1,12 +1,42 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/shared/AdSlot";
+import { ShareButtons } from "@/components/shared/ShareButtons";
+import { YouTubeLineIcon } from "@/components/shared/social-icons";
 import { getActiveLiveStream, getPublishedVideos } from "@/data/media-ads";
 import { isValidLocale } from "@/i18n/config";
 import { formatIstDateTime } from "@/lib/utils/date";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
 export const revalidate = 60;
+
+const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@TelanganaCoverage";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const isTelugu = locale === "te";
+
+  return {
+    title: isTelugu
+      ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ | Telangana Coverage Live TV"
+      : "Telangana Coverage Live TV | 24x7 Telugu News Broadcast",
+    description: isTelugu
+      ? "తెలంగాణ కవరేజ్ 24×7 ప్రత్యక్ష ప్రసారం, బ్రేకింగ్ బులెటిన్లు మరియు ప్రత్యేక కథనాలు."
+      : "Watch Telangana Coverage 24x7 live broadcast, breaking news bulletins, and ground reports.",
+    alternates: {
+      canonical: `/${locale}/live`,
+      languages: {
+        "te-IN": "/te/live",
+        "en-IN": "/en/live",
+      },
+    },
+  };
+}
 
 export default async function LiveTvPage({
   params,
@@ -29,6 +59,19 @@ export default async function LiveTvPage({
     ? getYouTubeEmbedUrl(liveStream.youtube_url || liveStream.youtube_video_id)
     : null;
 
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000");
+  const shareUrl = `${siteUrl}/${locale}/live`;
+  const shareTitle =
+    liveStream && (isTelugu ? liveStream.title_te : liveStream.title_en)
+      ? `${isTelugu ? liveStream.title_te : liveStream.title_en} — Telangana Coverage Live TV`
+      : isTelugu
+        ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ | ప్రత్యక్ష ప్రసారం"
+        : "Telangana Coverage Live TV — 24×7 Broadcast";
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-tc-red pb-4">
@@ -46,16 +89,32 @@ export default async function LiveTvPage({
           </p>
         </div>
 
-        <Link
-          href={`/${locale}/videos`}
-          className="rounded border border-tc-border bg-tc-surface px-4 py-2 text-sm font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
-        >
-          {isTelugu ? "అన్ని వీడియోలు →" : "All Videos →"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={YOUTUBE_CHANNEL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded bg-tc-red px-4 py-2 text-xs font-bold text-tc-white transition-colors hover:bg-tc-red-dark sm:text-sm"
+          >
+            <YouTubeLineIcon className="h-4 w-4 shrink-0" />
+            <span>
+              {isTelugu
+                ? "YouTube లో చూడండి & సబ్‌స్క్రైబ్ చేయండి (@TelanganaCoverage)"
+                : "Watch & Subscribe on YouTube (@TelanganaCoverage)"}
+            </span>
+          </a>
+
+          <Link
+            href={`/${locale}/videos`}
+            className="rounded border border-tc-border bg-tc-surface px-4 py-2 text-xs font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red sm:text-sm"
+          >
+            {isTelugu ? "అన్ని వీడియోలు →" : "All Videos →"}
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="space-y-4 lg:col-span-8">
           <div className="overflow-hidden rounded-lg border border-tc-border bg-tc-black text-tc-white">
             {embedUrl && liveStream ? (
               <div>
@@ -103,6 +162,15 @@ export default async function LiveTvPage({
                 </p>
               </div>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-4 py-3">
+            <ShareButtons
+              title={shareTitle}
+              url={shareUrl}
+              locale={locale}
+              variant="bar"
+            />
           </div>
         </div>
 

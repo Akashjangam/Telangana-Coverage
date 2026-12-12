@@ -120,6 +120,30 @@ export async function Footer({ locale, categories }: FooterProps) {
                 {isTelugu ? "సంప్రదించండి / ఫీడ్‌బ్యాక్" : "Contact & Feedback"}
               </Link>
             </li>
+            <li>
+              <Link
+                href={`/${locale}/editorial-policy`}
+                className="transition-colors hover:text-tc-white"
+              >
+                {isTelugu ? "ఎడిటోరియల్ విధానం" : "Editorial Policy"}
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={`/${locale}/privacy`}
+                className="transition-colors hover:text-tc-white"
+              >
+                {isTelugu ? "గోప్యతా విధానం" : "Privacy Policy"}
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={`/${locale}/terms`}
+                className="transition-colors hover:text-tc-white"
+              >
+                {isTelugu ? "వినియోగ నిబంధనలు" : "Terms of Use"}
+              </Link>
+            </li>
           </ul>
         </div>
 

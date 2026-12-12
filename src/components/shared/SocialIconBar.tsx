@@ -13,6 +13,8 @@ import type { SiteSocialLinks } from "@/data/site-settings";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
 
+const DEFAULT_YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@TelanganaCoverage";
+
 interface SocialIconBarProps {
   links: SiteSocialLinks;
   locale: Locale;
@@ -74,10 +76,15 @@ export function SocialIconBar({
     >
       {SOCIAL_ITEMS.map((item) => {
         const rawHref = links[item.key]?.trim();
-        const isConfigured = Boolean(rawHref && rawHref !== "#");
+        const effectiveHref =
+          rawHref && rawHref !== "#"
+            ? rawHref
+            : item.key === "youtubeChannelUrl"
+              ? DEFAULT_YOUTUBE_CHANNEL_URL
+              : null;
         const platformName = isTelugu ? item.labelTe : item.labelEn;
 
-        if (!isConfigured) {
+        if (!effectiveHref) {
           const fallbackLabel = isTelugu
             ? `${platformName} — తెలంగాణ కవరేజ్‌ను సంప్రదించండి`
             : `Connect with Telangana Coverage (${platformName})`;
@@ -101,7 +108,7 @@ export function SocialIconBar({
         return (
           <a
             key={item.key}
-            href={rawHref!}
+            href={effectiveHref}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={activeLabel}

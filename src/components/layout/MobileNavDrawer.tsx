@@ -286,6 +286,27 @@ export function MobileNavDrawer({
                   >
                     {isTelugu ? "సంప్రదించండి / ఫీడ్‌బ్యాక్" : "Contact & Feedback"}
                   </Link>
+                  <Link
+                    href={`/${locale}/editorial-policy`}
+                    onClick={closeDrawer}
+                    className="hover:text-tc-red hover:underline"
+                  >
+                    {isTelugu ? "ఎడిటోరియల్ విధానం" : "Editorial Policy"}
+                  </Link>
+                  <Link
+                    href={`/${locale}/privacy`}
+                    onClick={closeDrawer}
+                    className="hover:text-tc-red hover:underline"
+                  >
+                    {isTelugu ? "గోప్యతా విధానం" : "Privacy Policy"}
+                  </Link>
+                  <Link
+                    href={`/${locale}/terms`}
+                    onClick={closeDrawer}
+                    className="hover:text-tc-red hover:underline"
+                  >
+                    {isTelugu ? "వినియోగ నిబంధనలు" : "Terms of Use"}
+                  </Link>
                 </div>
               </div>
             </div>
