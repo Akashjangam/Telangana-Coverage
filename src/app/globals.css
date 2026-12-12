@@ -47,3 +47,40 @@ body {
 [lang="te"] h6 {
   line-height: 1.45;
 }
+
+/* Accessible Breaking News Marquee Ticker */
+@keyframes tc-ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.tc-ticker-track {
+  animation: tc-ticker-scroll var(--tc-ticker-duration, 28s) linear infinite;
+  will-change: transform;
+}
+
+.tc-ticker-track[data-paused="true"],
+.tc-ticker-viewport:hover .tc-ticker-track,
+.tc-ticker-viewport:focus-within .tc-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-ticker-track {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .tc-ticker-duplicate {
+    display: none !important;
+  }
+
+  .tc-ticker-viewport {
+    overflow-x: auto;
+  }
+}

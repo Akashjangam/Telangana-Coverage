@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { BreakingTicker } from "@/components/news/BreakingTicker";
 import { LocaleAlternateProvider } from "@/components/shared/LanguageSwitcher";
+import { getBreakingTickerItems } from "@/data/breaking-news";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale, SUPPORTED_LOCALES } from "@/i18n/config";
 
@@ -63,9 +65,10 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const [categories, districts] = await Promise.all([
+  const [categories, districts, breakingItems] = await Promise.all([
     getActiveCategories(),
     getActiveDistricts(),
+    getBreakingTickerItems(locale, 10),
   ]);
 
   return (
@@ -75,6 +78,7 @@ export default async function LocaleLayout({
     >
       <LocaleAlternateProvider>
         <Header locale={locale} categories={categories} districts={districts} />
+        <BreakingTicker items={breakingItems} locale={locale} />
         <main className="flex-1">{children}</main>
         <Footer locale={locale} categories={categories} />
       </LocaleAlternateProvider>

@@ -9,7 +9,6 @@ import {
   type HomepageCategorySlug,
 } from "@/data/articles";
 import {
-  getActiveBreakingNews,
   getActiveLiveStream,
   getPublishedVideos,
 } from "@/data/media-ads";
@@ -51,10 +50,9 @@ export default async function HomePage({
 
   const isTelugu = locale === "te";
 
-  const [homepageData, breakingItems, liveStream, videos, dbDistricts] =
+  const [homepageData, liveStream, videos, dbDistricts] =
     await Promise.all([
       getHomepageData(locale),
-      getActiveBreakingNews(5),
       getActiveLiveStream(),
       getPublishedVideos(4),
       getActiveDistricts(),
@@ -74,44 +72,6 @@ export default async function HomePage({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-3 py-3 sm:px-4 sm:py-5">
-      {/* Prominent Breaking News Ticker directly beneath navigation */}
-      <section
-        aria-label={isTelugu ? "బ్రేకింగ్ న్యూస్" : "Breaking news"}
-        className="flex items-stretch overflow-hidden rounded border border-tc-red/40 bg-tc-white shadow-2xs"
-      >
-        <div className="flex shrink-0 items-center gap-1.5 bg-tc-red px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-tc-white sm:px-4 sm:text-xs">
-          <span className="h-2 w-2 rounded-full bg-tc-white animate-pulse" />
-          <span>{isTelugu ? "బ్రేకింగ్" : "BREAKING"}</span>
-        </div>
-
-        <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto px-3 py-1.5 text-xs font-semibold text-tc-black sm:px-4 sm:text-sm no-scrollbar">
-          {breakingItems.length > 0 ? (
-            breakingItems.map((item) => {
-              const text = isTelugu ? item.text_te : item.text_en;
-              return item.link_url ? (
-                <Link
-                  key={item.id}
-                  href={item.link_url}
-                  className="shrink-0 whitespace-nowrap transition-colors hover:text-tc-red hover:underline"
-                >
-                  {text}
-                </Link>
-              ) : (
-                <span key={item.id} className="shrink-0 whitespace-nowrap">
-                  {text}
-                </span>
-              );
-            })
-          ) : (
-            <span className="truncate">
-              {isTelugu
-                ? "తెలంగాణ కవరేజ్ — 33 జిల్లాల తాజా వార్తలు, రాజకీయ విశ్లేషణలు మరియు లైవ్ అప్‌డేట్స్."
-                : "Telangana Coverage — Verified breaking updates across all 33 districts of Telangana."}
-            </span>
-          )}
-        </div>
-      </section>
-
       {/* Main Regional Newsroom Grid: Lead Story + Supporting + Stacked Latest News | Sidebar */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-8">
