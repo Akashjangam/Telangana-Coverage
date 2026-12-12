@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
 import { MastheadLogo } from "@/components/layout/MastheadLogo";
@@ -41,6 +42,9 @@ export function LoginForm({
 
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [clientError, setClientError] = useState<string | null>(null);
   const [resetEmail, setResetEmail] = useState("");
   const [resetPending, setResetPending] = useState(false);
   const [resetStatus, setResetStatus] = useState<{
@@ -51,13 +55,34 @@ export function LoginForm({
   function openForgotMode() {
     setResetEmail(loginEmail.trim());
     setResetStatus(null);
+    setClientError(null);
+    setShowPassword(false);
     setMode("forgot");
   }
 
   function returnToLoginMode() {
     setResetStatus(null);
+    setClientError(null);
     setMode("login");
   }
+
+  function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
+    const trimmedEmail = loginEmail.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      event.preventDefault();
+      setClientError("Please enter a valid email address.");
+      return;
+    }
+    if (!loginPassword) {
+      event.preventDefault();
+      setClientError("Password is required.");
+      return;
+    }
+    setClientError(null);
+  }
+
+  const activeLoginError =
+    clientError || (state.status === "error" && state.message ? state.message : null);
 
   async function handleForgotSubmit(event: FormEvent) {
     event.preventDefault();
@@ -137,16 +162,22 @@ export function LoginForm({
                 </div>
               )}
 
-              {state.status === "error" && state.message && (
+              {activeLoginError && (
                 <div
                   role="alert"
-                  className="mt-4 rounded border border-[#C8102E]/40 bg-[#C8102E]/10 px-3.5 py-2.5 text-sm font-medium text-[#C8102E]"
+                  className="mt-4 flex items-start gap-2.5 rounded border border-[#C8102E]/40 bg-[#C8102E]/10 px-3.5 py-2.5 text-sm font-semibold text-[#C8102E]"
                 >
-                  {state.message}
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{activeLoginError}</span>
                 </div>
               )}
 
-              <form action={formAction} className="mt-6 space-y-5">
+              <form
+                noValidate
+                action={formAction}
+                onSubmit={handleLoginSubmit}
+                className="mt-6 space-y-5"
+              >
                 <div>
                   <label
                     htmlFor="login-email"
@@ -161,7 +192,10 @@ export function LoginForm({
                     autoComplete="email"
                     required
                     value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
+                    onChange={(e) => {
+                      setLoginEmail(e.target.value);
+                      if (clientError) setClientError(null);
+                    }}
                     placeholder="name@telanganacoverage.in"
                     className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
                   />
@@ -183,14 +217,36 @@ export function LoginForm({
                       Forgot password?
                     </button>
                   </div>
-                  <input
-                    id="login-password"
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
-                  />
+                  <div className="relative mt-1.5 flex items-center">
+                    <input
+                      id="login-password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      required
+                      value={loginPassword}
+                      onChange={(e) => {
+                        setLoginPassword(e.target.value);
+                        if (clientError) setClientError(null);
+                      }}
+                      className="w-full rounded border border-zinc-200 bg-white py-2.5 pl-3.5 pr-11 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      title={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-2 inline-flex h-8 w-8 items-center justify-center rounded text-zinc-500 transition-colors hover:bg-[#F4F4F5] hover:text-[#121212]"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <button

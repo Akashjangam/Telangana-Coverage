@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { formatAdminError } from "@/lib/admin/error-utils";
@@ -34,6 +35,8 @@ export function ReportersManager({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedPassword, setCopiedPassword] = useState(false);
   const [phone, setPhone] = useState("");
   const [assignedDistrictId, setAssignedDistrictId] = useState("");
 
@@ -63,6 +66,8 @@ export function ReportersManager({
   function openCreateModal() {
     setBanner(null);
     setModalError(null);
+    setShowPassword(false);
+    setCopiedPassword(false);
     setShowCreateModal(true);
   }
 
@@ -70,6 +75,45 @@ export function ReportersManager({
     if (isCreating) return;
     setShowCreateModal(false);
     setModalError(null);
+    setShowPassword(false);
+    setCopiedPassword(false);
+  }
+
+  function handleGenerateStrongPassword() {
+    const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lower = "abcdefghijkmnopqrstuvwxyz";
+    const digits = "23456789";
+    const symbols = "#@$!";
+    const all = upper + lower + digits + symbols;
+
+    const pickChar = (charset: string) => {
+      if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+        const arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return charset[arr[0] % charset.length];
+      }
+      return charset[Math.floor(Math.random() * charset.length)];
+    };
+
+    const year = new Date().getFullYear();
+    const tail = Array.from({ length: 6 }, () => pickChar(all)).join("");
+    const generated = `TC#${year}${pickChar(upper)}${pickChar(lower)}${pickChar(digits)}${tail}`;
+
+    setPassword(generated);
+    setShowPassword(true);
+    setCopiedPassword(false);
+    setModalError(null);
+  }
+
+  async function handleCopyPassword() {
+    if (!password) return;
+    try {
+      await navigator.clipboard.writeText(password);
+      setCopiedPassword(true);
+      setTimeout(() => setCopiedPassword(false), 2000);
+    } catch {
+      setCopiedPassword(false);
+    }
   }
 
   async function handleCreateSubmit(event: FormEvent) {
@@ -78,6 +122,28 @@ export function ReportersManager({
 
     setModalError(null);
     setBanner(null);
+
+    if (fullName.trim().length < 2) {
+      setModalError("Full name must be at least 2 characters.");
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setModalError("Please enter a valid email address.");
+      return;
+    }
+
+    if (
+      password.length < 8 ||
+      !/[A-Za-z]/.test(password) ||
+      !/[0-9]/.test(password)
+    ) {
+      setModalError(
+        "Temporary password must be at least 8 characters and include at least one letter and one number."
+      );
+      return;
+    }
+
     setIsCreating(true);
 
     try {
@@ -97,6 +163,8 @@ export function ReportersManager({
       setFullName("");
       setEmail("");
       setPassword("");
+      setShowPassword(false);
+      setCopiedPassword(false);
       setPhone("");
       setAssignedDistrictId("");
       setShowCreateModal(false);
@@ -405,7 +473,7 @@ export function ReportersManager({
                 </div>
               )}
 
-              <form onSubmit={handleCreateSubmit} className="mt-5 space-y-5">
+              <form noValidate onSubmit={handleCreateSubmit} className="mt-5 space-y-5">
                 <div>
                   <label
                     htmlFor="create-reporter-fullname"
@@ -445,22 +513,87 @@ export function ReportersManager({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="create-reporter-password"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
-                  >
-                    Temporary Password * (min 8 chars, letter + number)
-                  </label>
-                  <input
-                    id="create-reporter-password"
-                    type="password"
-                    required
-                    minLength={8}
-                    disabled={isCreating}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20 disabled:bg-[#F4F4F5]"
-                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="create-reporter-password"
+                      className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
+                    >
+                      Temporary Password *
+                    </label>
+                    <button
+                      type="button"
+                      disabled={isCreating}
+                      onClick={handleGenerateStrongPassword}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#C8102E] hover:underline disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      Generate Strong Password
+                    </button>
+                  </div>
+
+                  <div className="relative mt-1.5 flex items-center">
+                    <input
+                      id="create-reporter-password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      disabled={isCreating}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setCopiedPassword(false);
+                      }}
+                      placeholder="Min 8 chars, letter + number"
+                      className={cn(
+                        "w-full rounded border border-zinc-200 bg-white py-2 pl-3 text-sm text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20 disabled:bg-[#F4F4F5]",
+                        password ? "pr-20" : "pr-10"
+                      )}
+                    />
+
+                    <div className="absolute right-1.5 flex items-center gap-1">
+                      {password && (
+                        <button
+                          type="button"
+                          disabled={isCreating}
+                          onClick={handleCopyPassword}
+                          aria-label={
+                            copiedPassword
+                              ? "Copied temporary password"
+                              : "Copy temporary password"
+                          }
+                          title={copiedPassword ? "Copied!" : "Copy password"}
+                          className="inline-flex h-7 items-center gap-1 rounded border border-zinc-200 bg-[#F4F4F5] px-1.5 text-[11px] font-bold text-[#121212] hover:border-[#C8102E] hover:text-[#C8102E]"
+                        >
+                          {copiedPassword ? (
+                            <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                          )}
+                          <span>{copiedPassword ? "Copied" : "Copy"}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isCreating}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
+                        title={showPassword ? "Hide password" : "Show password"}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded text-zinc-500 hover:bg-[#F4F4F5] hover:text-[#121212]"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-[11px] text-zinc-500">
+                    Must be at least 8 characters with at least one letter and
+                    one number.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
