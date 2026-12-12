@@ -104,11 +104,11 @@ async function tryDirectCloudinaryUpload(
   cloudForm.append("file", file);
   cloudForm.append("folder", sigJson.folder);
 
-  if (sigJson.mode === "unsigned" && typeof sigJson.uploadPreset === "string") {
-    cloudForm.append("upload_preset", sigJson.uploadPreset);
-  } else if (
+  if (
     typeof sigJson.apiKey === "string" &&
-    typeof sigJson.signature === "string"
+    typeof sigJson.signature === "string" &&
+    (typeof sigJson.timestamp === "number" ||
+      typeof sigJson.timestamp === "string")
   ) {
     cloudForm.append("api_key", sigJson.apiKey);
     cloudForm.append("timestamp", String(sigJson.timestamp));

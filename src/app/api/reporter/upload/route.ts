@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 import {
   formatUploadError,
-  isCloudinaryConfigured,
+  getCloudinaryEnv,
   uploadImageBufferToCloudinary,
 } from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
@@ -282,7 +282,14 @@ export async function POST(request: NextRequest) {
     let width: number | null = null;
     let height: number | null = null;
 
-    if (isCloudinaryConfigured()) {
+    const cloudinaryEnv = getCloudinaryEnv();
+    if (cloudinaryEnv.hasEnvValue) {
+      if (cloudinaryEnv.error) {
+        return NextResponse.json(
+          { error: cloudinaryEnv.error },
+          { status: 500 }
+        );
+      }
       const folder = isAdBanner
         ? "telangana-coverage/ad-banners"
         : `telangana-coverage/news-media/${user.id}`;

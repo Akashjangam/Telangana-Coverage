@@ -5,7 +5,7 @@ export const maxDuration = 30;
 import {
   createCloudinaryUploadConfig,
   formatUploadError,
-  isCloudinaryConfigured,
+  getCloudinaryEnv,
 } from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/utils/rate-limit";
@@ -13,13 +13,17 @@ import type { Profile } from "@/types/database";
 
 export async function POST(request: NextRequest) {
   try {
-    if (!isCloudinaryConfigured()) {
+    const cloudinaryEnv = getCloudinaryEnv();
+    if (!cloudinaryEnv.hasEnvValue) {
       return NextResponse.json(
-        {
-          error:
-            "Cloudinary upload is not configured (missing NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, signed credentials, or NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET).",
-        },
+        { error: cloudinaryEnv.error },
         { status: 503 }
+      );
+    }
+    if (cloudinaryEnv.error) {
+      return NextResponse.json(
+        { error: cloudinaryEnv.error },
+        { status: 500 }
       );
     }
 
