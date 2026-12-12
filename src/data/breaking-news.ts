@@ -57,6 +57,24 @@ function normalizeSafeTickerHref(
   return null;
 }
 
+interface RawFallbackTranslation {
+  locale: string;
+  slug: string | null;
+  title: string;
+}
+
+interface RawFallbackArticleRow {
+  id: string;
+  slug: string;
+  featured_image_url: string | null;
+  is_breaking: boolean;
+  is_lead: boolean;
+  published_at: string | null;
+  article_translations: RawFallbackTranslation[] | null;
+}
+
+const MIN_TICKER_ITEMS = 5;
+
 const fetchBreakingTickerItemsCached = unstable_cache(
   async (locale: Locale, limit: number): Promise<BreakingTickerItem[]> => {
     try {
@@ -91,16 +109,15 @@ const fetchBreakingTickerItemsCached = unstable_cache(
         .order("created_at", { ascending: false })
         .limit(limit);
 
-      if (error || !data) {
-        return [];
-      }
+      const activeItems: BreakingTickerItem[] = [];
+      const seenArticleIds = new Set<string>();
+      const seenHrefs = new Set<string>();
 
-      const rows = data as unknown as RawBreakingNewsRow[];
-
-      return rows
-        .map((row): BreakingTickerItem | null => {
+      if (!error && data) {
+        const rows = data as unknown as RawBreakingNewsRow[];
+        for (const row of rows) {
           const text = (locale === "te" ? row.text_te : row.text_en).trim();
-          if (!text) return null;
+          if (!text) continue;
 
           let resolvedHref: { href: string; isExternal: boolean } | null = null;
           const linkedArticle = pickSingle(row.article);
@@ -129,16 +146,85 @@ const fetchBreakingTickerItemsCached = unstable_cache(
               ? linkedArticle.featured_image_url.trim()
               : null;
 
-          return {
+          if (row.article_id) {
+            seenArticleIds.add(row.article_id);
+          }
+          if (resolvedHref?.href) {
+            seenHrefs.add(resolvedHref.href);
+          }
+
+          activeItems.push({
             id: row.id,
             text,
             href: resolvedHref?.href ?? null,
             isExternal: resolvedHref?.isExternal ?? false,
             thumbnailUrl,
             priority: row.priority,
-          };
-        })
-        .filter((item): item is BreakingTickerItem => item !== null);
+          });
+        }
+      }
+
+      if (activeItems.length >= MIN_TICKER_ITEMS) {
+        return activeItems.slice(0, limit);
+      }
+
+      // Fill / fallback with latest published articles when breaking_news has fewer than 5 items
+      const { data: articleRows, error: articleError } = await supabase
+        .from("articles")
+        .select(
+          `
+          id,
+          slug,
+          featured_image_url,
+          is_breaking,
+          is_lead,
+          published_at,
+          article_translations!inner (
+            locale,
+            slug,
+            title
+          )
+        `
+        )
+        .eq("status", "published")
+        .lte("published_at", nowIso)
+        .eq("article_translations.locale", locale)
+        .order("is_breaking", { ascending: false })
+        .order("is_lead", { ascending: false })
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(limit);
+
+      if (!articleError && articleRows) {
+        const rows = articleRows as unknown as RawFallbackArticleRow[];
+        for (const row of rows) {
+          if (activeItems.length >= limit) break;
+          if (seenArticleIds.has(row.id)) continue;
+
+          const translation = row.article_translations?.find(
+            (t) => t.locale === locale
+          );
+          const title = translation?.title?.trim();
+          const targetSlug = translation?.slug || row.slug;
+          if (!title || !targetSlug) continue;
+
+          const href = `/${locale}/news/${targetSlug}`;
+          if (seenHrefs.has(href)) continue;
+
+          seenArticleIds.add(row.id);
+          seenHrefs.add(href);
+
+          activeItems.push({
+            id: `article-${row.id}`,
+            text: title,
+            href,
+            isExternal: false,
+            thumbnailUrl: row.featured_image_url?.trim() || null,
+            priority: row.is_breaking ? 2 : row.is_lead ? 1 : 0,
+          });
+        }
+      }
+
+      return activeItems.slice(0, limit);
     } catch {
       return [];
     }
@@ -151,3 +237,5 @@ export const getBreakingTickerItems = cache(
   async (locale: Locale, limit = 10): Promise<BreakingTickerItem[]> =>
     fetchBreakingTickerItemsCached(locale, limit)
 );
+
+export const getActiveBreakingNews = getBreakingTickerItems;

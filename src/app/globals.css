@@ -58,7 +58,8 @@ body {
   }
 }
 
-.tc-ticker-track {
+.tc-ticker-track,
+.animate-marquee {
   animation: tc-ticker-scroll var(--tc-ticker-duration, 28s) linear infinite;
   will-change: transform;
 }
@@ -70,7 +71,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tc-ticker-track {
+  .tc-ticker-track,
+  .animate-marquee {
     animation: none !important;
     transform: none !important;
     will-change: auto;

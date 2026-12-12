@@ -6,7 +6,7 @@ import { BreakingTicker } from "@/components/news/BreakingTicker";
 import { HtmlLangSync } from "@/components/seo/HtmlLangSync";
 import { PortalStructuredData } from "@/components/seo/PortalStructuredData";
 import { LocaleAlternateProvider } from "@/components/shared/LanguageSwitcher";
-import { getBreakingTickerItems } from "@/data/breaking-news";
+import { getActiveBreakingNews } from "@/data/breaking-news";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale, SUPPORTED_LOCALES } from "@/i18n/config";
@@ -71,7 +71,7 @@ export default async function LocaleLayout({
   const [categories, districts, breakingItems, siteSettings] = await Promise.all([
     getActiveCategories(),
     getActiveDistricts(),
-    getBreakingTickerItems(locale, 10),
+    getActiveBreakingNews(locale, 10),
     getPublicSiteSettings(),
   ]);
 
