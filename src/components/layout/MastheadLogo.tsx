@@ -86,16 +86,16 @@ export function MastheadLogo({
         <span
           className={cn(
             "text-lg font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
-            isDarkTheme ? "text-white" : "text-[#0F172A]"
+            isDarkTheme ? "text-white" : "text-[#121212]"
           )}
         >
-          <span className="text-[#DC2626]">TELANGANA</span> COVERAGE
+          <span className="text-[#C8102E]">TELANGANA</span> COVERAGE
         </span>
       ) : (
         <span
           className={cn(
             "text-lg font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
-            isDarkTheme ? "text-white" : "text-[#0F172A]"
+            isDarkTheme ? "text-white" : "text-[#121212]"
           )}
         >
           {normalizedEn}
@@ -105,7 +105,7 @@ export function MastheadLogo({
       <span
         className={cn(
           "mt-0.5 text-[11px] font-semibold sm:text-xs",
-          isDarkTheme ? "text-slate-300" : "text-slate-600"
+          isDarkTheme ? "text-zinc-300" : "text-zinc-600"
         )}
       >
         {brandNameTe} •{" "}

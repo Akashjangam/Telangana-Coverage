@@ -120,7 +120,7 @@ export default async function HomePage({
                 ))}
               </div>
             ) : (
-              <div className="rounded-md border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-600">
+              <div className="rounded border border-dashed border-zinc-300 bg-[#F4F4F5] p-5 text-center text-sm text-zinc-600">
                 {isTelugu
                   ? "తాజా వార్తలు ప్రచురించబడిన వెంటనే ఇక్కడ కనిపిస్తాయి."
                   : "Latest published news updates will appear here."}
@@ -142,7 +142,7 @@ export default async function HomePage({
               <div className="space-y-3">
                 <ArticleCard article={telanganaLead} variant="horizontal" />
                 {telanganaMore.length > 0 && (
-                  <div className="grid grid-cols-1 gap-x-5 rounded-md border border-slate-200 bg-white px-3.5 py-1 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-x-5 rounded border border-zinc-200 bg-white px-3.5 py-1 sm:grid-cols-2">
                     {telanganaMore.map((story) => (
                       <ArticleCard
                         key={story.id}
@@ -154,7 +154,7 @@ export default async function HomePage({
                 )}
               </div>
             ) : (
-              <div className="rounded-md border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-600">
+              <div className="rounded border border-dashed border-zinc-300 bg-[#F4F4F5] p-5 text-center text-sm text-zinc-600">
                 {isTelugu
                   ? "తెలంగాణ రాష్ట్ర విభాగంలోని కథనాలు ఇక్కడ ప్రదర్శించబడతాయి."
                   : "Statewide Telangana reports will appear here."}
@@ -180,9 +180,9 @@ export default async function HomePage({
                   return (
                     <article
                       key={video.id}
-                      className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xs"
+                      className="overflow-hidden rounded border border-zinc-200 bg-white"
                     >
-                      <div className="aspect-video w-full bg-[#0F172A]">
+                      <div className="aspect-video w-full bg-[#121212]">
                         {embedUrl ? (
                           <iframe
                             src={embedUrl}
@@ -194,12 +194,12 @@ export default async function HomePage({
                         ) : null}
                       </div>
                       <div className="p-3">
-                        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-[#0F172A]">
+                        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-[#121212]">
                           {title}
                         </h3>
                         <time
                           dateTime={video.published_at}
-                          className="mt-1 block text-[11px] text-slate-500"
+                          className="mt-1 block text-[11px] text-zinc-500"
                         >
                           {formatIstDateTime(video.published_at, locale)}
                         </time>
@@ -209,7 +209,7 @@ export default async function HomePage({
                 })}
               </div>
             ) : (
-              <div className="rounded-md border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-600">
+              <div className="rounded border border-dashed border-zinc-300 bg-[#F4F4F5] p-5 text-center text-sm text-zinc-600">
                 {isTelugu
                   ? "వీడియో గ్యాలరీలో కొత్త YouTube వార్తలు జోడించబడినప్పుడు ఇక్కడ కనిపిస్తాయి."
                   : "Curated YouTube news videos will appear here once published."}
@@ -223,18 +223,18 @@ export default async function HomePage({
           {/* 1. YouTube Live TV Card */}
           <section
             id="live-tv"
-            className="overflow-hidden rounded-md border border-slate-800 bg-[#0F172A] text-white shadow-xs"
+            className="overflow-hidden rounded border border-zinc-800 bg-[#121212] text-white"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5">
+            <div className="flex items-center justify-between border-b border-zinc-800 px-3.5 py-2.5">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626] animate-pulse" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#C8102E] animate-pulse" />
                 <h2 className="text-xs font-extrabold uppercase tracking-wider sm:text-sm">
                   {isTelugu ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ" : "YouTube Live TV"}
                 </h2>
               </div>
               <Link
                 href={`/${locale}/live`}
-                className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-emerald-400 hover:bg-slate-700"
+                className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-emerald-400 hover:bg-zinc-700"
               >
                 {liveEmbedUrl
                   ? isTelugu
@@ -259,25 +259,25 @@ export default async function HomePage({
                     allowFullScreen
                   />
                 </div>
-                <p className="px-3.5 py-2 text-xs font-medium text-slate-200">
+                <p className="px-3.5 py-2 text-xs font-medium text-zinc-200">
                   {isTelugu ? liveStream.title_te : liveStream.title_en}
                 </p>
               </div>
             ) : (
-              <div className="flex aspect-video w-full flex-col items-center justify-center bg-slate-900 px-4 text-center">
-                <p className="text-sm font-semibold text-slate-100">
+              <div className="flex aspect-video w-full flex-col items-center justify-center bg-zinc-900 px-4 text-center">
+                <p className="text-sm font-semibold text-zinc-100">
                   {isTelugu
                     ? "YouTube లైవ్ స్ట్రీమ్ ప్లేయర్"
                     : "YouTube Live Stream Container"}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-zinc-400">
                   {isTelugu
                     ? "ప్రస్తుతం లైవ్ ప్రసారం ఆఫ్‌లో ఉంది. తాజా వీడియోల కోసం వీడియో గ్యాలరీ చూడండి."
                     : "No active live broadcast right now. Watch latest bulletins in Video Gallery."}
                 </p>
                 <Link
                   href={`/${locale}/videos`}
-                  className="mt-3 rounded bg-[#DC2626] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+                  className="mt-3 rounded bg-[#C8102E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9E0B22]"
                 >
                   {isTelugu ? "వీడియోలు చూడండి" : "Watch Videos"}
                 </Link>
@@ -292,7 +292,7 @@ export default async function HomePage({
             variant="card"
           />
 
-          {/* 3. Visible Sidebar Ad Slot (renders Branded House Banner when unscheduled) */}
+          {/* 3. Visible Sidebar Ad Slot (renders editorial ad frame when unscheduled) */}
           <AdSlot placement="sidebar_top" locale={locale} />
 
           {/* 4. TRENDING Widget */}
@@ -319,7 +319,7 @@ export default async function HomePage({
             aria-label={
               isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"
             }
-            className="rounded-md border border-slate-200 bg-white p-3.5 shadow-2xs"
+            className="rounded border border-zinc-200 bg-white p-3.5"
           >
             <SectionHeader
               title={isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"}
@@ -333,7 +333,7 @@ export default async function HomePage({
                 <li key={district.slug}>
                   <Link
                     href={`/${locale}/districts/${district.slug}`}
-                    className="block truncate rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-medium text-[#0F172A] transition-colors hover:border-[#DC2626] hover:text-[#DC2626]"
+                    className="block truncate rounded border border-zinc-200 bg-[#F4F4F5] px-2.5 py-1 font-medium text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
                   >
                     {isTelugu ? district.name_te : district.name_en}
                   </Link>
@@ -346,7 +346,7 @@ export default async function HomePage({
 
       {/* Category-Grouped Sections */}
       {otherCategorySlugs.length > 0 && (
-        <section className="border-t border-slate-200 pt-6">
+        <section className="border-t border-zinc-200 pt-6">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {otherCategorySlugs.map((catSlug) => {
               const items = homepageData.categoryStories[catSlug];
@@ -354,7 +354,7 @@ export default async function HomePage({
               return (
                 <div
                   key={catSlug}
-                  className="rounded-md border border-slate-200 bg-white p-3.5 shadow-2xs"
+                  className="rounded border border-zinc-200 bg-white p-3.5"
                 >
                   <SectionHeader
                     title={isTelugu ? label.te : label.en}

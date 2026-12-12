@@ -130,7 +130,7 @@ export async function AdSlot({
       <aside
         aria-label={isTelugu ? "ప్రకటన స్థలం" : "Advertisement"}
         className={cn(
-          "overflow-hidden rounded-md border border-slate-200 bg-gradient-to-r from-white via-[#F8FAFC] to-red-50/40 shadow-2xs",
+          "overflow-hidden rounded border border-zinc-200 bg-[#FAFAFA]",
           spec.container,
           className
         )}
@@ -140,13 +140,13 @@ export async function AdSlot({
             "flex h-full w-full justify-between gap-3 px-4 py-3.5 sm:px-5",
             isHorizontal
               ? "flex-col items-start sm:flex-row sm:items-center"
-              : "flex-col items-center justify-center text-center py-6"
+              : "flex-col items-center justify-center py-6 text-center"
           )}
         >
           <div
             className={cn(
               "min-w-0",
-              isHorizontal ? "space-y-1" : "space-y-2 text-center"
+              isHorizontal ? "space-y-1" : "space-y-1.5 text-center"
             )}
           >
             <div
@@ -155,25 +155,25 @@ export async function AdSlot({
                 !isHorizontal && "justify-center"
               )}
             >
-              <span className="inline-block rounded bg-[#0F172A] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-                {isTelugu ? "ప్రకటన / ADVERTISEMENT" : "ADVERTISEMENT"}
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
+                {isTelugu ? "ప్రకటన • ADVERTISEMENT" : "ADVERTISEMENT"}
               </span>
-              <span className="text-[11px] font-medium text-slate-500">
-                {isTelugu ? spec.labelTe : spec.labelEn}
+              <span className="text-[11px] text-zinc-400">
+                ({isTelugu ? spec.labelTe : spec.labelEn})
               </span>
             </div>
-            <p className="text-sm font-bold leading-snug text-[#0F172A] sm:text-base">
+            <p className="text-sm font-medium leading-snug text-[#121212]">
               {isTelugu
-                ? "తెలంగాణ 33 జిల్లాల పాఠకులను చేరుకోండి — తెలంగాణ కవరేజ్‌లో ప్రకటనలు ఇవ్వండి"
-                : "Reach Readers Across All 33 Telangana Districts — Advertise With Telangana Coverage"}
+                ? "తెలంగాణ కవరేజ్‌లో ప్రకటనలు ఇవ్వండి • 33 జిల్లాల పాఠకులను చేరుకోండి"
+                : "Advertise on Telangana Coverage • Reach Readers Across All 33 Districts"}
             </p>
           </div>
 
           <Link
             href={`/${locale}/contact`}
-            className="inline-flex shrink-0 items-center justify-center rounded-md bg-[#DC2626] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-white shadow-2xs transition-colors hover:bg-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DC2626]"
+            className="inline-flex shrink-0 items-center justify-center rounded border border-[#C8102E]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#C8102E] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
-            {isTelugu ? "ప్రకటన బుక్ చేయండి" : "Book Ad Space"}
+            {isTelugu ? "యాడ్ డెస్క్‌ను సంప్రదించండి →" : "Contact Ad Desk →"}
           </Link>
         </div>
       </aside>
@@ -182,15 +182,15 @@ export async function AdSlot({
 
   return (
     <div className={cn("flex w-full flex-col items-center", className)}>
-      <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-        {isTelugu ? "ప్రకటన / ADVERTISEMENT" : "ADVERTISEMENT"}
+      <span className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
+        {isTelugu ? "ప్రకటన • ADVERTISEMENT" : "ADVERTISEMENT"}
       </span>
       <a
         href={ad.target_url}
         target="_blank"
         rel="noopener noreferrer sponsored"
         className={cn(
-          "relative block w-full overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xs",
+          "relative block w-full overflow-hidden rounded border border-zinc-200 bg-white",
           spec.container
         )}
       >

@@ -58,13 +58,13 @@ export function MainNewsCarousel({
       )}
     >
       {/* Carousel Header Bar */}
-      <div className="flex items-center justify-between border-b-2 border-[#DC2626] pb-1.5">
+      <div className="flex items-center justify-between border-b-2 border-[#C8102E] pb-1.5">
         <div className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="inline-block h-5 w-1.5 rounded-xs bg-[#DC2626]"
+            className="inline-block h-5 w-1.5 rounded-xs bg-[#C8102E]"
           />
-          <h2 className="text-base font-extrabold uppercase tracking-tight text-[#0F172A] sm:text-lg">
+          <h2 className="text-base font-extrabold uppercase tracking-tight text-[#121212] sm:text-lg">
             {isTelugu ? "ప్రధాన వార్తలు" : "MAIN NEWS"}
           </h2>
         </div>
@@ -75,7 +75,7 @@ export function MainNewsCarousel({
               type="button"
               onClick={goPrev}
               aria-label={isTelugu ? "మునుపటి వార్త" : "Previous slide"}
-              className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-[#0F172A] transition-colors hover:border-[#DC2626] hover:bg-[#DC2626] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#DC2626]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded border border-zinc-200 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -83,7 +83,7 @@ export function MainNewsCarousel({
               type="button"
               onClick={goNext}
               aria-label={isTelugu ? "తదుపరి వార్త" : "Next slide"}
-              className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-[#0F172A] transition-colors hover:border-[#DC2626] hover:bg-[#DC2626] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#DC2626]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded border border-zinc-200 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -93,12 +93,12 @@ export function MainNewsCarousel({
 
       {/* Main Feature Frame */}
       {activeSlide ? (
-        <article className="group relative overflow-hidden rounded-md border border-slate-200 bg-[#0F172A] shadow-xs">
+        <article className="group relative overflow-hidden rounded border border-zinc-200 bg-[#121212]">
           <Link
             href={`/${activeSlide.locale}/news/${activeSlide.slug}`}
             className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
           >
-            <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
+            <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
               {activeSlide.featuredImageUrl ? (
                 <Image
                   src={activeSlide.featuredImageUrl}
@@ -109,7 +109,7 @@ export function MainNewsCarousel({
                   priority={safeIndex === 0}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 via-[#0F172A] to-black">
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 via-[#121212] to-black">
                   <span className="text-lg font-extrabold tracking-wide text-white/40 sm:text-2xl">
                     {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
                   </span>
@@ -119,19 +119,19 @@ export function MainNewsCarousel({
               {/* Bottom Dark Gradient Overlay */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-slate-950/10"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10"
               />
 
               {/* Overlaid Meta + Headline + 2-Line Summary */}
               <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                  <span className="rounded bg-[#DC2626] px-2 py-0.5 text-white">
+                  <span className="rounded bg-[#C8102E] px-2 py-0.5 text-white">
                     {isTelugu
                       ? activeSlide.category.name_te
                       : activeSlide.category.name_en}
                   </span>
                   {activeSlide.district && (
-                    <span className="rounded bg-white/95 px-2 py-0.5 text-[#0F172A]">
+                    <span className="rounded bg-white/95 px-2 py-0.5 text-[#121212]">
                       {isTelugu
                         ? activeSlide.district.name_te
                         : activeSlide.district.name_en}
@@ -139,7 +139,7 @@ export function MainNewsCarousel({
                   )}
                   <time
                     dateTime={activeSlide.publishedAt}
-                    className="ml-auto text-slate-200"
+                    className="ml-auto text-zinc-200"
                   >
                     {formatRelativeIstTime(
                       activeSlide.publishedAt,
@@ -153,7 +153,7 @@ export function MainNewsCarousel({
                 </h1>
 
                 {activeSlide.summary && (
-                  <p className="mt-1.5 hidden line-clamp-2 text-xs text-slate-200 sm:block sm:text-sm">
+                  <p className="mt-1.5 hidden line-clamp-2 text-xs text-zinc-200 sm:block sm:text-sm">
                     {activeSlide.summary}
                   </p>
                 )}
@@ -162,9 +162,9 @@ export function MainNewsCarousel({
           </Link>
         </article>
       ) : (
-        <div className="relative flex aspect-video w-full items-end overflow-hidden rounded-md border border-slate-200 bg-gradient-to-br from-slate-800 via-[#0F172A] to-black p-5 text-white">
+        <div className="relative flex aspect-video w-full items-end overflow-hidden rounded border border-zinc-200 bg-gradient-to-br from-zinc-800 via-[#121212] to-black p-5 text-white">
           <div>
-            <span className="inline-block rounded bg-[#DC2626] px-2.5 py-0.5 text-xs font-bold uppercase">
+            <span className="inline-block rounded bg-[#C8102E] px-2.5 py-0.5 text-xs font-bold uppercase">
               {isTelugu ? "ప్రధాన వార్త" : "MAIN NEWS"}
             </span>
             <h1 className="mt-2 text-xl font-extrabold leading-snug sm:text-2xl">
@@ -172,7 +172,7 @@ export function MainNewsCarousel({
                 ? "తెలంగాణ 33 జిల్లాల సమగ్ర డిజిటల్ వార్తా వేదిక"
                 : "Comprehensive District-Level Journalism Across Telangana"}
             </h1>
-            <p className="mt-1 text-xs text-slate-200 sm:text-sm">
+            <p className="mt-1 text-xs text-zinc-200 sm:text-sm">
               {isTelugu
                 ? "ఎడిటోరియల్ డెస్క్ నుండి కథనాలు ప్రచురించబడిన వెంటనే ఇక్కడ కనిపిస్తాయి."
                 : "Lead stories and breaking dispatches will appear here once published."}
@@ -203,10 +203,10 @@ export function MainNewsCarousel({
                 }
                 onClick={() => setActiveIndex(index)}
                 className={cn(
-                  "h-2.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DC2626]",
+                  "h-2.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]",
                   isActive
-                    ? "w-7 bg-[#DC2626]"
-                    : "w-2.5 bg-slate-300 hover:bg-slate-400"
+                    ? "w-7 bg-[#C8102E]"
+                    : "w-2.5 bg-zinc-300 hover:bg-zinc-400"
                 )}
               />
             );

@@ -43,7 +43,7 @@ export function ArticleCard({
     return (
       <article
         className={cn(
-          "group overflow-hidden rounded-md border border-tc-border bg-tc-white transition-shadow hover:shadow-sm",
+          "group overflow-hidden rounded border border-zinc-200 bg-white transition-colors hover:border-zinc-300",
           className
         )}
       >
@@ -176,13 +176,13 @@ export function ArticleCard({
     return (
       <article
         className={cn(
-          "group flex flex-col overflow-hidden rounded-md border border-tc-border bg-tc-white transition-shadow hover:shadow-sm",
+          "group flex flex-col overflow-hidden rounded border border-zinc-200 bg-white transition-colors hover:border-zinc-300",
           className
         )}
       >
         <Link
           href={href}
-          className="relative aspect-video w-full overflow-hidden border-b border-tc-border bg-tc-surface"
+          className="relative aspect-video w-full overflow-hidden border-b border-zinc-200 bg-[#F4F4F5]"
         >
           {article.featuredImageUrl ? (
             <Image
@@ -193,12 +193,12 @@ export function ArticleCard({
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-bold text-tc-ink-muted">
+            <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-bold text-zinc-600">
               {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
             </div>
           )}
           {article.isBreaking && (
-            <span className="absolute left-2 top-2 rounded bg-[#D71920] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+            <span className="absolute left-2 top-2 rounded bg-[#C8102E] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
               {isTelugu ? "బ్రేకింగ్" : "BREAKING"}
             </span>
           )}
@@ -244,7 +244,7 @@ export function ArticleCard({
   return (
     <article
       className={cn(
-        "group flex flex-row items-stretch overflow-hidden rounded-md border border-tc-border bg-tc-white transition-shadow hover:shadow-xs",
+        "group flex flex-row items-stretch overflow-hidden rounded border border-zinc-200 bg-white transition-colors hover:border-zinc-300",
         className
       )}
     >

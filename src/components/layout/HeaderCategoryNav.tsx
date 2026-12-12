@@ -29,15 +29,15 @@ export function HeaderCategoryNav({
   const isLiveActive = pathname.startsWith(`/${locale}/live`);
 
   const baseItemClass =
-    "shrink-0 border-b-2 px-3 py-2.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#DC2626] sm:text-sm";
-  const activeItemClass = "border-[#DC2626] text-[#DC2626] font-bold";
+    "shrink-0 border-b-2 px-3 py-2.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8102E] sm:text-sm";
+  const activeItemClass = "border-[#C8102E] text-[#C8102E] font-bold";
   const inactiveItemClass =
-    "border-transparent font-semibold text-slate-700 hover:border-slate-300 hover:text-[#DC2626]";
+    "border-transparent font-semibold text-zinc-700 hover:border-zinc-300 hover:text-[#C8102E]";
 
   return (
     <nav
       aria-label={isTelugu ? "వార్తా విభాగాలు" : "News categories"}
-      className="sticky top-0 z-40 border-b border-slate-200 bg-white text-[#0F172A] shadow-2xs"
+      className="sticky top-0 z-40 border-b border-zinc-200 bg-white text-[#121212]"
     >
       <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-3 sm:px-4 no-scrollbar">
         <Link
@@ -101,7 +101,7 @@ export function HeaderCategoryNav({
         >
           <span
             aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-[#DC2626] animate-pulse"
+            className="h-1.5 w-1.5 rounded-full bg-[#C8102E] animate-pulse"
           />
           <span>{isTelugu ? "లైవ్ టీవీ" : "Live TV"}</span>
         </Link>

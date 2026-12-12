@@ -22,7 +22,7 @@ function TickerItemNode({
   const inner = (
     <>
       {item.thumbnailUrl ? (
-        <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-xs border border-slate-200 bg-slate-100">
+        <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-zinc-100">
           <Image
             src={item.thumbnailUrl}
             alt=""
@@ -34,19 +34,19 @@ function TickerItemNode({
       ) : (
         <span
           aria-hidden="true"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border border-red-200 bg-red-50 text-[#DC2626]"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border border-red-200 bg-red-50 text-[#C8102E]"
         >
           <Flame className="h-3.5 w-3.5" />
         </span>
       )}
-      <span className="whitespace-nowrap text-sm font-semibold text-[#0F172A] transition-colors group-hover/ticker:text-[#DC2626]">
+      <span className="whitespace-nowrap text-sm font-semibold text-[#121212] transition-colors group-hover/ticker:text-[#C8102E]">
         {item.text}
       </span>
     </>
   );
 
   const linkClass =
-    "group/ticker inline-flex shrink-0 items-center gap-2.5 rounded py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DC2626]";
+    "group/ticker inline-flex shrink-0 items-center gap-2.5 rounded py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]";
 
   if (!item.href) {
     return <span className={linkClass}>{inner}</span>;
@@ -92,7 +92,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
   } as CSSProperties;
 
   return (
-    <div className="w-full border-y border-slate-200 bg-white text-[#0F172A] shadow-2xs">
+    <div className="w-full border-y border-zinc-200 bg-white text-[#121212]">
       <section
         aria-label={isTelugu ? "స్పాట్ న్యూస్" : "Spot News"}
         onMouseEnter={() => setIsHoverPaused(true)}
@@ -105,11 +105,11 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
         }}
         className="mx-auto flex max-w-7xl items-stretch overflow-hidden"
       >
-        {/* Solid Deep Ink Slate Badge with Crimson Flame */}
-        <div className="flex shrink-0 items-center gap-2 bg-[#0F172A] px-3 py-2 text-xs font-bold uppercase tracking-wide text-white sm:px-4 sm:py-2.5 sm:text-sm">
+        {/* Broadcast Crimson Spot News Badge */}
+        <div className="flex shrink-0 items-center gap-2 bg-[#C8102E] px-3 py-2 text-xs font-bold uppercase tracking-wide text-white sm:px-4 sm:py-2.5 sm:text-sm">
           <Flame
             aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-[#DC2626]"
+            className="h-4 w-4 shrink-0 text-white"
           />
           <span>{isTelugu ? "స్పాట్ న్యూస్" : "SPOT NEWS"}</span>
         </div>
@@ -131,7 +131,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
                     <TickerItemNode item={item} />
                     <span
                       aria-hidden="true"
-                      className="text-xs font-bold text-slate-300"
+                      className="text-xs font-bold text-zinc-300"
                     >
                       •
                     </span>
@@ -151,7 +151,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
                     <TickerItemNode item={item} tabIndex={-1} />
                     <span
                       aria-hidden="true"
-                      className="text-xs font-bold text-slate-300"
+                      className="text-xs font-bold text-zinc-300"
                     >
                       •
                     </span>
@@ -190,7 +190,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
                   ? "ఆపు"
                   : "Pause"
             }
-            className="flex shrink-0 items-center justify-center border-l border-slate-200 bg-slate-50 px-3 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#DC2626]"
+            className="flex shrink-0 items-center justify-center border-l border-zinc-200 bg-zinc-50 px-3 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-[#121212] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8102E]"
           >
             {isUserPaused ? (
               <Play className="h-3.5 w-3.5" aria-hidden="true" />

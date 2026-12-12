@@ -49,7 +49,7 @@ export function WhatsAppChannelBanner({
               <p className="truncate text-xs font-extrabold text-white">
                 {isTelugu ? "వాట్సాప్ ఛానల్" : "WhatsApp News Alerts"}
               </p>
-              <p className="truncate text-[11px] text-slate-300">
+              <p className="truncate text-[11px] text-zinc-300">
                 {isTelugu
                   ? "33 జిల్లాల తక్షణ వార్తలు"
                   : "Instant 33-district updates"}
@@ -67,21 +67,21 @@ export function WhatsAppChannelBanner({
       return (
         <div className="space-y-3">
           <div className="flex items-start gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#16A34A] text-white shadow-2xs">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#16A34A] text-white">
               <WhatsAppLineIcon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
               <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
                 {isTelugu ? "తెలంగాణ కమ్యూనిటీ" : "WHATSAPP COMMUNITY"}
               </span>
-              <h2 className="mt-1 text-sm font-extrabold leading-snug text-[#0F172A]">
+              <h2 className="mt-1 text-sm font-extrabold leading-snug text-[#121212]">
                 {isTelugu
                   ? "వాట్సాప్‌లో తక్షణ వార్తలు పొందండి"
                   : "Get Instant Telangana News on WhatsApp"}
               </h2>
             </div>
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-zinc-600">
             {isTelugu
               ? "33 జిల్లాల తాజా బ్రేకింగ్ వార్తలు మరియు ప్రత్యేక బులెటిన్లు నేరుగా మీ ఫోన్‌లో పొందండి."
               : "Follow verified breaking alerts and district dispatches straight to your phone."}
@@ -122,10 +122,10 @@ export function WhatsAppChannelBanner({
 
   const wrapperClass = cn(
     variant === "compact"
-      ? "group block w-full rounded-md border border-slate-700 bg-slate-800/80 p-3 transition-colors hover:border-[#16A34A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A34A]"
+      ? "group block w-full rounded border border-zinc-700 bg-[#18181B] p-3 transition-colors hover:border-[#16A34A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A34A]"
       : variant === "card"
-        ? "group block w-full rounded-md border border-emerald-200 bg-gradient-to-br from-emerald-50/90 via-white to-white p-4 shadow-2xs transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
-        : "group flex w-full items-center justify-between gap-3 rounded-md bg-gradient-to-r from-[#15803D] to-[#16A34A] px-3.5 py-2.5 text-white shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D] sm:px-5 sm:py-3",
+        ? "group block w-full rounded border border-emerald-200 bg-emerald-50/40 p-4 transition-colors hover:border-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
+        : "group flex w-full items-center justify-between gap-3 rounded bg-gradient-to-r from-[#15803D] to-[#16A34A] px-3.5 py-2.5 text-white transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D] sm:px-5 sm:py-3",
     className
   );
 

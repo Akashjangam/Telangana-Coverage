@@ -36,18 +36,18 @@ export function TrendingWidget({
     <section
       aria-label={resolvedTitle}
       className={cn(
-        "overflow-hidden rounded-md border border-tc-border bg-tc-white shadow-2xs",
+        "overflow-hidden rounded border border-zinc-200 bg-white",
         className
       )}
     >
-      {/* Solid Deep Slate + Crimson Accent Section Header Bar */}
-      <div className="flex items-center justify-between border-b-2 border-[#DC2626] bg-[#0F172A] px-3.5 py-2 text-white">
+      {/* Solid Charcoal + Broadcast Crimson Accent Header Bar */}
+      <div className="flex items-center justify-between border-b-2 border-[#C8102E] bg-[#121212] px-3.5 py-2 text-white">
         <h2 className="text-xs font-extrabold uppercase tracking-wider sm:text-sm">
           {resolvedTitle}
         </h2>
         <Link
           href={resolvedHref}
-          className="shrink-0 text-[11px] font-bold text-slate-200 transition-colors hover:text-white hover:underline"
+          className="shrink-0 text-[11px] font-bold text-zinc-200 transition-colors hover:text-white hover:underline"
         >
           {isTelugu ? "అన్నీ →" : "View All →"}
         </Link>
@@ -90,8 +90,8 @@ export function TrendingWidget({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute left-1 top-1 flex h-4 w-4 items-center justify-center rounded-xs text-[10px] font-extrabold tabular-nums text-white shadow-2xs",
-                      rank <= 3 ? "bg-[#DC2626]" : "bg-[#0F172A]/85"
+                      "absolute left-1 top-1 flex h-4 w-4 items-center justify-center rounded-xs text-[10px] font-extrabold tabular-nums text-white",
+                      rank <= 3 ? "bg-[#C8102E]" : "bg-[#121212]/85"
                     )}
                   >
                     {rank}

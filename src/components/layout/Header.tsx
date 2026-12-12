@@ -51,13 +51,13 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
 
   return (
     <header className="w-full max-w-full bg-white">
-      {/* Top Utility Bar (#0F172A Deep Ink Slate) */}
-      <div className="bg-[#0F172A] text-white text-[11px]">
+      {/* Top Utility Bar (#121212 Neutral Charcoal) */}
+      <div className="bg-[#121212] text-white text-[11px]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2 text-slate-300">
+          <div className="flex min-w-0 items-center gap-2 text-zinc-300">
             <span className="truncate font-medium">{istDate}</span>
-            <span className="hidden md:inline text-slate-600">•</span>
-            <span className="hidden md:inline shrink-0 font-medium text-slate-200">
+            <span className="hidden md:inline text-zinc-500">•</span>
+            <span className="hidden md:inline shrink-0 font-medium text-zinc-200">
               {isTelugu
                 ? "33 జిల్లాలు • తెలంగాణ రాష్ట్ర ఎడిషన్"
                 : "33 Districts • Telangana State Edition"}
@@ -78,12 +78,12 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
       </div>
 
       {/* Left-Aligned Broadsheet Masthead Row */}
-      <div className="border-b border-slate-200 bg-white">
+      <div className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4 md:grid md:grid-cols-[auto_1fr_auto] md:gap-6">
           {/* Left: Brand Logo / Bilingual Wordmark */}
           <Link
             href={`/${locale}`}
-            className="flex min-w-0 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DC2626]"
+            className="flex min-w-0 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
             <MastheadLogo
               logoUrl={siteSettings.logoUrl}
@@ -95,7 +95,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
             />
           </Link>
 
-          {/* Center (Desktop) + Mobile Actions Right */}
+          {/* Center (Desktop) */}
           <div className="hidden md:flex md:justify-center">
             <HeaderSearchBar locale={locale} variant="light" />
           </div>
@@ -105,20 +105,20 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
             <div className="hidden items-center gap-2 md:flex">
               <Link
                 href={`/${locale}/live`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#DC2626] px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-white shadow-2xs transition-colors hover:bg-[#B91C1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DC2626]"
+                className="inline-flex items-center gap-1.5 rounded bg-[#C8102E] px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
               >
                 <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
                 <span>{isTelugu ? "లైవ్ టీవీ" : "LIVE TV"}</span>
               </Link>
               <Link
                 href={`/${locale}/districts`}
-                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#DC2626] hover:text-[#DC2626]"
+                className="rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-semibold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
               >
                 {isTelugu ? "33 జిల్లాలు" : "33 Districts"}
               </Link>
               <Link
                 href={`/${locale}/videos`}
-                className="hidden lg:inline-flex rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#DC2626] hover:text-[#DC2626]"
+                className="hidden lg:inline-flex rounded border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
               >
                 {isTelugu ? "వీడియోలు" : "Videos"}
               </Link>
