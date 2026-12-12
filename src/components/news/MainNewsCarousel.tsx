@@ -1,0 +1,218 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useState, type KeyboardEvent } from "react";
+import type { PublishedArticle } from "@/data/articles";
+import type { Locale } from "@/i18n/config";
+import { cn } from "@/lib/utils/cn";
+import { formatRelativeIstTime } from "@/lib/utils/date";
+
+interface MainNewsCarouselProps {
+  articles: PublishedArticle[];
+  locale: Locale;
+  className?: string;
+}
+
+export function MainNewsCarousel({
+  articles,
+  locale,
+  className,
+}: MainNewsCarouselProps) {
+  const isTelugu = locale === "te";
+  const slides = articles.slice(0, 5);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
+  const activeSlide = slides[safeIndex] ?? null;
+
+  function goPrev() {
+    if (slides.length <= 1) return;
+    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  }
+
+  function goNext() {
+    if (slides.length <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % slides.length);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goPrev();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goNext();
+    }
+  }
+
+  return (
+    <section
+      aria-label={isTelugu ? "ప్రధాన వార్తలు" : "Main News Carousel"}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      className={cn(
+        "space-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red",
+        className
+      )}
+    >
+      {/* Carousel Header Bar */}
+      <div className="flex items-center justify-between border-b-2 border-[#D71920] pb-1.5">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-block h-5 w-1.5 rounded-xs bg-[#D71920]"
+          />
+          <h2 className="text-base font-extrabold uppercase tracking-tight text-tc-black sm:text-lg">
+            {isTelugu ? "ప్రధాన వార్తలు" : "MAIN NEWS"}
+          </h2>
+        </div>
+
+        {slides.length > 1 && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label={isTelugu ? "మునుపటి వార్త" : "Previous slide"}
+              className="inline-flex h-7 w-7 items-center justify-center rounded border border-tc-border bg-white text-tc-black transition-colors hover:border-[#8B1117] hover:bg-[#8B1117] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8B1117]"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label={isTelugu ? "తదుపరి వార్త" : "Next slide"}
+              className="inline-flex h-7 w-7 items-center justify-center rounded border border-tc-border bg-white text-tc-black transition-colors hover:border-[#8B1117] hover:bg-[#8B1117] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8B1117]"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Main Feature Frame */}
+      {activeSlide ? (
+        <article className="group relative overflow-hidden rounded-md border border-tc-border bg-tc-black shadow-xs">
+          <Link
+            href={`/${activeSlide.locale}/news/${activeSlide.slug}`}
+            className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+          >
+            <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+              {activeSlide.featuredImageUrl ? (
+                <Image
+                  src={activeSlide.featuredImageUrl}
+                  alt={activeSlide.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  priority={safeIndex === 0}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#6E0D12] via-[#18181B] to-black">
+                  <span className="text-lg font-extrabold tracking-wide text-white/40 sm:text-2xl">
+                    {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
+                  </span>
+                </div>
+              )}
+
+              {/* Bottom Dark Gradient Overlay */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10"
+              />
+
+              {/* Overlaid Meta + Headline + 2-Line Summary */}
+              <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                  <span className="rounded bg-[#D71920] px-2 py-0.5 text-white">
+                    {isTelugu
+                      ? activeSlide.category.name_te
+                      : activeSlide.category.name_en}
+                  </span>
+                  {activeSlide.district && (
+                    <span className="rounded bg-white/90 px-2 py-0.5 text-tc-black">
+                      {isTelugu
+                        ? activeSlide.district.name_te
+                        : activeSlide.district.name_en}
+                    </span>
+                  )}
+                  <time
+                    dateTime={activeSlide.publishedAt}
+                    className="ml-auto text-zinc-200"
+                  >
+                    {formatRelativeIstTime(
+                      activeSlide.publishedAt,
+                      activeSlide.locale
+                    )}
+                  </time>
+                </div>
+
+                <h1 className="mt-2 line-clamp-2 text-lg font-extrabold leading-snug tracking-tight text-white sm:text-2xl lg:text-[26px]">
+                  {activeSlide.title}
+                </h1>
+
+                {activeSlide.summary && (
+                  <p className="mt-1.5 hidden line-clamp-2 text-xs text-zinc-200 sm:block sm:text-sm">
+                    {activeSlide.summary}
+                  </p>
+                )}
+              </div>
+            </div>
+          </Link>
+        </article>
+      ) : (
+        <div className="relative flex aspect-video w-full items-end overflow-hidden rounded-md border border-tc-border bg-gradient-to-br from-[#6E0D12] via-[#1C1917] to-black p-5 text-white">
+          <div>
+            <span className="inline-block rounded bg-[#D71920] px-2.5 py-0.5 text-xs font-bold uppercase">
+              {isTelugu ? "ప్రధాన వార్త" : "MAIN NEWS"}
+            </span>
+            <h1 className="mt-2 text-xl font-extrabold leading-snug sm:text-2xl">
+              {isTelugu
+                ? "తెలంగాణ 33 జిల్లాల సమగ్ర డిజిటల్ వార్తా వేదిక"
+                : "Comprehensive District-Level Journalism Across Telangana"}
+            </h1>
+            <p className="mt-1 text-xs text-zinc-200 sm:text-sm">
+              {isTelugu
+                ? "ఎడిటోరియల్ డెస్క్ నుండి కథనాలు ప్రచురించబడిన వెంటనే ఇక్కడ కనిపిస్తాయి."
+                : "Lead stories and breaking dispatches will appear here once published."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Slide Indicator Dots */}
+      {slides.length > 1 && (
+        <div
+          role="tablist"
+          aria-label={isTelugu ? "ప్రధాన వార్తల స్లైడ్‌లు" : "Featured slides"}
+          className="flex items-center justify-center gap-2 pt-0.5"
+        >
+          {slides.map((slide, index) => {
+            const isActive = index === safeIndex;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={
+                  isTelugu
+                    ? `స్లైడ్ ${index + 1}: ${slide.title}`
+                    : `Slide ${index + 1}: ${slide.title}`
+                }
+                onClick={() => setActiveIndex(index)}
+                className={cn(
+                  "h-2.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D71920]",
+                  isActive
+                    ? "w-7 bg-[#D71920]"
+                    : "w-2.5 bg-zinc-300 hover:bg-zinc-400"
+                )}
+              />
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

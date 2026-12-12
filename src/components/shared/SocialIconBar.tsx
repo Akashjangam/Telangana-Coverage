@@ -18,6 +18,8 @@ const DEFAULT_YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@TelanganaCoverage"
 interface SocialIconBarProps {
   links: SiteSocialLinks;
   locale: Locale;
+  variant?: "light" | "dark";
+  size?: "bar" | "compact";
   className?: string;
 }
 
@@ -64,10 +66,19 @@ const SOCIAL_ITEMS: ReadonlyArray<SocialPlatformItem> = [
 export function SocialIconBar({
   links,
   locale,
+  variant = "light",
+  size = "bar",
   className,
 }: SocialIconBarProps) {
   const isTelugu = locale === "te";
-  const tileClass = cn(SOCIAL_TILE_BASE_CLASSES, SOCIAL_TILE_SIZE_CLASSES.bar);
+  const tileClass = cn(
+    variant === "dark"
+      ? "inline-flex items-center justify-center rounded border border-white/20 bg-zinc-900/90 text-zinc-100 transition-colors hover:border-tc-red hover:bg-tc-red hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      : SOCIAL_TILE_BASE_CLASSES,
+    size === "compact"
+      ? SOCIAL_TILE_SIZE_CLASSES.compact
+      : SOCIAL_TILE_SIZE_CLASSES.bar
+  );
 
   return (
     <div

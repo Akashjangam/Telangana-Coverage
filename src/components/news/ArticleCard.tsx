@@ -7,7 +7,7 @@ import { formatRelativeIstTime } from "@/lib/utils/date";
 
 interface ArticleCardProps {
   article: PublishedArticle;
-  variant?: "featured" | "horizontal" | "compact";
+  variant?: "featured" | "horizontal" | "compact" | "grid";
   showShare?: boolean;
   className?: string;
 }
@@ -164,6 +164,74 @@ export function ArticleCard({
           </h3>
           <div className="mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
             <time dateTime={article.publishedAt} className="shrink-0">
+              {timestamp}
+            </time>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  if (variant === "grid") {
+    return (
+      <article
+        className={cn(
+          "group flex flex-col overflow-hidden rounded-md border border-tc-border bg-tc-white transition-shadow hover:shadow-sm",
+          className
+        )}
+      >
+        <Link
+          href={href}
+          className="relative aspect-video w-full overflow-hidden border-b border-tc-border bg-tc-surface"
+        >
+          {article.featuredImageUrl ? (
+            <Image
+              src={article.featuredImageUrl}
+              alt={article.title}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-bold text-tc-ink-muted">
+              {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
+            </div>
+          )}
+          {article.isBreaking && (
+            <span className="absolute left-2 top-2 rounded bg-[#D71920] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+              {isTelugu ? "బ్రేకింగ్" : "BREAKING"}
+            </span>
+          )}
+        </Link>
+
+        <div className="flex flex-1 flex-col justify-between p-3">
+          <h3 className="line-clamp-2 text-sm font-bold leading-snug text-tc-black">
+            <Link href={href} className="transition-colors hover:text-tc-red">
+              {article.title}
+            </Link>
+          </h3>
+
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-tc-border/60 pt-2 text-[11px]">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 font-bold">
+              <Link
+                href={`/${article.locale}/categories/${article.category.slug}`}
+                className="rounded bg-tc-red/10 px-1.5 py-0.5 text-tc-red hover:bg-tc-red/20"
+              >
+                {categoryName}
+              </Link>
+              {districtName && article.district && (
+                <Link
+                  href={`/${article.locale}/districts/${article.district.slug}`}
+                  className="truncate rounded bg-tc-surface px-1.5 py-0.5 text-tc-ink-muted hover:text-tc-red"
+                >
+                  {districtName}
+                </Link>
+              )}
+            </div>
+            <time
+              dateTime={article.publishedAt}
+              className="shrink-0 text-zinc-500"
+            >
               {timestamp}
             </time>
           </div>

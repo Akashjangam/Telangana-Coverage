@@ -1,6 +1,7 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, Zap } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import type { BreakingTickerItem } from "@/data/breaking-news";
@@ -11,19 +12,42 @@ interface BreakingTickerProps {
   locale: Locale;
 }
 
-function TickerItemNode({
+function TickerItemChip({
   item,
   tabIndex,
 }: {
   item: BreakingTickerItem;
   tabIndex?: number;
 }) {
+  const inner = (
+    <>
+      {item.thumbnailUrl ? (
+        <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-xs border border-white/15 bg-zinc-800">
+          <Image
+            src={item.thumbnailUrl}
+            alt=""
+            fill
+            sizes="24px"
+            className="object-cover"
+          />
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs bg-[#D71920]/20 text-[#D71920]"
+        >
+          <Zap className="h-3 w-3" />
+        </span>
+      )}
+      <span className="whitespace-nowrap font-bold">{item.text}</span>
+    </>
+  );
+
+  const chipClass =
+    "inline-flex shrink-0 items-center gap-2 rounded border border-zinc-800 bg-zinc-900/95 px-2.5 py-1 text-xs text-white transition-colors hover:border-[#D71920] hover:text-red-200 focus-visible:border-[#D71920] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm";
+
   if (!item.href) {
-    return (
-      <span className="inline-flex shrink-0 items-center whitespace-nowrap font-semibold text-tc-black">
-        {item.text}
-      </span>
-    );
+    return <span className={chipClass}>{inner}</span>;
   }
 
   if (item.isExternal) {
@@ -33,20 +57,16 @@ function TickerItemNode({
         target="_blank"
         rel="noopener noreferrer"
         tabIndex={tabIndex}
-        className="inline-flex shrink-0 items-center whitespace-nowrap rounded font-semibold text-tc-black transition-colors hover:text-tc-red hover:underline focus-visible:text-tc-red focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
+        className={chipClass}
       >
-        {item.text}
+        {inner}
       </a>
     );
   }
 
   return (
-    <Link
-      href={item.href}
-      tabIndex={tabIndex}
-      className="inline-flex shrink-0 items-center whitespace-nowrap rounded font-semibold text-tc-black transition-colors hover:text-tc-red hover:underline focus-visible:text-tc-red focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
-    >
-      {item.text}
+    <Link href={item.href} tabIndex={tabIndex} className={chipClass}>
+      {inner}
     </Link>
   );
 }
@@ -81,66 +101,54 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             setIsFocusPaused(false);
           }
         }}
-        className="flex items-stretch overflow-hidden rounded border border-tc-red/40 bg-tc-white shadow-2xs"
+        className="flex items-stretch overflow-hidden rounded border border-zinc-800 bg-[#141414] text-white shadow-xs"
       >
-        {/* Bilingual Breaking Badge */}
-        <div className="flex shrink-0 items-center gap-1.5 bg-tc-red px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-tc-white sm:px-4 sm:text-xs">
+        {/* Bilingual Flash News Badge */}
+        <div className="flex shrink-0 items-center gap-1.5 bg-[#D71920] px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white sm:px-4 sm:text-xs">
           <span
             aria-hidden="true"
-            className="h-2 w-2 rounded-full bg-tc-white animate-pulse"
+            className="h-2 w-2 rounded-full bg-white animate-pulse"
           />
-          <span>{isTelugu ? "బ్రేకింగ్" : "BREAKING"}</span>
+          <span>{isTelugu ? "ఫ్లాష్ న్యూస్" : "FLASH NEWS"}</span>
         </div>
 
         {/* Scrolling / Static Ticker Viewport */}
         {hasMultiple ? (
-          <div className="tc-ticker-viewport relative flex min-w-0 flex-1 items-center overflow-hidden px-3 py-1.5 text-xs sm:px-4 sm:text-sm no-scrollbar">
+          <div className="tc-ticker-viewport relative flex min-w-0 flex-1 items-center overflow-hidden bg-[#141414] px-3 py-1.5 sm:px-4 no-scrollbar">
             <div
               className="tc-ticker-track flex w-max items-center"
               data-paused={isPaused ? "true" : "false"}
               style={trackStyle}
             >
-              <div className="flex shrink-0 items-center gap-4 pr-4">
+              <div className="flex shrink-0 items-center gap-3 pr-3">
                 {items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex shrink-0 items-center gap-4"
+                    className="flex shrink-0 items-center gap-3"
                   >
-                    <TickerItemNode item={item} />
-                    <span
-                      aria-hidden="true"
-                      className="text-xs font-bold text-tc-red/60"
-                    >
-                      •
-                    </span>
+                    <TickerItemChip item={item} />
                   </div>
                 ))}
               </div>
 
               <div
                 aria-hidden="true"
-                className="tc-ticker-duplicate flex shrink-0 items-center gap-4 pr-4"
+                className="tc-ticker-duplicate flex shrink-0 items-center gap-3 pr-3"
               >
                 {items.map((item) => (
                   <div
                     key={`dup-${item.id}`}
-                    className="flex shrink-0 items-center gap-4"
+                    className="flex shrink-0 items-center gap-3"
                   >
-                    <TickerItemNode item={item} tabIndex={-1} />
-                    <span
-                      aria-hidden="true"
-                      className="text-xs font-bold text-tc-red/60"
-                    >
-                      •
-                    </span>
+                    <TickerItemChip item={item} tabIndex={-1} />
                   </div>
                 ))}
               </div>
             </div>
           </div>
         ) : (
-          <div className="flex min-w-0 flex-1 items-center overflow-x-auto px-3 py-1.5 text-xs sm:px-4 sm:text-sm no-scrollbar">
-            <TickerItemNode item={items[0]} />
+          <div className="flex min-w-0 flex-1 items-center overflow-x-auto bg-[#141414] px-3 py-1.5 sm:px-4 no-scrollbar">
+            <TickerItemChip item={items[0]} />
           </div>
         )}
 
@@ -153,11 +161,11 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             aria-label={
               isUserPaused
                 ? isTelugu
-                  ? "బ్రేకింగ్ న్యూస్ టిక్కర్ కొనసాగించు"
-                  : "Play breaking news ticker"
+                  ? "ఫ్లాష్ న్యూస్ టిక్కర్ కొనసాగించు"
+                  : "Play flash news ticker"
                 : isTelugu
-                  ? "బ్రేకింగ్ న్యూస్ టిక్కర్ ఆపు"
-                  : "Pause breaking news ticker"
+                  ? "ఫ్లాష్ న్యూస్ టిక్కర్ ఆపు"
+                  : "Pause flash news ticker"
             }
             title={
               isUserPaused
@@ -168,7 +176,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
                   ? "ఆపు"
                   : "Pause"
             }
-            className="flex shrink-0 items-center justify-center border-l border-tc-border bg-tc-surface px-2.5 text-tc-ink-muted transition-colors hover:bg-zinc-200 hover:text-tc-black focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
+            className="flex shrink-0 items-center justify-center border-l border-zinc-800 bg-zinc-900 px-3 text-zinc-200 transition-colors hover:bg-zinc-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
           >
             {isUserPaused ? (
               <Play className="h-3.5 w-3.5" aria-hidden="true" />

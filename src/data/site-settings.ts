@@ -17,6 +17,9 @@ export interface PublicSiteSettings {
   brandNameTe: string;
   tagline: string;
   logoUrl: string | null;
+  contactEmail: string | null;
+  officeAddress: string | null;
+  whatsappChannelUrl: string | null;
   footerAboutEn: string | null;
   footerAboutTe: string | null;
   social: SiteSocialLinks;
@@ -56,6 +59,11 @@ const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
   brandNameTe: "తెలంగాణ కవరేజ్",
   tagline: "Independent Digital News Across 33 Districts",
   logoUrl: null,
+  contactEmail: "desk@telanganacoverage.in",
+  officeAddress: "Hyderabad, Telangana, India",
+  whatsappChannelUrl: normalizeHttpUrl(
+    process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL
+  ),
   footerAboutEn: null,
   footerAboutTe: null,
   social: {
@@ -74,7 +82,7 @@ const fetchSiteSettingsCached = unstable_cache(
       const { data, error } = await supabase
         .from("site_settings")
         .select(
-          "brand_name_en, brand_name_te, tagline, logo_url, contact_phone, facebook_url, instagram_url, twitter_url, youtube_channel_url, footer_about_en, footer_about_te"
+          "brand_name_en, brand_name_te, tagline, logo_url, contact_email, contact_phone, office_address, facebook_url, instagram_url, twitter_url, youtube_channel_url, footer_about_en, footer_about_te"
         )
         .eq("id", 1)
         .maybeSingle();
@@ -89,7 +97,9 @@ const fetchSiteSettingsCached = unstable_cache(
         | "brand_name_te"
         | "tagline"
         | "logo_url"
+        | "contact_email"
         | "contact_phone"
+        | "office_address"
         | "facebook_url"
         | "instagram_url"
         | "twitter_url"
@@ -98,17 +108,27 @@ const fetchSiteSettingsCached = unstable_cache(
         | "footer_about_te"
       >;
 
+      const whatsappUrl = buildWhatsAppUrl(row.contact_phone);
+      const whatsappChannelUrl =
+        normalizeHttpUrl(process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL) ??
+        whatsappUrl;
+
       return {
         brandNameEn: row.brand_name_en || DEFAULT_PUBLIC_SETTINGS.brandNameEn,
         brandNameTe: row.brand_name_te || DEFAULT_PUBLIC_SETTINGS.brandNameTe,
         tagline: row.tagline || DEFAULT_PUBLIC_SETTINGS.tagline,
         logoUrl: normalizeAssetUrl(row.logo_url),
+        contactEmail:
+          row.contact_email?.trim() || DEFAULT_PUBLIC_SETTINGS.contactEmail,
+        officeAddress:
+          row.office_address?.trim() || DEFAULT_PUBLIC_SETTINGS.officeAddress,
+        whatsappChannelUrl,
         footerAboutEn: row.footer_about_en ?? null,
         footerAboutTe: row.footer_about_te ?? null,
         social: {
           facebookUrl: normalizeHttpUrl(row.facebook_url),
           instagramUrl: normalizeHttpUrl(row.instagram_url),
-          whatsappUrl: buildWhatsAppUrl(row.contact_phone),
+          whatsappUrl,
           twitterUrl: normalizeHttpUrl(row.twitter_url),
           youtubeChannelUrl: normalizeHttpUrl(row.youtube_channel_url),
         },

@@ -74,6 +74,7 @@ export type HomepageCategorySlug = (typeof HOMEPAGE_CATEGORY_SLUGS)[number];
 
 export interface HomepageData {
   leadStory: PublishedArticle | null;
+  heroSlides: PublishedArticle[];
   supportingStories: PublishedArticle[];
   latestStories: PublishedArticle[];
   categoryStories: Record<HomepageCategorySlug, PublishedArticle[]>;
@@ -243,6 +244,7 @@ const fetchHomepageDataCached = unstable_cache(
   async (locale: Locale): Promise<HomepageData> => {
     const emptyResult: HomepageData = {
       leadStory: null,
+      heroSlides: [],
       supportingStories: [],
       latestStories: [],
       categoryStories: createEmptyCategoryStories(),
@@ -294,14 +296,35 @@ const fetchHomepageDataCached = unstable_cache(
               ),
             ].slice(0, 2);
 
+      const heroCandidates: PublishedArticle[] = [];
+      const seenHeroIds = new Set<string>();
+      const appendHeroCandidate = (item: PublishedArticle | null) => {
+        if (!item || seenHeroIds.has(item.id) || heroCandidates.length >= 5) {
+          return;
+        }
+        seenHeroIds.add(item.id);
+        heroCandidates.push(item);
+      };
+
+      appendHeroCandidate(leadStory);
+      for (const item of mapped) {
+        if (item.isFeatured || item.isLead || item.isSupporting) {
+          appendHeroCandidate(item);
+        }
+      }
+      for (const item of mapped) {
+        appendHeroCandidate(item);
+      }
+
       const excludeIds = new Set<string>([
         ...(leadStory ? [leadStory.id] : []),
         ...supportingStories.map((s) => s.id),
       ]);
 
-      const latestStories = mapped
-        .filter((item) => !excludeIds.has(item.id))
-        .slice(0, 8);
+      const filteredLatest = mapped.filter((item) => !excludeIds.has(item.id));
+      const latestStories = (
+        filteredLatest.length > 0 ? filteredLatest : mapped
+      ).slice(0, 12);
 
       const categoryStories = createEmptyCategoryStories();
 
@@ -315,6 +338,7 @@ const fetchHomepageDataCached = unstable_cache(
 
       return {
         leadStory,
+        heroSlides: heroCandidates,
         supportingStories,
         latestStories,
         categoryStories,

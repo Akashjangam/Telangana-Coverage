@@ -9,6 +9,7 @@ export interface BreakingTickerItem {
   text: string;
   href: string | null;
   isExternal: boolean;
+  thumbnailUrl: string | null;
   priority: number;
 }
 
@@ -20,6 +21,7 @@ interface RawBreakingArticleTranslation {
 interface RawBreakingArticle {
   slug: string;
   status: string;
+  featured_image_url: string | null;
   article_translations: RawBreakingArticleTranslation[] | null;
 }
 
@@ -74,6 +76,7 @@ const fetchBreakingTickerItemsCached = unstable_cache(
           article:articles (
             slug,
             status,
+            featured_image_url,
             article_translations (
               locale,
               slug
@@ -119,11 +122,19 @@ const fetchBreakingTickerItemsCached = unstable_cache(
             resolvedHref = normalizeSafeTickerHref(row.link_url);
           }
 
+          const thumbnailUrl =
+            linkedArticle &&
+            linkedArticle.status === "published" &&
+            linkedArticle.featured_image_url?.trim()
+              ? linkedArticle.featured_image_url.trim()
+              : null;
+
           return {
             id: row.id,
             text,
             href: resolvedHref?.href ?? null,
             isExternal: resolvedHref?.isExternal ?? false,
+            thumbnailUrl,
             priority: row.priority,
           };
         })

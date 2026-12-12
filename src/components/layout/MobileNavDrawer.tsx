@@ -27,6 +27,7 @@ interface MobileNavDrawerProps {
   socialLinks: SiteSocialLinks;
   brandNameEn: string;
   brandNameTe: string;
+  variant?: "light" | "red";
 }
 
 export function MobileNavDrawer({
@@ -36,6 +37,7 @@ export function MobileNavDrawer({
   socialLinks,
   brandNameEn,
   brandNameTe,
+  variant = "light",
 }: MobileNavDrawerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -78,7 +80,11 @@ export function MobileNavDrawer({
         aria-expanded={isOpen}
         aria-controls="mobile-nav-drawer"
         aria-label={isTelugu ? "మెనూ తెరవండి" : "Open navigation menu"}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/25 bg-tc-red-dark/70 text-tc-white transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white md:hidden"
+        className={
+          variant === "light"
+            ? "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-zinc-300 bg-white text-tc-black transition-colors hover:border-[#8B1117] hover:text-[#8B1117] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#8B1117] md:hidden"
+            : "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/25 bg-tc-red-dark/70 text-tc-white transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white md:hidden"
+        }
       >
         <Menu className="h-4 w-4" aria-hidden="true" />
       </button>

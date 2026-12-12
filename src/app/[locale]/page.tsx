@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SectionHeader } from "@/components/home/SectionHeader";
 import { ArticleCard } from "@/components/news/ArticleCard";
+import { MainNewsCarousel } from "@/components/news/MainNewsCarousel";
 import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { AdSlot } from "@/components/shared/AdSlot";
+import { WhatsAppChannelBanner } from "@/components/shared/WhatsAppChannelBanner";
 import {
   getHomepageData,
   getTrendingArticles,
@@ -14,6 +16,7 @@ import {
   getActiveLiveStream,
   getPublishedVideos,
 } from "@/data/media-ads";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
@@ -52,14 +55,21 @@ export default async function HomePage({
 
   const isTelugu = locale === "te";
 
-  const [homepageData, trendingArticles, liveStream, videos, dbDistricts] =
-    await Promise.all([
-      getHomepageData(locale),
-      getTrendingArticles(locale, 5),
-      getActiveLiveStream(),
-      getPublishedVideos(4),
-      getActiveDistricts(),
-    ]);
+  const [
+    homepageData,
+    trendingArticles,
+    liveStream,
+    videos,
+    dbDistricts,
+    siteSettings,
+  ] = await Promise.all([
+    getHomepageData(locale),
+    getTrendingArticles(locale, 6),
+    getActiveLiveStream(),
+    getPublishedVideos(4),
+    getActiveDistricts(),
+    getPublicSiteSettings(),
+  ]);
 
   const districts =
     dbDistricts.length > 0 ? dbDistricts : TELANGANA_DISTRICTS;
@@ -67,6 +77,8 @@ export default async function HomePage({
     ? getYouTubeEmbedUrl(liveStream.youtube_url || liveStream.youtube_video_id)
     : null;
 
+  const latestGridStories = homepageData.latestStories.slice(0, 9);
+  const sidebarLatestStories = homepageData.latestStories.slice(0, 6);
   const telanganaStories = homepageData.categoryStories.telangana;
   const otherCategorySlugs = HOMEPAGE_CATEGORY_SLUGS.filter(
     (slug) =>
@@ -74,104 +86,39 @@ export default async function HomePage({
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-3 py-3 sm:px-4 sm:py-5">
-      {/* Main Regional Newsroom Grid: Lead Story + Supporting + Stacked Latest News | Sidebar */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-8">
-          {/* Lead Story */}
-          {homepageData.leadStory ? (
-            <ArticleCard article={homepageData.leadStory} variant="featured" />
-          ) : (
-            <article className="overflow-hidden rounded-md border border-tc-border bg-tc-white">
-              <div className="relative flex aspect-video w-full items-center justify-center border-b border-tc-border bg-tc-surface">
-                <div className="px-6 text-center">
-                  <span className="inline-block rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase text-tc-white">
-                    {isTelugu ? "ప్రధాన వార్త" : "LEAD STORY"}
-                  </span>
-                  <p className="mt-2.5 text-xs text-tc-ink-muted sm:text-sm">
-                    {isTelugu
-                      ? "ప్రధాన కథనం మీడియా ఫ్రేమ్ (16:9)"
-                      : "Lead Story Media Frame (16:9)"}
-                  </p>
-                </div>
-              </div>
-              <div className="p-4">
-                <h1 className="text-xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-2xl">
-                  {isTelugu
-                    ? "తెలంగాణ అంతటా సమగ్ర జిల్లా వార్తల కోసం ప్రత్యేక డిజిటల్ వేదిక"
-                    : "Comprehensive District-Level Journalism Across Telangana"}
-                </h1>
-                <p className="mt-2 text-sm text-tc-ink-muted">
-                  {isTelugu
-                    ? "ఎడిటోరియల్ డెస్క్ నుండి కథనాలు ప్రచురించబడిన వెంటనే ఇక్కడ ప్రధాన వార్తలు అందుబాటులో ఉంటాయి."
-                    : "Featured lead reporting and bilingual editorial dispatches will populate here once published."}
-                </p>
-              </div>
-            </article>
-          )}
+    <div className="mx-auto max-w-7xl space-y-5 px-3 py-3 sm:px-4 sm:py-5">
+      {/* Full-Width WhatsApp Community CTA Banner */}
+      <WhatsAppChannelBanner
+        locale={locale}
+        whatsappUrl={siteSettings.whatsappChannelUrl}
+      />
 
-          {/* 2 Supporting Stories */}
-          {homepageData.supportingStories.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3">
-              {homepageData.supportingStories.map((story) => (
-                <ArticleCard
-                  key={story.id}
-                  article={story}
-                  variant="horizontal"
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {[1, 2].map((slot) => (
-                <article
-                  key={slot}
-                  className="flex flex-row items-stretch overflow-hidden rounded-md border border-tc-border bg-tc-white sm:flex-col"
-                >
-                  <div className="flex w-28 shrink-0 items-center justify-center border-r border-tc-border bg-tc-surface px-2 text-center text-[11px] font-medium text-tc-ink-muted sm:aspect-video sm:w-full sm:border-b sm:border-r-0">
-                    {isTelugu
-                      ? `ప్రధాన వార్త #${slot}`
-                      : `Supporting #${slot}`}
-                  </div>
-                  <div className="p-3">
-                    <span className="text-[11px] font-bold text-tc-red">
-                      {slot === 1
-                        ? isTelugu
-                          ? "రాజకీయాలు"
-                          : "Politics"
-                        : isTelugu
-                          ? "వ్యవసాయం"
-                          : "Agriculture"}
-                    </span>
-                    <h2 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-tc-black">
-                      {slot === 1
-                        ? isTelugu
-                          ? "రాష్ట్ర రాజకీయ పరిణామాలు & అసెంబ్లీ అప్‌డేట్స్"
-                          : "State Policy & Legislative Assembly Updates"
-                        : isTelugu
-                          ? "రైతులు, సాగునీరు మరియు పంటల మార్కెట్ వివరాలు"
-                          : "Irrigation Projects, Crop Markets & Rural Coverage"}
-                    </h2>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+      {/* 2-Column Editorial Grid (~68% Left Column / ~32% Right Sidebar) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-8">
+          {/* Top Hero In-Feed Banner Ad (collapses cleanly when unscheduled) */}
+          <AdSlot placement="homepage_in_feed" locale={locale} hideWhenEmpty />
 
-          {/* Compact Stacked Latest News Feed (6-8 scannable headlines) */}
+          {/* MAIN NEWS Interactive Hero Carousel */}
+          <MainNewsCarousel
+            articles={homepageData.heroSlides}
+            locale={locale}
+          />
+
+          {/* LATEST 3-Column Story Grid */}
           <section className="space-y-3">
             <SectionHeader
-              title={isTelugu ? "తాజా వార్తలు" : "Latest News"}
+              title={isTelugu ? "తాజా వార్తలు" : "LATEST"}
               href={`/${locale}/news`}
               viewAllLabel={isTelugu ? "అన్నీ చూడండి →" : "View All →"}
             />
-            {homepageData.latestStories.length > 0 ? (
-              <div className="space-y-2.5">
-                {homepageData.latestStories.map((story) => (
+            {latestGridStories.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {latestGridStories.map((story) => (
                   <ArticleCard
                     key={story.id}
                     article={story}
-                    variant="horizontal"
+                    variant="grid"
                   />
                 ))}
               </div>
@@ -211,8 +158,31 @@ export default async function HomePage({
           </section>
         </div>
 
-        {/* Right Sidebar: Live TV Widget + Ads + 33-Districts Directory */}
+        {/* Right Sidebar (lg:col-span-4): TRENDING + Sidebar Ad + LATEST + Live TV + Districts */}
         <aside className="space-y-5 lg:col-span-4">
+          {/* 1. TRENDING Widget */}
+          <TrendingWidget
+            articles={trendingArticles}
+            locale={locale}
+            title={isTelugu ? "ట్రెండింగ్" : "TRENDING"}
+            maxItems={6}
+            showRank
+          />
+
+          {/* Sidebar Top Ad Slot (collapses cleanly when unscheduled) */}
+          <AdSlot placement="sidebar_top" locale={locale} hideWhenEmpty />
+
+          {/* 2. LATEST UPDATES Sidebar List */}
+          <TrendingWidget
+            articles={sidebarLatestStories}
+            locale={locale}
+            title={isTelugu ? "తాజా అప్‌డేట్స్" : "LATEST"}
+            viewAllHref={`/${locale}/news`}
+            maxItems={6}
+            showRank={false}
+          />
+
+          {/* Live TV Widget */}
           <section
             id="live-tv"
             className="overflow-hidden rounded-md border border-tc-border bg-tc-black text-tc-white"
@@ -277,10 +247,6 @@ export default async function HomePage({
             )}
           </section>
 
-          <AdSlot placement="sidebar_top" locale={locale} />
-
-          <TrendingWidget articles={trendingArticles} locale={locale} />
-
           {/* 33-Districts Directory Card */}
           <section
             aria-label={
@@ -309,12 +275,9 @@ export default async function HomePage({
             </ul>
           </section>
 
-          <AdSlot placement="sidebar_bottom" locale={locale} />
+          <AdSlot placement="sidebar_bottom" locale={locale} hideWhenEmpty />
         </aside>
       </div>
-
-      {/* In-Feed Homepage Banner Ad (collapses cleanly when unscheduled) */}
-      <AdSlot placement="homepage_in_feed" locale={locale} hideWhenEmpty />
 
       {/* Category-Grouped Sections */}
       {otherCategorySlugs.length > 0 && (
@@ -404,8 +367,6 @@ export default async function HomePage({
           </div>
         )}
       </section>
-
-      <AdSlot placement="footer_banner" locale={locale} />
     </div>
   );
 }

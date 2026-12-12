@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DistrictBar } from "@/components/layout/DistrictBar";
+import { HeaderCategoryNav } from "@/components/layout/HeaderCategoryNav";
 import { HeaderSearchBar } from "@/components/layout/HeaderSearchBar";
 import { MastheadLogo } from "@/components/layout/MastheadLogo";
 import { MobileNavDrawer } from "@/components/layout/MobileNavDrawer";
@@ -51,117 +52,98 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
 
   return (
     <header className="w-full max-w-full bg-tc-white">
-      {/* Compact Top Utility Strip */}
+      {/* Top Utility Strip */}
       <div className="bg-tc-black text-tc-white text-[11px]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2 text-zinc-300">
-            <span className="truncate">{istDate}</span>
+            <span className="truncate font-medium">{istDate}</span>
             <span className="hidden md:inline text-zinc-600">|</span>
-            <span className="hidden md:inline shrink-0">
+            <span className="hidden md:inline shrink-0 text-zinc-400">
               {isTelugu
                 ? "తెలంగాణ 33 జిల్లాల సమగ్ర వార్తలు"
                 : "All 33 Telangana Districts"}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <Link
-              href={`/${locale}/search`}
-              className="hidden sm:inline rounded text-zinc-300 transition-colors hover:text-tc-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              {isTelugu ? "వెతకండి" : "Search"}
-            </Link>
-
-            <Link
-              href={`/${locale}/videos`}
-              className="hidden sm:inline rounded text-zinc-300 transition-colors hover:text-tc-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              {isTelugu ? "వీడియోలు" : "Videos"}
-            </Link>
-
-            <Link
-              href={`/${locale}/live`}
-              className="inline-flex items-center gap-1 rounded bg-tc-red px-2 py-0.5 text-[11px] font-bold text-tc-white transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-tc-white animate-pulse" />
-              <span>{isTelugu ? "లైవ్ టీవీ" : "LIVE TV"}</span>
-            </Link>
-
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <SocialIconBar
+              links={siteSettings.social}
+              locale={locale}
+              variant="dark"
+              size="compact"
+              className="hidden sm:flex"
+            />
             <LanguageSwitcher locale={locale} variant="header" />
           </div>
         </div>
       </div>
 
-      {/* Compact Newspaper Masthead + Header Banner Ad Slot */}
+      {/* Centered Newspaper Masthead Row */}
       <div className="border-b border-tc-border bg-tc-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 md:flex-row">
-          <div className="flex flex-col items-center md:items-start">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-4 md:py-3">
+          {/* Left Masthead Slot: Quick Districts & Live TV on desktop; balanced spacer on mobile */}
+          <div className="hidden items-center gap-2.5 md:flex">
             <Link
-              href={`/${locale}`}
-              className="flex flex-col items-center rounded md:items-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
+              href={`/${locale}/live`}
+              className="inline-flex items-center gap-1.5 rounded bg-tc-red px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#8B1117] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
             >
-              <MastheadLogo
-                logoUrl={siteSettings.logoUrl}
-                brandNameEn={siteSettings.brandNameEn}
-                brandNameTe={siteSettings.brandNameTe}
-                locale={locale}
-              />
+              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+              <span>{isTelugu ? "లైవ్ టీవీ" : "LIVE TV"}</span>
             </Link>
-            <SocialIconBar
-              links={siteSettings.social}
+            <Link
+              href={`/${locale}/districts`}
+              className="rounded border border-tc-border bg-tc-surface px-2.5 py-1 text-xs font-semibold text-tc-black transition-colors hover:border-[#8B1117] hover:text-[#8B1117]"
+            >
+              {isTelugu ? "33 జిల్లాలు" : "33 Districts"}
+            </Link>
+            <Link
+              href={`/${locale}/videos`}
+              className="hidden lg:inline-flex rounded px-2 py-1 text-xs font-semibold text-tc-ink-muted transition-colors hover:text-[#8B1117]"
+            >
+              {isTelugu ? "వీడియోలు" : "Videos"}
+            </Link>
+          </div>
+
+          {/* Center Brand Wordmark / Validated Logo */}
+          <Link
+            href={`/${locale}`}
+            className="flex min-w-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-red"
+          >
+            <MastheadLogo
+              logoUrl={siteSettings.logoUrl}
+              brandNameEn={siteSettings.brandNameEn}
+              brandNameTe={siteSettings.brandNameTe}
               locale={locale}
-              className="mt-2.5"
+              align="center"
+            />
+          </Link>
+
+          {/* Right Masthead Slot: Search + Mobile Drawer */}
+          <div className="flex items-center justify-end gap-1.5">
+            <HeaderSearchBar locale={locale} variant="light" />
+            <MobileNavDrawer
+              locale={locale}
+              categories={drawerCategories}
+              districts={drawerDistricts}
+              socialLinks={siteSettings.social}
+              brandNameEn={siteSettings.brandNameEn}
+              brandNameTe={siteSettings.brandNameTe}
+              variant="light"
             />
           </div>
-
-          <div className="hidden w-full max-w-[728px] md:block">
-            <AdSlot placement="header_banner" locale={locale} />
-          </div>
         </div>
+
+        {/* Optional Header Leaderboard Banner (collapses when unscheduled) */}
+        <AdSlot
+          placement="header_banner"
+          locale={locale}
+          hideWhenEmpty
+          className="mx-auto max-w-7xl px-3 pb-2.5 sm:px-4"
+        />
       </div>
 
-      {/* Sticky Category Navigation Bar + Mobile Drawer + Inline Search */}
-      <nav
-        aria-label={isTelugu ? "వార్తా విభాగాలు" : "News categories"}
-        className="sticky top-0 z-40 border-b border-tc-red-dark bg-tc-red text-tc-white shadow-xs"
-      >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1.5 px-3 py-1.5 sm:px-4">
-          <MobileNavDrawer
-            locale={locale}
-            categories={drawerCategories}
-            districts={drawerDistricts}
-            socialLinks={siteSettings.social}
-            brandNameEn={siteSettings.brandNameEn}
-            brandNameTe={siteSettings.brandNameTe}
-          />
-
-          <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar">
-            <Link
-              href={`/${locale}`}
-              className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:text-sm"
-            >
-              {isTelugu ? "హోమ్" : "Home"}
-            </Link>
-            {navCategories.map((category) => {
-              const href =
-                category.slug === "districts"
-                  ? `/${locale}/districts`
-                  : `/${locale}/categories/${category.slug}`;
-              return (
-                <Link
-                  key={category.slug}
-                  href={href}
-                  className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:text-sm"
-                >
-                  {isTelugu ? category.name_te : category.name_en}
-                </Link>
-              );
-            })}
-          </div>
-
-          <HeaderSearchBar locale={locale} />
-        </div>
-      </nav>
+      {/* Full-Width Deep Crimson / Maroon Category Bar with Active Pill Tab */}
+      <HeaderCategoryNav locale={locale} categories={drawerCategories} />
 
       {/* Quick-Access 33-District Selector Strip */}
       <DistrictBar locale={locale} districts={resolvedDistricts} />
