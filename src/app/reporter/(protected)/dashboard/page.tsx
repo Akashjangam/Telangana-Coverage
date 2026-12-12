@@ -76,7 +76,7 @@ export default async function ReporterDashboardPage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#C8102E]">
             Reporter Dispatch Desk
           </p>
-          <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#121212]">
+          <h1 className="mt-0.5 text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
             Reporter Workspace
           </h1>
           <p className="mt-1 text-sm text-zinc-600">

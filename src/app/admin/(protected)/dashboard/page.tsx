@@ -63,7 +63,7 @@ export default async function AdminDashboardPage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#C8102E]">
             Owner / Editor-in-Chief Desk
           </p>
-          <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#121212]">
+          <h1 className="mt-0.5 text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
             Editorial Command Center
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
