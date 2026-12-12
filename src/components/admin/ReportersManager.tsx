@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   createReporterAccountAction,
+  toggleReporterActiveAction,
   updateReporterAccountAction,
 } from "@/lib/admin/governance-actions";
 import type { AdminReporterSummary } from "@/lib/admin/governance-queries";
@@ -223,11 +224,8 @@ export function ReportersManager({
     setBanner(null);
     startTransition(async () => {
       try {
-        const result = await updateReporterAccountAction({
+        const result = await toggleReporterActiveAction({
           reporterId: item.profile.id,
-          fullName: item.profile.full_name,
-          assignedDistrictId: item.profile.assigned_district_id ?? "",
-          phone: item.profile.phone ?? "",
           isActive: !item.profile.is_active,
         });
 

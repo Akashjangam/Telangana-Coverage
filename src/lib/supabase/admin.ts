@@ -7,6 +7,21 @@ function isPlaceholderEnv(value: string | undefined): boolean {
   return lower.startsWith("your-") || lower.includes("placeholder");
 }
 
+function decodeJwtRole(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 3 || !parts[1]) {
+    return null;
+  }
+
+  try {
+    const json = Buffer.from(parts[1], "base64url").toString("utf8");
+    const payload = JSON.parse(json) as { role?: unknown };
+    return typeof payload.role === "string" ? payload.role : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Returns true when both NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
  * are set to non-placeholder values.
@@ -36,6 +51,18 @@ export function createAdminClient() {
   if (isPlaceholderEnv(supabaseUrl) || isPlaceholderEnv(serviceRoleKey)) {
     throw new Error(
       "Missing or placeholder NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY."
+    );
+  }
+
+  const jwtRole = decodeJwtRole(serviceRoleKey!);
+  if (jwtRole === "anon") {
+    throw new Error(
+      "Invalid SUPABASE_SERVICE_ROLE_KEY: the configured key has JWT role 'anon' instead of 'service_role'. Replace it with your Supabase project's service_role secret key."
+    );
+  }
+  if (jwtRole !== null && jwtRole !== "service_role") {
+    throw new Error(
+      `Invalid SUPABASE_SERVICE_ROLE_KEY: expected JWT role 'service_role', got '${jwtRole}'.`
     );
   }
 

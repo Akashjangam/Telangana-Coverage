@@ -62,6 +62,11 @@ const updateReporterSchema = z.object({
   isActive: z.boolean(),
 });
 
+const toggleReporterActiveSchema = z.object({
+  reporterId: z.string().uuid("Invalid reporter ID."),
+  isActive: z.boolean(),
+});
+
 const saveCategorySchema = z.object({
   id: optionalUuid.optional().default(""),
   nameEn: z.string().trim().min(2, "English name is required.").max(100),
@@ -96,8 +101,10 @@ async function logGovernanceAudit(
   metadata: Record<string, unknown> = {}
 ) {
   try {
-    const supabase = await createClient();
-    await supabase.from("audit_logs").insert({
+    const client = isServiceRoleConfigured()
+      ? createAdminClient()
+      : await createClient();
+    await client.from("audit_logs").insert({
       actor_id: actorId,
       action,
       entity_type: entityType,
@@ -513,16 +520,65 @@ export async function updateReporterAccountAction(input: {
 
   const { reporterId, fullName, assignedDistrictId, phone, isActive } =
     parsed.data;
+  const resolvedDistrictId = assignedDistrictId ? assignedDistrictId : null;
+  const resolvedPhone = phone ? phone : null;
+
+  if (!isServiceRoleConfigured()) {
+    return {
+      status: "error",
+      message:
+        "Server configuration error: SUPABASE_SERVICE_ROLE_KEY is missing or placeholder. Set it in your environment variables before updating reporters.",
+    };
+  }
 
   try {
-    const supabase = await createClient();
-    const { data: target, error: fetchError } = await supabase
+    const adminClient = createAdminClient();
+
+    if (resolvedDistrictId) {
+      const { data: districtRow, error: districtError } = await adminClient
+        .from("districts")
+        .select("id")
+        .eq("id", resolvedDistrictId)
+        .maybeSingle();
+
+      if (districtError) {
+        console.error(
+          "[admin/updateReporterAccountAction] District validation failed:",
+          districtError
+        );
+        return {
+          status: "error",
+          message:
+            districtError.message || "Unable to verify selected district.",
+        };
+      }
+
+      if (!districtRow) {
+        return {
+          status: "error",
+          message: "Selected district does not exist.",
+        };
+      }
+    }
+
+    const { data: target, error: fetchError } = await adminClient
       .from("profiles")
       .select("id, role, is_active")
       .eq("id", reporterId)
       .maybeSingle();
 
-    if (fetchError || !target) {
+    if (fetchError) {
+      console.error(
+        "[admin/updateReporterAccountAction] Profile fetch failed:",
+        fetchError
+      );
+      return {
+        status: "error",
+        message: fetchError.message || "Unable to load reporter profile.",
+      };
+    }
+
+    if (!target) {
       return { status: "error", message: "Reporter profile not found." };
     }
 
@@ -533,18 +589,22 @@ export async function updateReporterAccountAction(input: {
       };
     }
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await adminClient
       .from("profiles")
       .update({
         full_name: fullName,
-        assigned_district_id: assignedDistrictId || null,
-        phone: phone || null,
+        assigned_district_id: resolvedDistrictId,
+        phone: resolvedPhone,
         is_active: isActive,
       })
       .eq("id", reporterId)
       .eq("role", "reporter");
 
     if (updateError) {
+      console.error(
+        "[admin/updateReporterAccountAction] Profile update failed:",
+        updateError
+      );
       return {
         status: "error",
         message: updateError.message || "Unable to update reporter profile.",
@@ -559,7 +619,7 @@ export async function updateReporterAccountAction(input: {
       {
         previous_status: target.is_active ? "active" : "deactivated",
         new_status: isActive ? "active" : "deactivated",
-        assigned_district_id: assignedDistrictId || null,
+        assigned_district_id: resolvedDistrictId,
       }
     );
 
@@ -573,7 +633,111 @@ export async function updateReporterAccountAction(input: {
     console.error("[admin/updateReporterAccountAction] Unexpected error:", err);
     return {
       status: "error",
-      message: formatAdminError(err, "Unexpected error updating reporter account."),
+      message: formatAdminError(
+        err,
+        "Unexpected error updating reporter account."
+      ),
+    };
+  }
+}
+
+export async function toggleReporterActiveAction(input: {
+  reporterId: string;
+  isActive: boolean;
+}): Promise<AdminActionResult> {
+  const { profile: owner } = await requireOwner();
+
+  const parsed = toggleReporterActiveSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message || "Invalid reporter status toggle.",
+    };
+  }
+
+  const { reporterId, isActive } = parsed.data;
+
+  if (!isServiceRoleConfigured()) {
+    return {
+      status: "error",
+      message:
+        "Server configuration error: SUPABASE_SERVICE_ROLE_KEY is missing or placeholder. Set it in your environment variables before updating reporters.",
+    };
+  }
+
+  try {
+    const adminClient = createAdminClient();
+    const { data: target, error: fetchError } = await adminClient
+      .from("profiles")
+      .select("id, full_name, role, is_active")
+      .eq("id", reporterId)
+      .maybeSingle();
+
+    if (fetchError) {
+      console.error(
+        "[admin/toggleReporterActiveAction] Profile fetch failed:",
+        fetchError
+      );
+      return {
+        status: "error",
+        message: fetchError.message || "Unable to load reporter profile.",
+      };
+    }
+
+    if (!target) {
+      return { status: "error", message: "Reporter profile not found." };
+    }
+
+    if (target.role === "owner") {
+      return {
+        status: "error",
+        message: "Guardrail: Owner accounts cannot be modified here.",
+      };
+    }
+
+    const { error: updateError } = await adminClient
+      .from("profiles")
+      .update({ is_active: isActive })
+      .eq("id", reporterId)
+      .eq("role", "reporter");
+
+    if (updateError) {
+      console.error(
+        "[admin/toggleReporterActiveAction] Profile toggle failed:",
+        updateError
+      );
+      return {
+        status: "error",
+        message: updateError.message || "Unable to update reporter status.",
+      };
+    }
+
+    await logGovernanceAudit(
+      owner.id,
+      "reporter.status_toggled",
+      "profile",
+      reporterId,
+      {
+        previous_status: target.is_active ? "active" : "deactivated",
+        new_status: isActive ? "active" : "deactivated",
+      }
+    );
+
+    revalidateReporterPaths();
+
+    return {
+      status: "success",
+      message: `${target.full_name} is now ${isActive ? "Active" : "Deactivated"}.`,
+    };
+  } catch (err) {
+    console.error("[admin/toggleReporterActiveAction] Unexpected error:", err);
+    return {
+      status: "error",
+      message: formatAdminError(
+        err,
+        "Unexpected error toggling reporter status."
+      ),
     };
   }
 }
