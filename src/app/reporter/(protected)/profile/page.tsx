@@ -1,3 +1,4 @@
+import { ChangePasswordCard } from "@/components/auth/ChangePasswordCard";
 import { ProfileEditForm } from "@/components/reporter/ProfileEditForm";
 import { getActiveDistricts } from "@/data/taxonomy";
 import { requireActiveReporter } from "@/lib/auth/guards";
@@ -57,6 +58,8 @@ export default async function ReporterProfilePage() {
         initialPhone={profile.phone ?? ""}
         initialBio={profile.bio ?? ""}
       />
+
+      <ChangePasswordCard />
     </div>
   );
 }

@@ -1,22 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import {
-  forgotPasswordFormAction,
-  type AuthActionState,
-} from "@/lib/auth/actions";
-
-const INITIAL_STATE: AuthActionState = {
-  status: "idle",
-  message: "",
-};
+import { useState, type FormEvent } from "react";
+import { NEUTRAL_RESET_CONFIRMATION } from "@/lib/auth/password-validation";
+import { createClient } from "@/lib/supabase/client";
 
 export default function ForgotPasswordPage() {
-  const [state, formAction, isPending] = useActionState(
-    forgotPasswordFormAction,
-    INITIAL_STATE
-  );
+  const [email, setEmail] = useState("");
+  const [isPending, setIsPending] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setStatusMessage({
+        type: "error",
+        text: "Please enter a valid email address.",
+      });
+      return;
+    }
+
+    setIsPending(true);
+    setStatusMessage(null);
+
+    try {
+      const supabase = createClient();
+      await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset-password`,
+      });
+    } catch {
+      // Swallow provider errors so email existence cannot be enumerated
+    } finally {
+      setIsPending(false);
+      setStatusMessage({
+        type: "success",
+        text: NEUTRAL_RESET_CONFIRMATION,
+      });
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-tc-surface px-4 py-12">
@@ -35,20 +61,20 @@ export default function ForgotPasswordPage() {
             reset link.
           </p>
 
-          {state.status !== "idle" && state.message && (
+          {statusMessage && (
             <div
-              role="status"
+              role={statusMessage.type === "error" ? "alert" : "status"}
               className={
-                state.status === "success"
+                statusMessage.type === "success"
                   ? "mt-4 rounded-md border border-tc-success/40 bg-tc-success/10 px-3.5 py-2.5 text-sm font-medium text-tc-success"
                   : "mt-4 rounded-md border border-tc-red/40 bg-tc-red/10 px-3.5 py-2.5 text-sm font-medium text-tc-red"
               }
             >
-              {state.message}
+              {statusMessage.text}
             </div>
           )}
 
-          <form action={formAction} className="mt-6 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label
                 htmlFor="forgot-email"
@@ -62,6 +88,8 @@ export default function ForgotPasswordPage() {
                 type="email"
                 autoComplete="email"
                 required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="mt-1 w-full rounded-md border border-tc-border bg-tc-white px-3.5 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
               />
             </div>

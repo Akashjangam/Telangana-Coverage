@@ -2,6 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import {
+  NEUTRAL_RESET_CONFIRMATION,
+  PASSWORD_RULE_REGEX,
+} from "@/lib/auth/password-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, UserRole } from "@/types/database";
@@ -27,7 +31,7 @@ const resetPasswordSchema = z
       .min(8, "Password must be at least 8 characters long.")
       .max(128, "Password must be 128 characters or fewer.")
       .regex(
-        /^(?=.*[A-Za-z])(?=.*\d).+$/,
+        PASSWORD_RULE_REGEX,
         "Password must include at least one letter and one number."
       ),
     confirmPassword: z.string(),
@@ -167,17 +171,19 @@ export async function forgotPasswordAction(
 
   try {
     const supabase = await createClient();
-    await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-      redirectTo: `${siteUrl}/auth/callback?next=/auth/reset-password`,
-    });
+    await supabase.auth.resetPasswordForEmail(
+      parsed.data.email.trim().toLowerCase(),
+      {
+        redirectTo: `${siteUrl}/auth/callback?next=/auth/reset-password`,
+      }
+    );
   } catch {
     // Swallow provider errors so email existence cannot be enumerated
   }
 
   return {
     status: "success",
-    message:
-      "If an account exists for that email address, a password reset link has been sent.",
+    message: NEUTRAL_RESET_CONFIRMATION,
   };
 }
 
@@ -205,6 +211,8 @@ export async function resetPasswordAction(
     };
   }
 
+  let destination = "/reporter/dashboard";
+
   try {
     const supabase = await createClient();
     const {
@@ -229,6 +237,20 @@ export async function resetPasswordAction(
         message: error.message || "Unable to update password.",
       };
     }
+
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profileData?.role === "owner") {
+      destination = "/admin/dashboard";
+    } else if (profileData?.role === "reporter") {
+      destination = "/reporter/dashboard";
+    } else {
+      destination = "/reporter/login";
+    }
   } catch {
     return {
       status: "error",
@@ -236,7 +258,7 @@ export async function resetPasswordAction(
     };
   }
 
-  redirect("/reporter/login");
+  redirect(destination);
 }
 
 export async function resetPasswordFormAction(
