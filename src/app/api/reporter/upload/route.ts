@@ -1,4 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 30;
 import {
   formatUploadError,
   isCloudinaryConfigured,
@@ -287,6 +290,7 @@ export async function POST(request: NextRequest) {
         const uploadResult = await uploadImageBufferToCloudinary(fileBuffer, {
           folder,
           publicId: `${Date.now()}-${baseName}`,
+          mimeType: resolvedMimeType,
         });
         publicUrl = uploadResult.secureUrl;
         storagePath = uploadResult.publicId;
@@ -294,12 +298,21 @@ export async function POST(request: NextRequest) {
         height = uploadResult.height || null;
       } catch (cloudinaryErr) {
         const reason = formatUploadError(cloudinaryErr);
+        const maybeHttpCode = (cloudinaryErr as { http_code?: unknown } | null)
+          ?.http_code;
+        const statusCode =
+          typeof maybeHttpCode === "number" &&
+          maybeHttpCode >= 400 &&
+          maybeHttpCode < 500
+            ? maybeHttpCode
+            : 500;
         console.error("[reporter/upload] Cloudinary upload error:", {
           folder,
+          statusCode,
           reason,
           raw: cloudinaryErr,
         });
-        return NextResponse.json({ error: reason }, { status: 502 });
+        return NextResponse.json({ error: reason }, { status: statusCode });
       }
     } else {
       const bucket = isAdBanner ? "ad-banners" : "news-media";

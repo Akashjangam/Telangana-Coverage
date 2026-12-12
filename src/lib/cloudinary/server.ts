@@ -223,15 +223,19 @@ export function createCloudinaryUploadConfig(
 }
 
 /**
- * Upload an image Buffer to Cloudinary using signed credentials when available,
- * or unsigned upload preset (`NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`) otherwise.
+ * Upload an image Buffer to Cloudinary via direct HTTPS multipart POST using signed
+ * credentials when available, or unsigned upload preset (`NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`).
  */
 export async function uploadImageBufferToCloudinary(
   buffer: Buffer,
-  options: { folder: string; publicId?: string }
+  options: { folder: string; publicId?: string; mimeType?: string }
 ): Promise<CloudinaryUploadResult> {
   const useSigned = isCloudinarySignedConfigured();
-  const { uploadPreset } = getCloudinaryEnv();
+  const { cloudName, uploadPreset, apiKey, apiSecret } = getCloudinaryEnv();
+
+  if (isPlaceholderValue(cloudName)) {
+    throw new Error("Missing NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME.");
+  }
 
   if (!useSigned && !isCloudinaryUnsignedConfigured()) {
     throw new Error(
@@ -239,50 +243,80 @@ export async function uploadImageBufferToCloudinary(
     );
   }
 
-  const client = configureCloudinaryClient(useSigned);
-
-  return new Promise<CloudinaryUploadResult>((resolve, reject) => {
-    const callback = (error: unknown, result?: {
-      secure_url: string;
-      public_id: string;
-      width?: number;
-      height?: number;
-    }) => {
-      if (error || !result) {
-        const reason = error
-          ? formatUploadError(error)
-          : "Cloudinary upload returned an empty response.";
-        reject(new Error(`Cloudinary upload failed: ${reason}`));
-        return;
-      }
-
-      resolve({
-        secureUrl: result.secure_url,
-        publicId: result.public_id,
-        width: result.width ?? 0,
-        height: result.height ?? 0,
-      });
-    };
-
-    const uploadOptions = {
-      folder: options.folder,
-      ...(options.publicId ? { public_id: options.publicId } : {}),
-      resource_type: "image" as const,
-      ...(useSigned
-        ? { transformation: [{ quality: "auto", fetch_format: "auto" }] }
-        : {}),
-    };
-
-    const uploadStream = useSigned
-      ? client.uploader.upload_stream(uploadOptions, callback)
-      : client.uploader.unsigned_upload_stream(
-          uploadPreset,
-          uploadOptions,
-          callback
-        );
-
-    uploadStream.end(buffer);
+  const formData = new FormData();
+  const extension =
+    options.mimeType === "image/png"
+      ? "png"
+      : options.mimeType === "image/webp"
+        ? "webp"
+        : "jpg";
+  const blob = new Blob([new Uint8Array(buffer)], {
+    type: options.mimeType || "image/jpeg",
   });
+  formData.append(
+    "file",
+    blob,
+    options.publicId ? `${options.publicId}.${extension}` : `upload.${extension}`
+  );
+  formData.append("folder", options.folder);
+  if (options.publicId) {
+    formData.append("public_id", options.publicId);
+  }
+
+  if (useSigned) {
+    const client = configureCloudinaryClient(true);
+    const timestamp = Math.floor(Date.now() / 1000);
+    const paramsToSign: Record<string, string | number> = {
+      folder: options.folder,
+      timestamp,
+      ...(options.publicId ? { public_id: options.publicId } : {}),
+    };
+    const signature = client.utils.api_sign_request(paramsToSign, apiSecret);
+    formData.append("api_key", apiKey);
+    formData.append("timestamp", String(timestamp));
+    formData.append("signature", signature);
+  } else {
+    formData.append("upload_preset", uploadPreset);
+  }
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  const rawText = await response.text();
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+  } catch {
+    parsed = null;
+  }
+
+  if (
+    !response.ok ||
+    !parsed ||
+    typeof parsed.secure_url !== "string" ||
+    typeof parsed.public_id !== "string"
+  ) {
+    const reason = parsed
+      ? formatUploadError({ ...parsed, http_code: response.status })
+      : rawText.trim() || `HTTP ${response.status}`;
+    const err = new Error(`Cloudinary upload failed: ${reason}`) as Error & {
+      http_code?: number;
+    };
+    err.http_code = response.status;
+    throw err;
+  }
+
+  return {
+    secureUrl: parsed.secure_url,
+    publicId: parsed.public_id,
+    width: typeof parsed.width === "number" ? parsed.width : 0,
+    height: typeof parsed.height === "number" ? parsed.height : 0,
+  };
 }
 
 /**

@@ -63,15 +63,28 @@ async function readParsedResponse(response: Response): Promise<{
   }
 }
 
+type DirectUploadOutcome =
+  | { kind: "result"; result: UploadClientResult }
+  | { kind: "fallback" };
+
 async function tryDirectCloudinaryUpload(
   file: File,
   folder?: "news-media" | "ad-banners"
-): Promise<UploadClientResult> {
-  const sigRes = await fetch("/api/cloudinary/signature", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ folder: folder ?? "news-media" }),
-  });
+): Promise<DirectUploadOutcome> {
+  let sigRes: Response;
+  try {
+    sigRes = await fetch("/api/cloudinary/signature", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ folder: folder ?? "news-media" }),
+    });
+  } catch {
+    return { kind: "fallback" };
+  }
+
+  if (sigRes.status === 503) {
+    return { kind: "fallback" };
+  }
 
   const { json: sigJson, rawText: sigRaw } = await readParsedResponse(sigRes);
   if (
@@ -81,10 +94,10 @@ async function tryDirectCloudinaryUpload(
     typeof sigJson.folder !== "string"
   ) {
     const msg =
-      (typeof sigJson?.error === "string" && sigJson.error) ||
-      sigRaw.slice(0, 200) ||
-      "Image exceeds server limit (4.5 MB). Please compress below 4.5 MB or configure Cloudinary.";
-    return { ok: false, error: msg };
+      (typeof sigJson?.error === "string" && sigJson.error.trim()) ||
+      (sigRaw.trim() ? sigRaw.trim().slice(0, 300) : "") ||
+      `Unable to prepare Cloudinary upload signature (HTTP ${sigRes.status}).`;
+    return { kind: "result", result: { ok: false, error: msg } };
   }
 
   const cloudForm = new FormData();
@@ -102,15 +115,25 @@ async function tryDirectCloudinaryUpload(
     cloudForm.append("signature", sigJson.signature);
   } else {
     return {
-      ok: false,
-      error: "Cloudinary upload configuration is incomplete.",
+      kind: "result",
+      result: {
+        ok: false,
+        error: "Cloudinary upload configuration is incomplete.",
+      },
     };
   }
 
-  const cloudRes = await fetch(
-    `https://api.cloudinary.com/v1_1/${sigJson.cloudName}/image/upload`,
-    { method: "POST", body: cloudForm }
-  );
+  let cloudRes: Response;
+  try {
+    cloudRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(sigJson.cloudName)}/image/upload`,
+      { method: "POST", body: cloudForm }
+    );
+  } catch {
+    // If browser firewall/adblocker blocks api.cloudinary.com, fall back to server upload
+    return { kind: "fallback" };
+  }
+
   const { json: cloudJson, rawText: cloudRaw } =
     await readParsedResponse(cloudRes);
   const cloudErrorObj =
@@ -132,10 +155,16 @@ async function tryDirectCloudinaryUpload(
       (cloudRaw.trim() ? cloudRaw.trim().slice(0, 300) : "") ||
       `Direct Cloudinary upload failed (HTTP ${cloudRes.status}).`;
     return {
-      ok: false,
-      error: exactCloudError,
+      kind: "result",
+      result: {
+        ok: false,
+        error: exactCloudError,
+      },
     };
   }
+
+  const normalizedMime =
+    file.type === "image/jpg" ? "image/jpeg" : file.type || "image/jpeg";
 
   const registerRes = await fetch("/api/reporter/upload", {
     method: "POST",
@@ -144,7 +173,7 @@ async function tryDirectCloudinaryUpload(
       url: cloudJson.secure_url,
       publicId: cloudJson.public_id,
       fileName: file.name,
-      mimeType: file.type || "image/jpeg",
+      mimeType: normalizedMime,
       sizeBytes: file.size,
       width: typeof cloudJson.width === "number" ? cloudJson.width : undefined,
       height: typeof cloudJson.height === "number" ? cloudJson.height : undefined,
@@ -153,19 +182,22 @@ async function tryDirectCloudinaryUpload(
   const { json: registerJson } = await readParsedResponse(registerRes);
 
   return {
-    ok: true,
-    url: cloudJson.secure_url,
-    publicId: cloudJson.public_id,
-    mediaId:
-      typeof registerJson?.mediaId === "string" ? registerJson.mediaId : null,
+    kind: "result",
+    result: {
+      ok: true,
+      url: cloudJson.secure_url,
+      publicId: cloudJson.public_id,
+      mediaId:
+        typeof registerJson?.mediaId === "string" ? registerJson.mediaId : null,
+    },
   };
 }
 
 /**
  * Shared client upload helper for Admin and Reporter portals.
- * Validates file type/size locally, posts to `/api/reporter/upload` with safe
- * non-JSON error handling, and falls back to signed/unsigned direct Cloudinary
- * upload if a serverless proxy rejects >4.5 MB payloads with HTTP 413.
+ * Validates file type/size locally, uploads directly to Cloudinary when configured
+ * (bypassing serverless body size limits), and falls back to `/api/reporter/upload`
+ * (Supabase Storage) when Cloudinary is not configured.
  */
 export async function uploadImageViaApi(
   file: File,
@@ -177,6 +209,11 @@ export async function uploadImageViaApi(
   }
 
   try {
+    const directAttempt = await tryDirectCloudinaryUpload(file, options?.folder);
+    if (directAttempt.kind === "result") {
+      return directAttempt.result;
+    }
+
     const body = new FormData();
     body.append("file", file);
     if (options?.folder) {
@@ -187,10 +224,6 @@ export async function uploadImageViaApi(
       method: "POST",
       body,
     });
-
-    if (response.status === 413) {
-      return await tryDirectCloudinaryUpload(file, options?.folder);
-    }
 
     const { json, rawText } = await readParsedResponse(response);
 
