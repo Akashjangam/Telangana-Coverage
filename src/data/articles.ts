@@ -330,6 +330,42 @@ export const getHomepageData = cache(async (locale: Locale) =>
   fetchHomepageDataCached(locale)
 );
 
+const fetchTrendingArticlesCached = unstable_cache(
+  async (locale: Locale, limit: number): Promise<PublishedArticle[]> => {
+    try {
+      const supabase = createPublicClient();
+      const nowIso = new Date().toISOString();
+
+      const { data, error } = await supabase
+        .from("articles")
+        .select(ARTICLE_SELECT)
+        .eq("status", "published")
+        .lte("published_at", nowIso)
+        .eq("article_translations.locale", locale)
+        .order("view_count", { ascending: false })
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(limit);
+
+      if (error || !data) {
+        return [];
+      }
+
+      return (data as unknown as RawArticleRow[])
+        .map((row) => mapRawArticle(row, locale))
+        .filter((item): item is PublishedArticle => item !== null);
+    } catch {
+      return [];
+    }
+  },
+  ["public-trending-articles"],
+  { revalidate: 60, tags: [CACHE_TAGS.articles] }
+);
+
+export const getTrendingArticles = cache(
+  async (locale: Locale, limit = 5): Promise<PublishedArticle[]> =>
+    fetchTrendingArticlesCached(locale, limit)
+);
+
 function sanitizePostgrestSearch(raw: string): string {
   return raw.replace(/[%_,()]/g, " ").trim();
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DistrictDirectoryExplorer } from "@/components/districts/DistrictDirectoryExplorer";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
@@ -9,10 +10,15 @@ export const revalidate = 60;
 
 export default async function DistrictsDirectoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ region?: string }>;
 }) {
-  const { locale } = await params;
+  const [{ locale }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
 
   if (!isValidLocale(locale)) {
     notFound();
@@ -20,8 +26,14 @@ export default async function DistrictsDirectoryPage({
 
   const isTelugu = locale === "te";
   const dbDistricts = await getActiveDistricts();
-  const districts =
-    dbDistricts.length > 0 ? dbDistricts : TELANGANA_DISTRICTS;
+  const districts = (
+    dbDistricts.length > 0 ? dbDistricts : TELANGANA_DISTRICTS
+  ).map((d) => ({
+    slug: d.slug,
+    name_en: d.name_en,
+    name_te: d.name_te,
+    region: d.region ?? null,
+  }));
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 space-y-8">
@@ -44,32 +56,11 @@ export default async function DistrictsDirectoryPage({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {districts.map((district, index) => (
-          <Link
-            key={district.slug}
-            href={`/${locale}/districts/${district.slug}`}
-            className="group flex flex-col justify-between rounded-lg border border-tc-border bg-tc-white p-4 transition-all hover:border-tc-red hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-400">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              {district.region && (
-                <span className="rounded bg-tc-surface px-2 py-0.5 text-[11px] font-medium text-tc-ink-muted">
-                  {district.region}
-                </span>
-              )}
-            </div>
-            <h2 className="mt-3 text-base font-bold text-tc-black group-hover:text-tc-red">
-              {isTelugu ? district.name_te : district.name_en}
-            </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              {isTelugu ? district.name_en : district.name_te}
-            </p>
-          </Link>
-        ))}
-      </div>
+      <DistrictDirectoryExplorer
+        locale={locale}
+        districts={districts}
+        initialRegion={resolvedSearchParams.region}
+      />
 
       <AdSlot placement="footer_banner" locale={locale} />
     </div>

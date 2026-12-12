@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SectionHeader } from "@/components/home/SectionHeader";
 import { ArticleCard } from "@/components/news/ArticleCard";
+import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { AdSlot } from "@/components/shared/AdSlot";
 import {
   getHomepageData,
+  getTrendingArticles,
   HOMEPAGE_CATEGORY_SLUGS,
   type HomepageCategorySlug,
 } from "@/data/articles";
@@ -50,9 +52,10 @@ export default async function HomePage({
 
   const isTelugu = locale === "te";
 
-  const [homepageData, liveStream, videos, dbDistricts] =
+  const [homepageData, trendingArticles, liveStream, videos, dbDistricts] =
     await Promise.all([
       getHomepageData(locale),
+      getTrendingArticles(locale, 5),
       getActiveLiveStream(),
       getPublishedVideos(4),
       getActiveDistricts(),
@@ -276,6 +279,8 @@ export default async function HomePage({
 
           <AdSlot placement="sidebar_top" locale={locale} />
 
+          <TrendingWidget articles={trendingArticles} locale={locale} />
+
           {/* 33-Districts Directory Card */}
           <section
             aria-label={
@@ -307,6 +312,9 @@ export default async function HomePage({
           <AdSlot placement="sidebar_bottom" locale={locale} />
         </aside>
       </div>
+
+      {/* In-Feed Homepage Banner Ad (collapses cleanly when unscheduled) */}
+      <AdSlot placement="homepage_in_feed" locale={locale} hideWhenEmpty />
 
       {/* Category-Grouped Sections */}
       {otherCategorySlugs.length > 0 && (

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { SectionHeader } from "@/components/home/SectionHeader";
 import { ArticleCard } from "@/components/news/ArticleCard";
+import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { ShareButtons } from "@/components/shared/ShareButtons";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
@@ -15,6 +16,7 @@ import {
 import {
   getArticleBySlug,
   getHomepageData,
+  getTrendingArticles,
   incrementArticleViews,
 } from "@/data/articles";
 import { isValidLocale } from "@/i18n/config";
@@ -88,9 +90,10 @@ export default async function ArticleDetailPage({
     notFound();
   }
 
-  const [detail, homepageData] = await Promise.all([
+  const [detail, homepageData, trendingArticles] = await Promise.all([
     getArticleBySlug(locale, slug),
     getHomepageData(locale),
+    getTrendingArticles(locale, 6),
   ]);
 
   if (!detail) {
@@ -159,6 +162,10 @@ export default async function ArticleDetailPage({
       return true;
     })
     .slice(0, 6);
+
+  const trendingSidebarArticles = trendingArticles
+    .filter((item) => item.id !== article.id)
+    .slice(0, 5);
 
   const newsArticleJsonLd = {
     "@context": "https://schema.org",
@@ -452,6 +459,8 @@ export default async function ArticleDetailPage({
         {/* Sidebar: Related & Same-District Articles */}
         <aside className="space-y-5 lg:col-span-4">
           <AdSlot placement="sidebar_top" locale={locale} />
+
+          <TrendingWidget articles={trendingSidebarArticles} locale={locale} />
 
           {relatedArticles.length > 0 && (
             <section className="rounded-md border border-tc-border bg-tc-white p-3.5">

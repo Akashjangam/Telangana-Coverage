@@ -7,6 +7,7 @@ import type { AdPlacement } from "@/types/database";
 interface AdSlotProps {
   placement: AdPlacement;
   locale: Locale;
+  hideWhenEmpty?: boolean;
   className?: string;
 }
 
@@ -27,8 +28,8 @@ const PLACEMENT_DIMENSIONS: Record<
     labelTe: "హోమ్‌పేజీ సైడ్‌బార్ ప్రకటన (300×250)",
   },
   homepage_in_feed: {
-    container: "min-h-[120px] w-full",
-    sizes: "(max-width: 1024px) 100vw, 728px",
+    container: "h-[100px] w-full max-w-[728px] sm:h-[120px]",
+    sizes: "(max-width: 768px) 100vw, 728px",
     labelEn: "Homepage In-Feed Ad Slot",
     labelTe: "హోమ్‌పేజీ ఫీడ్ ప్రకటన స్థలం",
   },
@@ -84,12 +85,20 @@ function isSafeTargetUrl(url: string): boolean {
   );
 }
 
-export async function AdSlot({ placement, locale, className }: AdSlotProps) {
+export async function AdSlot({
+  placement,
+  locale,
+  hideWhenEmpty = false,
+  className,
+}: AdSlotProps) {
   const ad = await getActiveAdByPlacement(placement);
   const isTelugu = locale === "te";
   const spec = PLACEMENT_DIMENSIONS[placement];
 
   if (!ad || !isSafeTargetUrl(ad.target_url)) {
+    if (hideWhenEmpty) {
+      return null;
+    }
     return (
       <div
         aria-label={isTelugu ? "ప్రకటన స్థలం" : "Advertisement slot"}
