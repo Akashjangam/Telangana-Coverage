@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LocaleAlternateProvider } from "@/components/shared/LanguageSwitcher";
+import { getActiveCategories } from "@/data/taxonomy";
 import { isValidLocale, SUPPORTED_LOCALES } from "@/i18n/config";
 
 export function generateStaticParams() {
@@ -62,15 +63,17 @@ export default async function LocaleLayout({
     notFound();
   }
 
+  const categories = await getActiveCategories();
+
   return (
     <div
       lang={locale}
       className="min-h-screen flex flex-col bg-tc-white text-tc-black font-sans antialiased"
     >
       <LocaleAlternateProvider>
-        <Header locale={locale} />
+        <Header locale={locale} categories={categories} />
         <main className="flex-1">{children}</main>
-        <Footer locale={locale} />
+        <Footer locale={locale} categories={categories} />
       </LocaleAlternateProvider>
     </div>
   );

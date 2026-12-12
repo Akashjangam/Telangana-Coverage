@@ -1,29 +1,28 @@
 import Link from "next/link";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import { getPublicSiteSettings } from "@/data/site-settings";
+import { getActiveCategories } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
+import { DEFAULT_ACTIVE_CATEGORIES } from "@/lib/constants/telangana";
+import type { Category } from "@/types/database";
 
 interface FooterProps {
   locale: Locale;
+  categories?: Category[];
 }
 
-const FOOTER_SECTIONS: ReadonlyArray<{
-  slug: string;
-  labelTe: string;
-  labelEn: string;
-}> = [
-  { slug: "telangana", labelTe: "తెలంగాణ", labelEn: "Telangana" },
-  { slug: "politics", labelTe: "రాజకీయాలు", labelEn: "Politics" },
-  { slug: "hyderabad", labelTe: "హైదరాబాద్", labelEn: "Hyderabad" },
-  { slug: "districts", labelTe: "జిల్లాలు", labelEn: "Districts" },
-  { slug: "agriculture", labelTe: "వ్యవసాయం", labelEn: "Agriculture" },
-  { slug: "education-jobs", labelTe: "విద్య & ఉద్యోగాలు", labelEn: "Education & Jobs" },
-];
-
-export async function Footer({ locale }: FooterProps) {
+export async function Footer({ locale, categories }: FooterProps) {
   const isTelugu = locale === "te";
   const currentYear = new Date().getFullYear();
-  const siteSettings = await getPublicSiteSettings();
+  const [siteSettings, resolvedCategories] = await Promise.all([
+    getPublicSiteSettings(),
+    categories ? Promise.resolve(categories) : getActiveCategories(),
+  ]);
+  const footerCategories = (
+    resolvedCategories.length > 0
+      ? resolvedCategories
+      : DEFAULT_ACTIVE_CATEGORIES
+  ).slice(0, 12);
   const footerAbout = isTelugu
     ? siteSettings.footerAboutTe ||
       "తెలంగాణలోని 33 జిల్లాల తాజా వార్తలు, రాజకీయ విశ్లేషణలు, లైవ్ టీవీ మరియు ప్రత్యేక కథనాలు."
@@ -51,7 +50,7 @@ export async function Footer({ locale }: FooterProps) {
             {isTelugu ? "ప్రధాన విభాగాలు" : "Sections"}
           </h3>
           <ul className="mt-3 grid grid-cols-2 gap-2 text-sm text-zinc-400">
-            {FOOTER_SECTIONS.map((item) => (
+            {footerCategories.map((item) => (
               <li key={item.slug}>
                 <Link
                   href={
@@ -61,7 +60,7 @@ export async function Footer({ locale }: FooterProps) {
                   }
                   className="transition-colors hover:text-tc-white"
                 >
-                  {isTelugu ? item.labelTe : item.labelEn}
+                  {isTelugu ? item.name_te : item.name_en}
                 </Link>
               </li>
             ))}

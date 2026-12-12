@@ -4,38 +4,28 @@ import { AdSlot } from "@/components/shared/AdSlot";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import { getPublicSiteSettings } from "@/data/site-settings";
+import { getActiveCategories } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
+import { DEFAULT_ACTIVE_CATEGORIES } from "@/lib/constants/telangana";
 import { formatIstDate } from "@/lib/utils/date";
+import type { Category } from "@/types/database";
 
 interface HeaderProps {
   locale: Locale;
+  categories?: Category[];
 }
 
-const NAV_CATEGORIES: ReadonlyArray<{
-  slug: string;
-  labelTe: string;
-  labelEn: string;
-}> = [
-  { slug: "", labelTe: "హోమ్", labelEn: "Home" },
-  { slug: "telangana", labelTe: "తెలంగాణ", labelEn: "Telangana" },
-  { slug: "politics", labelTe: "రాజకీయాలు", labelEn: "Politics" },
-  { slug: "hyderabad", labelTe: "హైదరాబాద్", labelEn: "Hyderabad" },
-  { slug: "districts", labelTe: "జిల్లాలు", labelEn: "Districts" },
-  { slug: "national", labelTe: "జాతీయం", labelEn: "National" },
-  { slug: "international", labelTe: "అంతర్జాతీయం", labelEn: "International" },
-  { slug: "business", labelTe: "వ్యాపారం", labelEn: "Business" },
-  { slug: "agriculture", labelTe: "వ్యవసాయం", labelEn: "Agriculture" },
-  { slug: "education-jobs", labelTe: "విద్య & ఉద్యోగాలు", labelEn: "Education & Jobs" },
-  { slug: "crime", labelTe: "క్రైమ్", labelEn: "Crime" },
-  { slug: "cinema", labelTe: "సినిమా", labelEn: "Cinema" },
-  { slug: "sports", labelTe: "క్రీడలు", labelEn: "Sports" },
-  { slug: "technology", labelTe: "టెక్నాలజీ", labelEn: "Technology" },
-];
-
-export async function Header({ locale }: HeaderProps) {
+export async function Header({ locale, categories }: HeaderProps) {
   const isTelugu = locale === "te";
   const istDate = `${formatIstDate(new Date(), locale, { includeWeekday: true })} (IST)`;
-  const siteSettings = await getPublicSiteSettings();
+  const [siteSettings, resolvedCategories] = await Promise.all([
+    getPublicSiteSettings(),
+    categories ? Promise.resolve(categories) : getActiveCategories(),
+  ]);
+  const navCategories =
+    resolvedCategories.length > 0
+      ? resolvedCategories
+      : DEFAULT_ACTIVE_CATEGORIES;
 
   return (
     <header className="w-full max-w-full bg-tc-white">
@@ -115,20 +105,24 @@ export async function Header({ locale }: HeaderProps) {
         className="sticky top-0 z-40 border-b border-tc-red-dark bg-tc-red text-tc-white shadow-xs"
       >
         <div className="mx-auto flex max-w-7xl items-center gap-0.5 overflow-x-auto px-3 py-1.5 sm:px-4 no-scrollbar">
-          {NAV_CATEGORIES.map((category) => {
+          <Link
+            href={`/${locale}`}
+            className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
+          >
+            {isTelugu ? "హోమ్" : "Home"}
+          </Link>
+          {navCategories.map((category) => {
             const href =
               category.slug === "districts"
                 ? `/${locale}/districts`
-                : category.slug
-                  ? `/${locale}/categories/${category.slug}`
-                  : `/${locale}`;
+                : `/${locale}/categories/${category.slug}`;
             return (
               <Link
-                key={category.slug || "home"}
+                key={category.slug}
                 href={href}
                 className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
               >
-                {isTelugu ? category.labelTe : category.labelEn}
+                {isTelugu ? category.name_te : category.name_en}
               </Link>
             );
           })}

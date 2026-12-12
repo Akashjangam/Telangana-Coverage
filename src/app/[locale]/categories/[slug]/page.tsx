@@ -5,7 +5,7 @@ import { AdSlot } from "@/components/shared/AdSlot";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import { Pagination } from "@/components/shared/Pagination";
 import { getPaginatedArticles } from "@/data/articles";
-import { getCategoryBySlug } from "@/data/taxonomy";
+import { getCategoryBySlug, resolveCategorySlugAlias } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { CATEGORY_FALLBACK_LABELS } from "@/lib/constants/telangana";
 
@@ -41,7 +41,9 @@ export default async function CategoryDetailPage({
     }),
   ]);
 
-  const fallbackLabel = CATEGORY_FALLBACK_LABELS[slug];
+  const fallbackLabel =
+    CATEGORY_FALLBACK_LABELS[slug] ??
+    CATEGORY_FALLBACK_LABELS[resolveCategorySlugAlias(slug)];
   if (!category && !fallbackLabel) {
     notFound();
   }

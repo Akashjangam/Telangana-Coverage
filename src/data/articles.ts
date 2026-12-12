@@ -1,6 +1,11 @@
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
+import {
+  getActiveCategories,
+  getActiveDistricts,
+  getMatchingCategoryIds,
+  resolveCategorySlugAlias,
+} from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
 import { CACHE_TAGS } from "@/lib/cache/tags";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -53,23 +58,19 @@ export interface PublishedArticle {
 
 export const HOMEPAGE_CATEGORY_SLUGS = [
   "telangana",
+  "local-news",
   "politics",
   "crime",
   "education",
-  "government-jobs",
+  "jobs",
   "agriculture",
   "business",
   "sports",
   "entertainment",
+  "technology",
 ] as const;
 
 export type HomepageCategorySlug = (typeof HOMEPAGE_CATEGORY_SLUGS)[number];
-
-const CATEGORY_SLUG_ALIASES: Record<string, string[]> = {
-  education: ["education", "education-jobs"],
-  "government-jobs": ["government-jobs", "education-jobs"],
-  entertainment: ["entertainment", "cinema"],
-};
 
 export interface HomepageData {
   leadStory: PublishedArticle | null;
@@ -224,14 +225,16 @@ function createEmptyCategoryStories(): Record<
 > {
   return {
     telangana: [],
+    "local-news": [],
     politics: [],
     crime: [],
     education: [],
-    "government-jobs": [],
+    jobs: [],
     agriculture: [],
     business: [],
     sports: [],
     entertainment: [],
+    technology: [],
   };
 }
 
@@ -246,10 +249,12 @@ const fetchHomepageDataCached = unstable_cache(
 
     try {
       const supabase = createPublicClient();
+      const nowIso = new Date().toISOString();
       const { data, error } = await supabase
         .from("articles")
         .select(ARTICLE_SELECT)
         .eq("status", "published")
+        .lte("published_at", nowIso)
         .eq("article_translations.locale", locale)
         .order("published_at", { ascending: false, nullsFirst: false })
         .limit(60);
@@ -300,9 +305,10 @@ const fetchHomepageDataCached = unstable_cache(
       const categoryStories = createEmptyCategoryStories();
 
       for (const slugKey of HOMEPAGE_CATEGORY_SLUGS) {
-        const acceptedSlugs = CATEGORY_SLUG_ALIASES[slugKey] ?? [slugKey];
         categoryStories[slugKey] = mapped
-          .filter((item) => acceptedSlugs.includes(item.category.slug))
+          .filter(
+            (item) => resolveCategorySlugAlias(item.category.slug) === slugKey
+          )
           .slice(0, 4);
       }
 
@@ -359,16 +365,12 @@ async function queryPaginatedArticles({
       districtSlug ? getActiveDistricts() : Promise.resolve([]),
     ]);
 
-    let categoryId: string | null = null;
+    let categoryIds: string[] = [];
     if (categorySlug) {
-      const acceptedSlugs = CATEGORY_SLUG_ALIASES[categorySlug] ?? [
-        categorySlug,
-      ];
-      const match = categories.find((c) => acceptedSlugs.includes(c.slug));
-      if (!match) {
+      categoryIds = getMatchingCategoryIds(categories, categorySlug);
+      if (categoryIds.length === 0) {
         return emptyResult;
       }
-      categoryId = match.id;
     }
 
     let districtId: string | null = null;
@@ -380,14 +382,18 @@ async function queryPaginatedArticles({
       districtId = match.id;
     }
 
+    const nowIso = new Date().toISOString();
     let query = supabase
       .from("articles")
       .select(ARTICLE_SELECT, { count: "exact" })
       .eq("status", "published")
+      .lte("published_at", nowIso)
       .eq("article_translations.locale", locale);
 
-    if (categoryId) {
-      query = query.eq("category_id", categoryId);
+    if (categoryIds.length === 1) {
+      query = query.eq("category_id", categoryIds[0]);
+    } else if (categoryIds.length > 1) {
+      query = query.in("category_id", categoryIds);
     }
 
     if (districtId) {
@@ -484,6 +490,7 @@ const fetchArticleBySlugCached = unstable_cache(
         .eq("slug", slug)
         .maybeSingle();
 
+      const nowIso = new Date().toISOString();
       let articleQuery = supabase
         .from("articles")
         .select(
@@ -529,7 +536,8 @@ const fetchArticleBySlugCached = unstable_cache(
           )
         `
         )
-        .eq("status", "published");
+        .eq("status", "published")
+        .lte("published_at", nowIso);
 
       if (translationHit?.article_id) {
         articleQuery = articleQuery.eq("id", translationHit.article_id);
@@ -568,6 +576,7 @@ const fetchArticleBySlugCached = unstable_cache(
           .from("articles")
           .select(ARTICLE_SELECT)
           .eq("status", "published")
+          .lte("published_at", nowIso)
           .eq("category_id", article.category.id)
           .eq("article_translations.locale", locale)
           .neq("id", article.id)
@@ -578,6 +587,7 @@ const fetchArticleBySlugCached = unstable_cache(
               .from("articles")
               .select(ARTICLE_SELECT)
               .eq("status", "published")
+              .lte("published_at", nowIso)
               .eq("district_id", article.district.id)
               .eq("article_translations.locale", locale)
               .neq("id", article.id)

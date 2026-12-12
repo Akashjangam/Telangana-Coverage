@@ -41,11 +41,36 @@ export const TELANGANA_DISTRICTS: ReadonlyArray<DistrictFallbackItem> = [
   { slug: "yadadri-bhuvanagiri", name_te: "యాదాద్రి భువనగిరి", name_en: "Yadadri Bhuvanagiri", region: "Central Telangana" },
 ];
 
+export interface CategoryFallbackItem {
+  slug: string;
+  name_te: string;
+  name_en: string;
+}
+
+export const DEFAULT_ACTIVE_CATEGORIES: ReadonlyArray<CategoryFallbackItem> = [
+  { slug: "telangana", name_te: "తెలంగాణ", name_en: "Telangana" },
+  { slug: "local-news", name_te: "స్థానిక వార్తలు", name_en: "Local News" },
+  { slug: "politics", name_te: "రాజకీయాలు", name_en: "Politics" },
+  { slug: "crime", name_te: "క్రైమ్", name_en: "Crime" },
+  { slug: "education", name_te: "విద్య", name_en: "Education" },
+  { slug: "jobs", name_te: "ఉద్యోగాలు", name_en: "Jobs" },
+  { slug: "agriculture", name_te: "వ్యవసాయం", name_en: "Agriculture" },
+  { slug: "business", name_te: "వ్యాపారం", name_en: "Business" },
+  { slug: "sports", name_te: "క్రీడలు", name_en: "Sports" },
+  { slug: "entertainment", name_te: "వినోదం", name_en: "Entertainment" },
+  { slug: "technology", name_te: "టెక్నాలజీ", name_en: "Technology" },
+  { slug: "hyderabad", name_te: "హైదరాబాద్", name_en: "Hyderabad" },
+  { slug: "districts", name_te: "జిల్లాలు", name_en: "Districts" },
+  { slug: "national", name_te: "జాతీయం", name_en: "National" },
+  { slug: "international", name_te: "అంతర్జాతీయం", name_en: "International" },
+];
+
 export const CATEGORY_FALLBACK_LABELS: Record<
   string,
   { te: string; en: string }
 > = {
   telangana: { te: "తెలంగాణ", en: "Telangana" },
+  "local-news": { te: "స్థానిక వార్తలు", en: "Local News" },
   politics: { te: "రాజకీయాలు", en: "Politics" },
   hyderabad: { te: "హైదరాబాద్", en: "Hyderabad" },
   districts: { te: "జిల్లాలు", en: "Districts" },
@@ -53,12 +78,13 @@ export const CATEGORY_FALLBACK_LABELS: Record<
   international: { te: "అంతర్జాతీయం", en: "International" },
   business: { te: "వ్యాపారం", en: "Business" },
   agriculture: { te: "వ్యవసాయం", en: "Agriculture" },
-  "education-jobs": { te: "విద్య & ఉద్యోగాలు", en: "Education & Jobs" },
+  "education-jobs": { te: "విద్య", en: "Education" },
   education: { te: "విద్య", en: "Education" },
-  "government-jobs": { te: "ప్రభుత్వ ఉద్యోగాలు", en: "Government Jobs" },
-  crime: { te: "నేరం", en: "Crime" },
-  cinema: { te: "సినిమా", en: "Cinema" },
-  entertainment: { te: "వినోదం & సినిమా", en: "Entertainment" },
+  jobs: { te: "ఉద్యోగాలు", en: "Jobs" },
+  "government-jobs": { te: "ఉద్యోగాలు", en: "Jobs" },
+  crime: { te: "క్రైమ్", en: "Crime" },
+  cinema: { te: "వినోదం", en: "Entertainment" },
+  entertainment: { te: "వినోదం", en: "Entertainment" },
   sports: { te: "క్రీడలు", en: "Sports" },
   technology: { te: "టెక్నాలజీ", en: "Technology" },
 };

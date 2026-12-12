@@ -26,14 +26,16 @@ const CATEGORY_LABELS: Record<
   { te: string; en: string }
 > = {
   telangana: { te: "తెలంగాణ", en: "Telangana" },
+  "local-news": { te: "స్థానిక వార్తలు", en: "Local News" },
   politics: { te: "రాజకీయాలు", en: "Politics" },
   crime: { te: "క్రైమ్", en: "Crime" },
   education: { te: "విద్య", en: "Education" },
-  "government-jobs": { te: "ప్రభుత్వ ఉద్యోగాలు", en: "Government Jobs" },
+  jobs: { te: "ఉద్యోగాలు", en: "Jobs" },
   agriculture: { te: "వ్యవసాయం", en: "Agriculture" },
   business: { te: "వ్యాపారం", en: "Business" },
   sports: { te: "క్రీడలు", en: "Sports" },
-  entertainment: { te: "వినోదం & సినిమా", en: "Entertainment" },
+  entertainment: { te: "వినోదం", en: "Entertainment" },
+  technology: { te: "టెక్నాలజీ", en: "Technology" },
 };
 
 export default async function HomePage({

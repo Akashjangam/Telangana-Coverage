@@ -50,6 +50,33 @@ const fetchActiveDistrictsCached = unstable_cache(
   { revalidate: 60, tags: [CACHE_TAGS.taxonomy] }
 );
 
+export const CATEGORY_SLUG_ALIASES: Record<string, string> = {
+  cinema: "entertainment",
+  "government-jobs": "jobs",
+  "education-jobs": "education",
+};
+
+export function resolveCategorySlugAlias(slug: string): string {
+  const normalized = slug.trim().toLowerCase();
+  return CATEGORY_SLUG_ALIASES[normalized] ?? normalized;
+}
+
+export function getMatchingCategoryIds(
+  categories: Category[],
+  slug: string
+): string[] {
+  const normalized = slug.trim().toLowerCase();
+  const canonical = resolveCategorySlugAlias(normalized);
+  return categories
+    .filter(
+      (cat) =>
+        cat.slug === normalized ||
+        cat.slug === canonical ||
+        resolveCategorySlugAlias(cat.slug) === canonical
+    )
+    .map((cat) => cat.id);
+}
+
 export const getActiveCategories = cache(fetchActiveCategoriesCached);
 
 export const getActiveDistricts = cache(fetchActiveDistrictsCached);
@@ -57,7 +84,14 @@ export const getActiveDistricts = cache(fetchActiveDistrictsCached);
 export const getCategoryBySlug = cache(
   async (slug: string): Promise<Category | null> => {
     const categories = await getActiveCategories();
-    return categories.find((cat) => cat.slug === slug) ?? null;
+    const normalized = slug.trim().toLowerCase();
+    const canonical = resolveCategorySlugAlias(normalized);
+    return (
+      categories.find((cat) => cat.slug === normalized) ??
+      categories.find((cat) => cat.slug === canonical) ??
+      categories.find((cat) => resolveCategorySlugAlias(cat.slug) === canonical) ??
+      null
+    );
   }
 );
 
