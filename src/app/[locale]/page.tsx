@@ -80,25 +80,22 @@ export default async function HomePage({
   const latestGridStories = homepageData.latestStories.slice(0, 9);
   const sidebarLatestStories = homepageData.latestStories.slice(0, 6);
   const telanganaStories = homepageData.categoryStories.telangana;
+  const telanganaLead = telanganaStories[0] ?? null;
+  const telanganaMore = telanganaStories.slice(1);
   const otherCategorySlugs = HOMEPAGE_CATEGORY_SLUGS.filter(
     (slug) =>
       slug !== "telangana" && homepageData.categoryStories[slug].length > 0
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-3 py-3 sm:px-4 sm:py-5">
-      {/* Full-Width WhatsApp Community CTA Banner */}
-      <WhatsAppChannelBanner
-        locale={locale}
-        whatsappUrl={siteSettings.whatsappChannelUrl}
-      />
+    <div className="mx-auto max-w-7xl space-y-6 px-3 py-4 sm:px-4 sm:py-6">
+      {/* 1. Visible Top Leaderboard Ad Slot (renders Branded House Banner when unscheduled) */}
+      <AdSlot placement="homepage_hero_top" locale={locale} />
 
-      {/* 2-Column Editorial Grid (~68% Left Column / ~32% Right Sidebar) */}
+      {/* 2. Original Split-Hero Bento & Editorial 2-Column Grid (~68% Main / ~32% Sidebar) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Main Editorial Column (lg:col-span-8) */}
         <div className="space-y-6 lg:col-span-8">
-          {/* Top Hero In-Feed Banner Ad (collapses cleanly when unscheduled) */}
-          <AdSlot placement="homepage_in_feed" locale={locale} hideWhenEmpty />
-
           {/* MAIN NEWS Interactive Hero Carousel */}
           <MainNewsCarousel
             articles={homepageData.heroSlides}
@@ -123,7 +120,7 @@ export default async function HomePage({
                 ))}
               </div>
             ) : (
-              <div className="rounded-md border border-dashed border-tc-border bg-tc-surface p-5 text-center text-sm text-tc-ink-muted">
+              <div className="rounded-md border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-600">
                 {isTelugu
                   ? "తాజా వార్తలు ప్రచురించబడిన వెంటనే ఇక్కడ కనిపిస్తాయి."
                   : "Latest published news updates will appear here."}
@@ -131,72 +128,113 @@ export default async function HomePage({
             )}
           </section>
 
-          {/* Telangana State News Block */}
+          {/* 2. Visible Mid-Feed Ad Banner between LATEST and Telangana State News */}
+          <AdSlot placement="homepage_in_feed" locale={locale} />
+
+          {/* Telangana State News (Horizontal Featured + List Layout) */}
           <section className="space-y-3">
             <SectionHeader
               title={isTelugu ? "తెలంగాణ రాష్ట్ర వార్తలు" : "Telangana State News"}
               href={`/${locale}/categories/telangana`}
               viewAllLabel={isTelugu ? "మరిన్ని →" : "View All →"}
             />
-            {telanganaStories.length > 0 ? (
-              <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
-                {telanganaStories.map((story) => (
-                  <ArticleCard
-                    key={story.id}
-                    article={story}
-                    variant="compact"
-                  />
-                ))}
+            {telanganaLead ? (
+              <div className="space-y-3">
+                <ArticleCard article={telanganaLead} variant="horizontal" />
+                {telanganaMore.length > 0 && (
+                  <div className="grid grid-cols-1 gap-x-5 rounded-md border border-slate-200 bg-white px-3.5 py-1 sm:grid-cols-2">
+                    {telanganaMore.map((story) => (
+                      <ArticleCard
+                        key={story.id}
+                        article={story}
+                        variant="compact"
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="rounded-md border border-dashed border-tc-border bg-tc-surface p-5 text-center text-sm text-tc-ink-muted">
+              <div className="rounded-md border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-600">
                 {isTelugu
                   ? "తెలంగాణ రాష్ట్ర విభాగంలోని కథనాలు ఇక్కడ ప్రదర్శించబడతాయి."
                   : "Statewide Telangana reports will appear here."}
               </div>
             )}
           </section>
+
+          {/* YouTube Video Bulletins inside Main Content Column */}
+          <section className="space-y-3">
+            <SectionHeader
+              title={isTelugu ? "తాజా వీడియో వార్తలు" : "YouTube Video Bulletins"}
+              href={`/${locale}/videos`}
+              viewAllLabel={isTelugu ? "అన్ని వీడియోలు →" : "View All →"}
+            />
+
+            {videos.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {videos.map((video) => {
+                  const embedUrl = getYouTubeEmbedUrl(
+                    video.youtube_url || video.youtube_video_id
+                  );
+                  const title = isTelugu ? video.title_te : video.title_en;
+                  return (
+                    <article
+                      key={video.id}
+                      className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xs"
+                    >
+                      <div className="aspect-video w-full bg-[#0F172A]">
+                        {embedUrl ? (
+                          <iframe
+                            src={embedUrl}
+                            title={title}
+                            className="h-full w-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        ) : null}
+                      </div>
+                      <div className="p-3">
+                        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-[#0F172A]">
+                          {title}
+                        </h3>
+                        <time
+                          dateTime={video.published_at}
+                          className="mt-1 block text-[11px] text-slate-500"
+                        >
+                          {formatIstDateTime(video.published_at, locale)}
+                        </time>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-md border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-600">
+                {isTelugu
+                  ? "వీడియో గ్యాలరీలో కొత్త YouTube వార్తలు జోడించబడినప్పుడు ఇక్కడ కనిపిస్తాయి."
+                  : "Curated YouTube news videos will appear here once published."}
+              </div>
+            )}
+          </section>
         </div>
 
-        {/* Right Sidebar (lg:col-span-4): TRENDING + Sidebar Ad + LATEST + Live TV + Districts */}
+        {/* Right Sidebar (lg:col-span-4): Live TV -> WhatsApp Card -> sidebar_top Ad -> TRENDING -> LATEST UPDATES -> 33 Districts */}
         <aside className="space-y-5 lg:col-span-4">
-          {/* 1. TRENDING Widget */}
-          <TrendingWidget
-            articles={trendingArticles}
-            locale={locale}
-            title={isTelugu ? "ట్రెండింగ్" : "TRENDING"}
-            maxItems={6}
-            showRank
-          />
-
-          {/* Sidebar Top Ad Slot (collapses cleanly when unscheduled) */}
-          <AdSlot placement="sidebar_top" locale={locale} hideWhenEmpty />
-
-          {/* 2. LATEST UPDATES Sidebar List */}
-          <TrendingWidget
-            articles={sidebarLatestStories}
-            locale={locale}
-            title={isTelugu ? "తాజా అప్‌డేట్స్" : "LATEST"}
-            viewAllHref={`/${locale}/news`}
-            maxItems={6}
-            showRank={false}
-          />
-
-          {/* Live TV Widget */}
+          {/* 1. YouTube Live TV Card */}
           <section
             id="live-tv"
-            className="overflow-hidden rounded-md border border-tc-border bg-tc-black text-tc-white"
+            className="overflow-hidden rounded-md border border-slate-800 bg-[#0F172A] text-white shadow-xs"
           >
-            <div className="flex items-center justify-between border-b border-zinc-800 px-3.5 py-2.5">
+            <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-tc-red animate-pulse" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626] animate-pulse" />
                 <h2 className="text-xs font-extrabold uppercase tracking-wider sm:text-sm">
                   {isTelugu ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ" : "YouTube Live TV"}
                 </h2>
               </div>
               <Link
                 href={`/${locale}/live`}
-                className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-tc-success hover:bg-zinc-700"
+                className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-emerald-400 hover:bg-slate-700"
               >
                 {liveEmbedUrl
                   ? isTelugu
@@ -221,25 +259,25 @@ export default async function HomePage({
                     allowFullScreen
                   />
                 </div>
-                <p className="px-3.5 py-2 text-xs font-medium text-zinc-200">
+                <p className="px-3.5 py-2 text-xs font-medium text-slate-200">
                   {isTelugu ? liveStream.title_te : liveStream.title_en}
                 </p>
               </div>
             ) : (
-              <div className="flex aspect-video w-full flex-col items-center justify-center bg-zinc-900 px-4 text-center">
-                <p className="text-sm font-semibold text-zinc-200">
+              <div className="flex aspect-video w-full flex-col items-center justify-center bg-slate-900 px-4 text-center">
+                <p className="text-sm font-semibold text-slate-100">
                   {isTelugu
                     ? "YouTube లైవ్ స్ట్రీమ్ ప్లేయర్"
                     : "YouTube Live Stream Container"}
                 </p>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-slate-400">
                   {isTelugu
                     ? "ప్రస్తుతం లైవ్ ప్రసారం ఆఫ్‌లో ఉంది. తాజా వీడియోల కోసం వీడియో గ్యాలరీ చూడండి."
                     : "No active live broadcast right now. Watch latest bulletins in Video Gallery."}
                 </p>
                 <Link
                   href={`/${locale}/videos`}
-                  className="mt-3 rounded bg-tc-red px-3 py-1.5 text-xs font-semibold text-tc-white hover:bg-tc-red-dark"
+                  className="mt-3 rounded bg-[#DC2626] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#B91C1C]"
                 >
                   {isTelugu ? "వీడియోలు చూడండి" : "Watch Videos"}
                 </Link>
@@ -247,12 +285,41 @@ export default async function HomePage({
             )}
           </section>
 
-          {/* 33-Districts Directory Card */}
+          {/* 2. Sidebar WhatsApp Community Card */}
+          <WhatsAppChannelBanner
+            locale={locale}
+            whatsappUrl={siteSettings.whatsappChannelUrl}
+            variant="card"
+          />
+
+          {/* 3. Visible Sidebar Ad Slot (renders Branded House Banner when unscheduled) */}
+          <AdSlot placement="sidebar_top" locale={locale} />
+
+          {/* 4. TRENDING Widget */}
+          <TrendingWidget
+            articles={trendingArticles}
+            locale={locale}
+            title={isTelugu ? "ట్రెండింగ్" : "TRENDING"}
+            maxItems={6}
+            showRank
+          />
+
+          {/* 5. LATEST UPDATES Sidebar List */}
+          <TrendingWidget
+            articles={sidebarLatestStories}
+            locale={locale}
+            title={isTelugu ? "తాజా అప్‌డేట్స్" : "LATEST UPDATES"}
+            viewAllHref={`/${locale}/news`}
+            maxItems={6}
+            showRank={false}
+          />
+
+          {/* 6. 33-Districts Directory Card */}
           <section
             aria-label={
               isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"
             }
-            className="rounded-md border border-tc-border bg-tc-white p-3.5"
+            className="rounded-md border border-slate-200 bg-white p-3.5 shadow-2xs"
           >
             <SectionHeader
               title={isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"}
@@ -266,7 +333,7 @@ export default async function HomePage({
                 <li key={district.slug}>
                   <Link
                     href={`/${locale}/districts/${district.slug}`}
-                    className="block truncate rounded border border-tc-border bg-tc-surface px-2.5 py-1 font-medium text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
+                    className="block truncate rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-medium text-[#0F172A] transition-colors hover:border-[#DC2626] hover:text-[#DC2626]"
                   >
                     {isTelugu ? district.name_te : district.name_en}
                   </Link>
@@ -274,14 +341,12 @@ export default async function HomePage({
               ))}
             </ul>
           </section>
-
-          <AdSlot placement="sidebar_bottom" locale={locale} hideWhenEmpty />
         </aside>
       </div>
 
       {/* Category-Grouped Sections */}
       {otherCategorySlugs.length > 0 && (
-        <section className="border-t border-tc-border pt-5">
+        <section className="border-t border-slate-200 pt-6">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {otherCategorySlugs.map((catSlug) => {
               const items = homepageData.categoryStories[catSlug];
@@ -289,7 +354,7 @@ export default async function HomePage({
               return (
                 <div
                   key={catSlug}
-                  className="rounded-md border border-tc-border bg-tc-white p-3.5"
+                  className="rounded-md border border-slate-200 bg-white p-3.5 shadow-2xs"
                 >
                   <SectionHeader
                     title={isTelugu ? label.te : label.en}
@@ -312,61 +377,6 @@ export default async function HomePage({
           </div>
         </section>
       )}
-
-      {/* YouTube Video Section */}
-      <section className="space-y-3 border-t border-tc-border pt-5">
-        <SectionHeader
-          title={isTelugu ? "తాజా వీడియో వార్తలు" : "YouTube Video Bulletins"}
-          href={`/${locale}/videos`}
-          viewAllLabel={isTelugu ? "అన్ని వీడియోలు →" : "View All →"}
-        />
-
-        {videos.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {videos.map((video) => {
-              const embedUrl = getYouTubeEmbedUrl(
-                video.youtube_url || video.youtube_video_id
-              );
-              const title = isTelugu ? video.title_te : video.title_en;
-              return (
-                <article
-                  key={video.id}
-                  className="overflow-hidden rounded-md border border-tc-border bg-tc-white"
-                >
-                  <div className="aspect-video w-full bg-tc-black">
-                    {embedUrl ? (
-                      <iframe
-                        src={embedUrl}
-                        title={title}
-                        className="h-full w-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    ) : null}
-                  </div>
-                  <div className="p-3">
-                    <h3 className="line-clamp-2 text-sm font-bold leading-snug text-tc-black">
-                      {title}
-                    </h3>
-                    <time
-                      dateTime={video.published_at}
-                      className="mt-1 block text-[11px] text-zinc-500"
-                    >
-                      {formatIstDateTime(video.published_at, locale)}
-                    </time>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-md border border-dashed border-tc-border bg-tc-surface p-5 text-center text-sm text-tc-ink-muted">
-            {isTelugu
-              ? "వీడియో గ్యాలరీలో కొత్త YouTube వార్తలు జోడించబడినప్పుడు ఇక్కడ కనిపిస్తాయి."
-              : "Curated YouTube news videos will appear here once published."}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

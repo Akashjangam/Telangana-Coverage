@@ -73,7 +73,7 @@ export function SocialIconBar({
   const isTelugu = locale === "te";
   const tileClass = cn(
     variant === "dark"
-      ? "inline-flex items-center justify-center rounded border border-white/20 bg-zinc-900/90 text-zinc-100 transition-colors hover:border-tc-red hover:bg-tc-red hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      ? "inline-flex items-center justify-center rounded border border-white/15 bg-slate-800/90 text-slate-100 transition-colors hover:border-[#DC2626] hover:bg-[#DC2626] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       : SOCIAL_TILE_BASE_CLASSES,
     size === "compact"
       ? SOCIAL_TILE_SIZE_CLASSES.compact

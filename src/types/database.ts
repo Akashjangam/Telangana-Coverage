@@ -15,6 +15,7 @@ export type ReviewDecision = "approved" | "changes_requested" | "rejected";
 
 export type AdPlacement =
   | "header_banner"
+  | "homepage_hero_top"
   | "homepage_sidebar"
   | "homepage_in_feed"
   | "article_sidebar"

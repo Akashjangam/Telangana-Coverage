@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-tc-red: #D71920;
-  --color-tc-red-dark: #B01218;
-  --color-tc-black: #101010;
+  --color-tc-red: #DC2626;
+  --color-tc-red-dark: #B91C1C;
+  --color-tc-black: #0F172A;
   --color-tc-white: #FFFFFF;
-  --color-tc-surface: #F4F4F5;
-  --color-tc-ink-muted: #27272A;
-  --color-tc-border: #E4E4E7;
+  --color-tc-surface: #F8FAFC;
+  --color-tc-ink-muted: #334155;
+  --color-tc-border: #E2E8F0;
   --color-tc-success: #16A34A;
 }
 
@@ -20,7 +20,7 @@ html,
 body {
   max-width: 100%;
   overflow-x: clip;
-  background-color: var(--color-tc-white);
+  background-color: var(--color-tc-surface);
   color: var(--color-tc-black);
 }
 

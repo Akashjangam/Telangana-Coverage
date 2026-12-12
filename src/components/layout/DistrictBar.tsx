@@ -17,12 +17,12 @@ export async function DistrictBar({ locale, districts: initialDistricts }: Distr
   return (
     <div
       aria-label={isTelugu ? "33 జిల్లాల త్వరిత ఎంపిక" : "33 Telangana Districts quick bar"}
-      className="w-full border-b border-tc-border bg-tc-surface"
+      className="w-full border-b border-slate-200 bg-[#F8FAFC]"
     >
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-1.5 sm:px-4">
         <Link
           href={`/${locale}/districts`}
-          className="shrink-0 rounded bg-tc-black px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-tc-white transition-colors hover:bg-tc-red"
+          className="shrink-0 rounded bg-[#0F172A] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#DC2626]"
         >
           {isTelugu ? "33 జిల్లాలు" : "33 Districts"}
         </Link>
@@ -32,7 +32,7 @@ export async function DistrictBar({ locale, districts: initialDistricts }: Distr
             <Link
               key={district.slug}
               href={`/${locale}/districts/${district.slug}`}
-              className="shrink-0 rounded border border-tc-border bg-tc-white px-2.5 py-0.5 text-xs font-medium text-tc-black whitespace-nowrap transition-colors hover:border-tc-red hover:text-tc-red"
+              className="shrink-0 rounded border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-[#0F172A] whitespace-nowrap transition-colors hover:border-[#DC2626] hover:text-[#DC2626]"
             >
               {isTelugu ? district.name_te : district.name_en}
             </Link>
@@ -41,7 +41,7 @@ export async function DistrictBar({ locale, districts: initialDistricts }: Distr
 
         <Link
           href={`/${locale}/districts`}
-          className="hidden shrink-0 text-[11px] font-bold text-tc-red hover:underline sm:inline-block"
+          className="hidden shrink-0 text-[11px] font-bold text-[#DC2626] hover:underline sm:inline-block"
         >
           {isTelugu ? "అన్నీ →" : "All →"}
         </Link>

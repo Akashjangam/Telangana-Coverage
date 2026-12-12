@@ -16,7 +16,7 @@ export function ScrollToTopButton({ locale }: ScrollToTopButtonProps) {
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label={isTelugu ? "పైకి వెళ్ళండి" : "Scroll to top"}
       title={isTelugu ? "పైకి వెళ్ళండి" : "Back to top"}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/25 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#6E0D12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-700 bg-slate-800 text-white transition-colors hover:border-[#DC2626] hover:bg-[#DC2626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
     >
       <ArrowUp className="h-4 w-4" aria-hidden="true" />
     </button>

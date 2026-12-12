@@ -11,6 +11,7 @@ import type {
 } from "@/types/database";
 
 const PLACEMENT_ALIASES: Partial<Record<AdPlacement, AdPlacement[]>> = {
+  homepage_hero_top: ["header_banner"],
   sidebar_top: ["homepage_sidebar", "sidebar_top"],
   homepage_sidebar: ["homepage_sidebar", "sidebar_top"],
   sidebar_bottom: ["article_sidebar", "sidebar_bottom"],

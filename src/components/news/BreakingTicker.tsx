@@ -34,7 +34,7 @@ function TickerItemChip({
       ) : (
         <span
           aria-hidden="true"
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs bg-[#D71920]/20 text-[#D71920]"
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs bg-[#DC2626]/20 text-[#DC2626]"
         >
           <Zap className="h-3 w-3" />
         </span>
@@ -44,7 +44,7 @@ function TickerItemChip({
   );
 
   const chipClass =
-    "inline-flex shrink-0 items-center gap-2 rounded border border-zinc-800 bg-zinc-900/95 px-2.5 py-1 text-xs text-white transition-colors hover:border-[#D71920] hover:text-red-200 focus-visible:border-[#D71920] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm";
+    "inline-flex shrink-0 items-center gap-2 rounded border border-slate-700 bg-slate-800/95 px-2.5 py-1 text-xs text-white transition-colors hover:border-[#DC2626] hover:text-red-200 focus-visible:border-[#DC2626] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-sm";
 
   if (!item.href) {
     return <span className={chipClass}>{inner}</span>;
@@ -101,10 +101,10 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             setIsFocusPaused(false);
           }
         }}
-        className="flex items-stretch overflow-hidden rounded border border-zinc-800 bg-[#141414] text-white shadow-xs"
+        className="flex items-stretch overflow-hidden rounded-md border border-slate-800 bg-[#0F172A] text-white shadow-xs"
       >
         {/* Bilingual Flash News Badge */}
-        <div className="flex shrink-0 items-center gap-1.5 bg-[#D71920] px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white sm:px-4 sm:text-xs">
+        <div className="flex shrink-0 items-center gap-1.5 bg-[#DC2626] px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white sm:px-4 sm:text-xs">
           <span
             aria-hidden="true"
             className="h-2 w-2 rounded-full bg-white animate-pulse"
@@ -114,7 +114,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
 
         {/* Scrolling / Static Ticker Viewport */}
         {hasMultiple ? (
-          <div className="tc-ticker-viewport relative flex min-w-0 flex-1 items-center overflow-hidden bg-[#141414] px-3 py-1.5 sm:px-4 no-scrollbar">
+          <div className="tc-ticker-viewport relative flex min-w-0 flex-1 items-center overflow-hidden bg-[#0F172A] px-3 py-1.5 sm:px-4 no-scrollbar">
             <div
               className="tc-ticker-track flex w-max items-center"
               data-paused={isPaused ? "true" : "false"}
@@ -147,7 +147,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             </div>
           </div>
         ) : (
-          <div className="flex min-w-0 flex-1 items-center overflow-x-auto bg-[#141414] px-3 py-1.5 sm:px-4 no-scrollbar">
+          <div className="flex min-w-0 flex-1 items-center overflow-x-auto bg-[#0F172A] px-3 py-1.5 sm:px-4 no-scrollbar">
             <TickerItemChip item={items[0]} />
           </div>
         )}
@@ -176,7 +176,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
                   ? "ఆపు"
                   : "Pause"
             }
-            className="flex shrink-0 items-center justify-center border-l border-zinc-800 bg-zinc-900 px-3 text-zinc-200 transition-colors hover:bg-zinc-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+            className="flex shrink-0 items-center justify-center border-l border-slate-800 bg-slate-900 px-3 text-slate-200 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
           >
             {isUserPaused ? (
               <Play className="h-3.5 w-3.5" aria-hidden="true" />

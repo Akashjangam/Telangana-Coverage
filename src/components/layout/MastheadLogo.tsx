@@ -11,6 +11,7 @@ interface MastheadLogoProps {
   brandNameTe: string;
   locale: Locale;
   align?: "left" | "center";
+  theme?: "light" | "dark";
   className?: string;
 }
 
@@ -49,11 +50,13 @@ export function MastheadLogo({
   brandNameEn,
   brandNameTe,
   locale,
-  align = "center",
+  align = "left",
+  theme = "light",
   className,
 }: MastheadLogoProps) {
   const [imageError, setImageError] = useState(false);
   const isTelugu = locale === "te";
+  const isDarkTheme = theme === "dark";
   const canRenderLogoImage = isValidLogoImageUrl(logoUrl);
   const showLogoImage = Boolean(canRenderLogoImage && logoUrl && !imageError);
 
@@ -64,9 +67,7 @@ export function MastheadLogo({
     <div
       className={cn(
         "flex flex-col",
-        align === "center"
-          ? "items-center text-center"
-          : "items-center md:items-start",
+        align === "center" ? "items-center text-center" : "items-start text-left",
         className
       )}
     >
@@ -82,16 +83,31 @@ export function MastheadLogo({
           className="h-10 w-auto max-w-[200px] object-contain sm:h-12 sm:max-w-[240px]"
         />
       ) : isDefaultSplit ? (
-        <span className="text-lg font-extrabold tracking-tight text-tc-black sm:text-2xl lg:text-[28px]">
-          <span className="text-tc-red">TELANGANA</span> COVERAGE
+        <span
+          className={cn(
+            "text-lg font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
+            isDarkTheme ? "text-white" : "text-[#0F172A]"
+          )}
+        >
+          <span className="text-[#DC2626]">TELANGANA</span> COVERAGE
         </span>
       ) : (
-        <span className="text-lg font-extrabold tracking-tight text-tc-black sm:text-2xl lg:text-[28px]">
+        <span
+          className={cn(
+            "text-lg font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
+            isDarkTheme ? "text-white" : "text-[#0F172A]"
+          )}
+        >
           {normalizedEn}
         </span>
       )}
 
-      <span className="mt-0.5 text-[11px] font-semibold text-tc-ink-muted sm:text-xs">
+      <span
+        className={cn(
+          "mt-0.5 text-[11px] font-semibold sm:text-xs",
+          isDarkTheme ? "text-slate-300" : "text-slate-600"
+        )}
+      >
         {brandNameTe} •{" "}
         {isTelugu ? "నిజాయితీ గల జర్నలిజం" : "Independent Digital News"}
       </span>
