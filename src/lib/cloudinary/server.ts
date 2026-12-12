@@ -1,4 +1,4 @@
-import { v2 as cloudinary } from "cloudinary";
+import { createHash } from "node:crypto";
 
 export interface CloudinaryUploadResult {
   secureUrl: string;
@@ -26,8 +26,26 @@ export interface CloudinaryEnvConfig {
   error: string | null;
 }
 
-function readTrimmedEnv(value: string | undefined): string {
-  return value?.trim() || "";
+function readNormalizedCloudinaryUrl(value: string | undefined): string {
+  let cleaned = value?.trim() || "";
+
+  if (/^cloudinary_url\s*=/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^cloudinary_url\s*=/i, "").trim();
+  }
+
+  while (
+    cleaned.length >= 2 &&
+    ((cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+      (cleaned.startsWith("'") && cleaned.endsWith("'")))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  if (/^cloudinary_url\s*=/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^cloudinary_url\s*=/i, "").trim();
+  }
+
+  return cleaned;
 }
 
 function safeDecodeURIComponent(value: string): string {
@@ -58,7 +76,7 @@ function isPlaceholderValue(value: string): boolean {
  * (`cloudinary://<api_key>:<api_secret>@<cloud_name>`).
  */
 export function getCloudinaryEnv(): CloudinaryEnvConfig {
-  const rawUrl = readTrimmedEnv(process.env.CLOUDINARY_URL);
+  const rawUrl = readNormalizedCloudinaryUrl(process.env.CLOUDINARY_URL);
   if (!rawUrl || !rawUrl.toLowerCase().startsWith("cloudinary://")) {
     return {
       cloudName: "",
@@ -188,7 +206,25 @@ export function isCloudinaryConfigured(): boolean {
   return isCloudinarySignedConfigured();
 }
 
-function configureCloudinaryClient() {
+function signCloudinaryParams(
+  params: Record<string, string | number>,
+  apiSecret: string
+): string {
+  const serialized = Object.keys(params)
+    .filter((key) => {
+      const value = params[key];
+      return value !== undefined && value !== null && String(value) !== "";
+    })
+    .sort()
+    .map((key) => `${key}=${String(params[key])}`)
+    .join("&");
+
+  return createHash("sha1")
+    .update(`${serialized}${apiSecret}`, "utf8")
+    .digest("hex");
+}
+
+function requireCloudinaryCredentials() {
   if (typeof window !== "undefined") {
     throw new Error(
       "Cloudinary server helper cannot be invoked in a browser environment."
@@ -200,14 +236,7 @@ function configureCloudinaryClient() {
     throw new Error(error ?? CLOUDINARY_URL_ERROR);
   }
 
-  cloudinary.config({
-    cloud_name: cloudName,
-    api_key: apiKey,
-    api_secret: apiSecret,
-    secure: true,
-  });
-
-  return { client: cloudinary, cloudName, apiKey, apiSecret };
+  return { cloudName, apiKey, apiSecret };
 }
 
 /**
@@ -216,12 +245,9 @@ function configureCloudinaryClient() {
 export function createCloudinaryUploadConfig(
   folder: string
 ): CloudinaryClientUploadConfig {
-  const { client, cloudName, apiKey, apiSecret } = configureCloudinaryClient();
+  const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
   const timestamp = Math.floor(Date.now() / 1000);
-  const signature = client.utils.api_sign_request(
-    { folder, timestamp },
-    apiSecret
-  );
+  const signature = signCloudinaryParams({ folder, timestamp }, apiSecret);
 
   return {
     mode: "signed",
@@ -241,7 +267,7 @@ export async function uploadImageBufferToCloudinary(
   buffer: Buffer,
   options: { folder: string; publicId?: string; mimeType?: string }
 ): Promise<CloudinaryUploadResult> {
-  const { client, cloudName, apiKey, apiSecret } = configureCloudinaryClient();
+  const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
 
   const formData = new FormData();
   const extension =
@@ -269,7 +295,7 @@ export async function uploadImageBufferToCloudinary(
     timestamp,
     ...(options.publicId ? { public_id: options.publicId } : {}),
   };
-  const signature = client.utils.api_sign_request(paramsToSign, apiSecret);
+  const signature = signCloudinaryParams(paramsToSign, apiSecret);
   formData.append("api_key", apiKey);
   formData.append("timestamp", String(timestamp));
   formData.append("signature", signature);
@@ -318,7 +344,34 @@ export async function uploadImageBufferToCloudinary(
  * Delete an image asset from Cloudinary by its public_id.
  */
 export async function deleteCloudinaryAsset(publicId: string): Promise<void> {
-  if (!publicId.trim() || !isCloudinarySignedConfigured()) return;
-  const { client } = configureCloudinaryClient();
-  await client.uploader.destroy(publicId, { resource_type: "image" });
+  const trimmedPublicId = publicId.trim();
+  if (!trimmedPublicId || !isCloudinarySignedConfigured()) return;
+
+  const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = signCloudinaryParams(
+    { public_id: trimmedPublicId, timestamp },
+    apiSecret
+  );
+
+  const formData = new FormData();
+  formData.append("public_id", trimmedPublicId);
+  formData.append("api_key", apiKey);
+  formData.append("timestamp", String(timestamp));
+  formData.append("signature", signature);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    const rawText = await response.text();
+    throw new Error(
+      `Cloudinary destroy failed (HTTP ${response.status}): ${rawText.trim() || "Unknown error"}`
+    );
+  }
 }
