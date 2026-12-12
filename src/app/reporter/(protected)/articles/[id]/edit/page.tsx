@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArticleEditorForm,
@@ -104,16 +105,26 @@ export default async function EditReporterArticlePage({
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-tc-border pb-4">
-        <h1 className="text-2xl font-extrabold text-tc-black">
-          {article.status === "published" || article.status === "approved"
-            ? "Inspect Article"
-            : "Edit Dispatch"}
-        </h1>
-        <p className="mt-1 text-sm text-tc-ink-muted">
-          Status:{" "}
-          <span className="font-semibold uppercase">{article.status}</span>
-        </p>
+      <div className="border-b border-zinc-200 pb-4">
+        <Link
+          href="/reporter/articles"
+          className="text-xs font-bold text-[#C8102E] hover:underline"
+        >
+          ← Back to My Articles
+        </Link>
+        <div className="mt-2 border-l-4 border-[#C8102E] pl-3">
+          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
+            {article.status === "published" || article.status === "approved"
+              ? "Inspect Article"
+              : "Edit Dispatch"}
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Status:{" "}
+            <span className="font-bold uppercase text-[#121212]">
+              {article.status}
+            </span>
+          </p>
+        </div>
       </div>
 
       <ArticleEditorForm

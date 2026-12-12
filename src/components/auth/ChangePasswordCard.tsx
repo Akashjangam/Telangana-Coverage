@@ -69,13 +69,15 @@ export function ChangePasswordCard({ className }: ChangePasswordCardProps) {
   return (
     <section
       className={cn(
-        "space-y-4 rounded-lg border border-tc-border bg-tc-white p-5 sm:p-6",
+        "space-y-5 rounded border border-zinc-200 bg-white p-5 sm:p-6",
         className
       )}
     >
-      <div className="border-b border-tc-border pb-3">
-        <h2 className="text-base font-bold text-tc-black">Change Password</h2>
-        <p className="mt-1 text-xs text-tc-ink-muted">
+      <div className="border-b border-zinc-200 pb-3">
+        <h2 className="border-l-4 border-[#C8102E] pl-3 text-sm font-bold uppercase tracking-wide text-[#121212]">
+          Change Password
+        </h2>
+        <p className="mt-1.5 text-xs text-zinc-600">
           Update your account password anytime without signing out.{" "}
           {PASSWORD_RULE_HINT}
         </p>
@@ -85,22 +87,22 @@ export function ChangePasswordCard({ className }: ChangePasswordCardProps) {
         <div
           role={banner.type === "error" ? "alert" : "status"}
           className={cn(
-            "rounded-md border px-3.5 py-2.5 text-sm font-medium",
+            "rounded border px-3.5 py-2.5 text-sm font-medium",
             banner.type === "success"
-              ? "border-tc-success/40 bg-tc-success/10 text-tc-success"
-              : "border-tc-red/40 bg-tc-red/10 text-tc-red"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+              : "border-[#C8102E]/40 bg-[#C8102E]/10 text-[#C8102E]"
           )}
         >
           {banner.text}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="change-new-password"
-              className="block text-xs font-semibold text-tc-black"
+              className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
             >
               New Password
             </label>
@@ -114,14 +116,14 @@ export function ChangePasswordCard({ className }: ChangePasswordCardProps) {
               required
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-tc-border bg-tc-white px-3 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
+              className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3.5 py-2 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
             />
           </div>
 
           <div>
             <label
               htmlFor="change-confirm-password"
-              className="block text-xs font-semibold text-tc-black"
+              className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
             >
               Confirm New Password
             </label>
@@ -135,7 +137,7 @@ export function ChangePasswordCard({ className }: ChangePasswordCardProps) {
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-tc-border bg-tc-white px-3 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
+              className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3.5 py-2 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
             />
           </div>
         </div>
@@ -144,7 +146,7 @@ export function ChangePasswordCard({ className }: ChangePasswordCardProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-md bg-tc-red px-5 py-2 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark disabled:opacity-60"
+            className="rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
           >
             {isSubmitting ? "Updating Password..." : "Update Password"}
           </button>

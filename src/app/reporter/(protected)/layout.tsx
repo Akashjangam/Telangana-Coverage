@@ -2,6 +2,7 @@ import {
   NewsroomShell,
   type NewsroomNavItem,
 } from "@/components/newsroom/NewsroomShell";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import { logoutAction } from "@/lib/auth/actions";
 import { requireActiveReporter } from "@/lib/auth/guards";
 
@@ -18,7 +19,10 @@ export default async function ReporterProtectedLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { profile } = await requireActiveReporter();
+  const [{ profile }, siteSettings] = await Promise.all([
+    requireActiveReporter(),
+    getPublicSiteSettings(),
+  ]);
 
   async function handleReporterSignOut() {
     "use server";
@@ -27,7 +31,11 @@ export default async function ReporterProtectedLayout({
 
   return (
     <NewsroomShell
-      portalTitle="Reporter Dispatch Portal"
+      portalTitle="Reporter Dispatch Desk"
+      roleLabel="REPORTER DESK"
+      brandNameEn={siteSettings.brandNameEn}
+      brandNameTe={siteSettings.brandNameTe}
+      dashboardHref="/reporter/dashboard"
       profile={profile}
       navItems={REPORTER_NAV_ITEMS}
       signOutAction={handleReporterSignOut}

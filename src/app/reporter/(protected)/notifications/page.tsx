@@ -15,14 +15,17 @@ export default async function ReporterNotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-tc-border pb-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-tc-black">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-4">
+        <div className="border-l-4 border-[#C8102E] pl-3">
+          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
             Notifications
           </h1>
-          <p className="mt-1 text-sm text-tc-ink-muted">
+          <p className="mt-1 text-sm text-zinc-600">
             Editorial review updates, revision requests, and publication alerts (
-            {unreadCount} unread).
+            <span className="font-bold tabular-nums text-[#121212]">
+              {unreadCount}
+            </span>{" "}
+            unread).
           </p>
         </div>
 
@@ -30,7 +33,7 @@ export default async function ReporterNotificationsPage() {
           <form action={markAllNotificationsReadAction}>
             <button
               type="submit"
-              className="rounded-md border border-tc-border bg-tc-white px-4 py-2 text-xs font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
+              className="rounded border border-zinc-200 bg-white px-4 py-2 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
             >
               Mark All as Read
             </button>
@@ -46,26 +49,24 @@ export default async function ReporterNotificationsPage() {
               <li
                 key={item.id}
                 className={cn(
-                  "rounded-lg border p-4 transition-colors",
+                  "rounded border p-4 transition-colors",
                   item.is_read
-                    ? "border-tc-border bg-tc-white"
-                    : "border-tc-red/40 bg-tc-red/5"
+                    ? "border-zinc-200 bg-white"
+                    : "border-[#C8102E]/40 border-l-4 border-l-[#C8102E] bg-[#C8102E]/5"
                 )}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
                       {!item.is_read && (
-                        <span className="h-2 w-2 rounded-full bg-tc-red" />
+                        <span className="h-2 w-2 rounded-full bg-[#C8102E]" />
                       )}
-                      <h2 className="text-sm font-bold text-tc-black">
+                      <h2 className="text-sm font-bold text-[#121212]">
                         {item.title}
                       </h2>
                     </div>
-                    <p className="mt-1 text-sm text-tc-ink-muted">
-                      {item.message}
-                    </p>
-                    <p className="mt-2 text-xs text-zinc-500">
+                    <p className="mt-1 text-sm text-zinc-600">{item.message}</p>
+                    <p className="mt-2 text-xs tabular-nums text-zinc-500">
                       {formatIstDateTime(item.created_at, "en")}
                     </p>
                   </div>
@@ -74,7 +75,7 @@ export default async function ReporterNotificationsPage() {
                     {item.article_id && (
                       <Link
                         href={`/reporter/articles/${item.article_id}/edit`}
-                        className="rounded bg-tc-red px-3 py-1.5 text-xs font-semibold text-white hover:bg-tc-red-dark"
+                        className="rounded bg-[#C8102E] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#9E0B22]"
                       >
                         Open Article
                       </Link>
@@ -83,7 +84,7 @@ export default async function ReporterNotificationsPage() {
                       <form action={markOne}>
                         <button
                           type="submit"
-                          className="rounded border border-tc-border bg-white px-3 py-1.5 text-xs font-semibold text-tc-black hover:border-tc-black"
+                          className="rounded border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-[#121212] hover:border-[#121212]"
                         >
                           Mark as Read
                         </button>
@@ -96,7 +97,7 @@ export default async function ReporterNotificationsPage() {
           })}
         </ul>
       ) : (
-        <div className="rounded-lg border border-dashed border-tc-border bg-tc-white p-8 text-center text-sm text-tc-ink-muted">
+        <div className="rounded border border-dashed border-zinc-200 bg-white p-8 text-center text-sm text-zinc-600">
           You have no notifications right now.
         </div>
       )}

@@ -98,35 +98,37 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-tc-border pb-4">
-        <h1 className="text-2xl font-extrabold text-tc-black">
-          Telangana 33 Districts Governance
-        </h1>
-        <p className="mt-1 text-sm text-tc-ink-muted">
-          Edit bilingual Telugu/English district labels, slugs, display order,
-          and enable or disable districts across the portal.
-        </p>
+      <div className="border-b border-zinc-200 pb-4">
+        <div className="border-l-4 border-[#C8102E] pl-3">
+          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
+            Telangana 33 Districts Governance
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Edit bilingual Telugu/English district labels, slugs, display order,
+            and enable or disable districts across the portal.
+          </p>
+        </div>
       </div>
 
       {banner && (
         <div
           role="status"
           className={cn(
-            "rounded-lg border px-4 py-3 text-sm font-medium",
+            "rounded border px-4 py-3 text-sm font-medium",
             banner.type === "success"
-              ? "border-tc-success/40 bg-tc-success/10 text-tc-success"
-              : "border-tc-red/40 bg-tc-red/10 text-tc-red"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+              : "border-[#C8102E]/40 bg-[#C8102E]/10 text-[#C8102E]"
           )}
         >
           {banner.text}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-tc-border bg-tc-white">
+      <div className="overflow-hidden rounded border border-zinc-200 bg-white">
         {districts.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-tc-border bg-tc-surface text-xs uppercase text-zinc-500">
+              <thead className="border-b border-zinc-200 bg-[#F4F4F5] text-[11px] font-bold uppercase tracking-wider text-zinc-600">
                 <tr>
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">English Name</th>
@@ -137,12 +139,12 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-tc-border">
+              <tbody className="divide-y divide-zinc-200">
                 {districts.map((dist) => {
                   const isEditing = editingId === dist.id;
                   return (
-                    <tr key={dist.id}>
-                      <td className="px-4 py-3 text-xs font-semibold">
+                    <tr key={dist.id} className="hover:bg-zinc-50">
+                      <td className="px-4 py-3 text-xs font-bold tabular-nums text-[#121212]">
                         {isEditing ? (
                           <input
                             type="number"
@@ -151,32 +153,32 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
                             onChange={(e) =>
                               setEditOrder(Number(e.target.value))
                             }
-                            className="w-14 rounded border border-tc-border px-2 py-1 text-xs"
+                            className="w-14 rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-[#C8102E] focus:outline-none"
                           />
                         ) : (
                           dist.display_order
                         )}
                       </td>
-                      <td className="px-4 py-3 font-semibold text-tc-black">
+                      <td className="px-4 py-3 font-semibold text-[#121212]">
                         {isEditing ? (
                           <input
                             type="text"
                             value={editNameEn}
                             onChange={(e) => setEditNameEn(e.target.value)}
-                            className="w-full rounded border border-tc-border px-2 py-1 text-xs"
+                            className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-[#C8102E] focus:outline-none"
                           />
                         ) : (
                           dist.name_en
                         )}
                       </td>
-                      <td className="px-4 py-3 text-tc-ink-muted" lang="te">
+                      <td className="px-4 py-3 text-zinc-600" lang="te">
                         {isEditing ? (
                           <input
                             type="text"
                             lang="te"
                             value={editNameTe}
                             onChange={(e) => setEditNameTe(e.target.value)}
-                            className="w-full rounded border border-tc-border px-2 py-1 text-xs"
+                            className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-[#C8102E] focus:outline-none"
                           />
                         ) : (
                           dist.name_te
@@ -190,13 +192,13 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
                             onChange={(e) =>
                               setEditSlug(e.target.value.toLowerCase())
                             }
-                            className="w-full rounded border border-tc-border px-2 py-1 text-xs"
+                            className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-xs focus:border-[#C8102E] focus:outline-none"
                           />
                         ) : (
                           dist.slug
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs font-semibold">
+                      <td className="px-4 py-3 text-xs font-bold tabular-nums text-[#121212]">
                         {dist.articleCount}
                       </td>
                       <td className="px-4 py-3">
@@ -211,9 +213,9 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
                               : handleToggle(dist)
                           }
                           className={cn(
-                            "rounded-full px-3 py-0.5 text-[11px] font-semibold transition-colors",
+                            "rounded px-3 py-0.5 text-[11px] font-bold transition-colors",
                             (isEditing ? editActive : dist.is_active)
-                              ? "bg-tc-success/15 text-tc-success"
+                              ? "bg-emerald-600 text-white"
                               : "bg-zinc-200 text-zinc-700"
                           )}
                         >
@@ -229,14 +231,14 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
                               type="button"
                               disabled={isPending}
                               onClick={() => handleSave(dist.id)}
-                              className="rounded bg-tc-success px-2.5 py-1 text-xs font-semibold text-white"
+                              className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white"
                             >
                               Save
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="rounded border border-tc-border px-2.5 py-1 text-xs font-semibold"
+                              className="rounded border border-zinc-200 px-2.5 py-1 text-xs font-bold text-[#121212]"
                             >
                               Cancel
                             </button>
@@ -245,7 +247,7 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
                           <button
                             type="button"
                             onClick={() => startEdit(dist)}
-                            className="rounded border border-tc-border px-2.5 py-1 text-xs font-semibold text-tc-black hover:border-tc-red hover:text-tc-red"
+                            className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-[#121212] hover:border-[#C8102E] hover:text-[#C8102E]"
                           >
                             Edit
                           </button>
@@ -258,9 +260,9 @@ export function DistrictsManager({ districts }: DistrictsManagerProps) {
             </table>
           </div>
         ) : (
-          <div className="p-8 text-center text-sm text-tc-ink-muted">
+          <div className="p-8 text-center text-sm text-zinc-600">
             No districts found in Supabase yet. Run{" "}
-            <code className="rounded bg-tc-surface px-1.5 py-0.5 font-mono text-xs">
+            <code className="rounded bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-xs">
               supabase/seed.sql
             </code>{" "}
             to populate all 33 Telangana districts.

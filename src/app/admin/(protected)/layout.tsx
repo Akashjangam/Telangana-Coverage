@@ -2,6 +2,7 @@ import {
   NewsroomShell,
   type NewsroomNavItem,
 } from "@/components/newsroom/NewsroomShell";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import { logoutAction } from "@/lib/auth/actions";
 import { requireOwner } from "@/lib/auth/guards";
 
@@ -28,7 +29,10 @@ export default async function AdminProtectedLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { profile } = await requireOwner();
+  const [{ profile }, siteSettings] = await Promise.all([
+    requireOwner(),
+    getPublicSiteSettings(),
+  ]);
 
   async function handleAdminSignOut() {
     "use server";
@@ -38,6 +42,10 @@ export default async function AdminProtectedLayout({
   return (
     <NewsroomShell
       portalTitle="Editorial Owner Console"
+      roleLabel="OWNER / EDITOR-IN-CHIEF"
+      brandNameEn={siteSettings.brandNameEn}
+      brandNameTe={siteSettings.brandNameTe}
+      dashboardHref="/admin/dashboard"
       profile={profile}
       navItems={ADMIN_NAV_ITEMS}
       signOutAction={handleAdminSignOut}

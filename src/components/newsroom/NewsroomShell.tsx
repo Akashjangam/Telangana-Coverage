@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 import type { Profile } from "@/types/database";
 
@@ -13,6 +13,10 @@ export interface NewsroomNavItem {
 
 interface NewsroomShellProps {
   portalTitle: string;
+  roleLabel: string;
+  brandNameEn?: string;
+  brandNameTe?: string;
+  dashboardHref: string;
   profile: Profile;
   navItems: NewsroomNavItem[];
   signOutAction: () => Promise<void>;
@@ -21,133 +25,185 @@ interface NewsroomShellProps {
 
 export function NewsroomShell({
   portalTitle,
+  roleLabel,
+  brandNameEn = "TELANGANA COVERAGE",
+  brandNameTe = "తెలంగాణ కవరేజ్",
+  dashboardHref,
   profile,
   navItems,
   signOutAction,
   children,
 }: NewsroomShellProps) {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const normalizedEn = brandNameEn.trim() || "TELANGANA COVERAGE";
+  const isDefaultSplit = normalizedEn.toUpperCase() === "TELANGANA COVERAGE";
+
+  function isItemActive(href: string) {
+    return (
+      pathname === href ||
+      (href !== "/admin/dashboard" &&
+        href !== "/reporter/dashboard" &&
+        pathname.startsWith(`${href}/`))
+    );
+  }
 
   return (
-    <div className="flex min-h-screen bg-tc-surface text-tc-black">
-      {/* Mobile Sidebar Backdrop */}
-      {mobileOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-tc-black text-tc-white transition-transform duration-200 lg:static lg:translate-x-0",
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
-          <div>
-            <Link href="/te" className="block text-base font-extrabold tracking-tight">
-              <span className="text-tc-red">TELANGANA</span> COVERAGE
+    <div className="flex min-h-screen flex-col bg-[#F4F4F5] text-[#121212]">
+      {/* Top Command Header (#121212 Neutral Charcoal) */}
+      <header className="sticky top-0 z-40 border-b-2 border-[#C8102E] bg-[#121212] text-white">
+        <div className="flex w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <Link
+              href={dashboardHref}
+              className="flex min-w-0 items-center gap-2.5 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
+            >
+              <span className="inline-block h-7 w-1 shrink-0 bg-[#C8102E]" />
+              <div className="min-w-0">
+                <span className="block truncate text-sm font-extrabold tracking-tight sm:text-base">
+                  {isDefaultSplit ? (
+                    <>
+                      <span className="text-[#C8102E]">TELANGANA</span> COVERAGE
+                    </>
+                  ) : (
+                    normalizedEn
+                  )}
+                </span>
+                <span
+                  lang="te"
+                  className="block truncate text-[11px] font-medium text-zinc-300"
+                >
+                  {brandNameTe} • {portalTitle}
+                </span>
+              </div>
             </Link>
-            <p className="mt-0.5 text-xs font-medium text-zinc-400">
-              {portalTitle}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close menu"
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white lg:hidden"
-          >
-            ✕
-          </button>
-        </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {navItems.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/admin/dashboard" &&
-                item.href !== "/reporter/dashboard" &&
-                pathname.startsWith(`${item.href}/`));
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "block rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-tc-red text-tc-white"
-                    : "text-zinc-300 hover:bg-zinc-800 hover:text-tc-white"
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-zinc-800 p-4">
-          <div className="mb-3">
-            <p className="truncate text-sm font-semibold text-white">
-              {profile.full_name}
-            </p>
-            <p className="truncate text-xs text-zinc-400">{profile.email}</p>
-          </div>
-
-          <form action={signOutAction}>
-            <button
-              type="submit"
-              className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-tc-red hover:bg-tc-red hover:text-white"
-            >
-              Sign Out
-            </button>
-          </form>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-tc-border bg-tc-white px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation menu"
-              className="inline-flex min-h-[40px] shrink-0 items-center rounded border border-tc-border px-3 py-1.5 text-sm font-semibold text-tc-black hover:border-tc-red lg:hidden"
-            >
-              ☰ Menu
-            </button>
-            <span className="truncate text-sm font-semibold text-tc-ink-muted">
-              {portalTitle}
+            <span className="hidden items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-100 md:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C8102E]" />
+              {roleLabel}
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="hidden text-right lg:block">
+              <p className="text-xs font-semibold text-white">
+                {profile.full_name}
+              </p>
+              <p className="text-[11px] text-zinc-400">{profile.email}</p>
+            </div>
+
             <Link
               href="/te"
-              className="text-xs font-semibold text-tc-red hover:underline"
+              className="inline-flex min-h-[36px] items-center rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition-colors hover:border-[#C8102E] hover:text-white"
             >
-              View Public Site →
+              View Live Site ↗
             </Link>
-            <form action={signOutAction} className="hidden sm:block">
+
+            <form action={signOutAction}>
               <button
                 type="submit"
-                className="rounded border border-tc-border px-3 py-1.5 text-xs font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
+                className="inline-flex min-h-[36px] items-center rounded border border-[#C8102E]/60 bg-[#C8102E] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#9E0B22]"
               >
                 Sign Out
               </button>
             </form>
           </div>
-        </header>
+        </div>
 
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-          <div className="mx-auto w-full max-w-7xl space-y-6">{children}</div>
+        {/* Mobile / Tablet Role Strip */}
+        <div className="flex items-center justify-between border-t border-zinc-800 px-4 py-1.5 text-[11px] text-zinc-300 md:hidden">
+          <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-zinc-100">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#C8102E]" />
+            {roleLabel}
+          </span>
+          <span className="truncate pl-3 text-zinc-400">
+            {profile.full_name}
+          </span>
+        </div>
+      </header>
+
+      {/* Mobile & Tablet Horizontal Scrollable Tab Strip */}
+      <nav
+        aria-label="Portal Navigation"
+        className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-zinc-200 bg-white px-4 lg:hidden sm:px-6"
+      >
+        {navItems.map((item) => {
+          const isActive = isItemActive(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-b-2 px-3 py-2 text-xs transition-colors",
+                isActive
+                  ? "border-[#C8102E] bg-[#C8102E]/10 font-bold text-[#C8102E]"
+                  : "border-transparent font-medium text-zinc-600 hover:bg-zinc-50 hover:text-[#121212]"
+              )}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Body Grid: Desktop White Sidebar Rail + Main Desk Workspace */}
+      <div className="flex min-h-0 flex-1">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-white lg:flex">
+          <div className="border-b border-zinc-200 px-4 py-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+              Editorial Desk
+            </p>
+            <p className="mt-0.5 text-xs font-bold text-[#121212]">
+              {portalTitle}
+            </p>
+          </div>
+
+          <nav
+            aria-label="Sidebar Navigation"
+            className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3"
+          >
+            {navItems.map((item) => {
+              const isActive = isItemActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center border-l-4 px-3 py-2.5 text-sm transition-colors",
+                    isActive
+                      ? "border-[#C8102E] bg-[#C8102E]/10 font-bold text-[#C8102E]"
+                      : "border-transparent font-medium text-zinc-700 hover:bg-zinc-50 hover:text-[#121212]"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="border-t border-zinc-200 bg-[#F4F4F5] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              Signed In As
+            </p>
+            <p className="mt-1 truncate text-sm font-bold text-[#121212]">
+              {profile.full_name}
+            </p>
+            <p className="truncate text-xs text-zinc-600">{profile.email}</p>
+            <form action={signOutAction} className="mt-3">
+              <button
+                type="submit"
+                className="w-full rounded border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white"
+              >
+                Sign Out
+              </button>
+            </form>
+          </div>
+        </aside>
+
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1320px] space-y-6">
+            {children}
+          </div>
         </main>
       </div>
     </div>

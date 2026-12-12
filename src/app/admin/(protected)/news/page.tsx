@@ -29,12 +29,12 @@ export default async function AdminNewsManagementPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-tc-border pb-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-tc-black">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-4">
+        <div className="border-l-4 border-[#C8102E] pl-3">
+          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
             News Management
           </h1>
-          <p className="mt-1 text-sm text-tc-ink-muted">
+          <p className="mt-1 text-sm text-zinc-600">
             Publish, schedule, unpublish, feature as Lead/Supporting, archive,
             or edit bilingual articles.
           </p>
@@ -42,7 +42,7 @@ export default async function AdminNewsManagementPage({
 
         <Link
           href="/admin/news/create"
-          className="rounded-md bg-tc-red px-4 py-2 text-sm font-semibold text-white hover:bg-tc-red-dark"
+          className="inline-flex min-h-[38px] items-center rounded bg-[#C8102E] px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22]"
         >
           + Create Article
         </Link>
@@ -62,10 +62,10 @@ export default async function AdminNewsManagementPage({
               key={tab.key}
               href={href}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                "rounded border px-3.5 py-1.5 text-xs font-bold transition-colors",
                 isCurrent
-                  ? "border-tc-red bg-tc-red text-white"
-                  : "border-tc-border bg-white text-tc-ink-muted hover:border-tc-red hover:text-tc-red"
+                  ? "border-[#C8102E] bg-[#C8102E] text-white"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:border-[#C8102E] hover:text-[#C8102E]"
               )}
             >
               {tab.label}
@@ -74,30 +74,30 @@ export default async function AdminNewsManagementPage({
         })}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-tc-border bg-tc-white">
+      <div className="overflow-hidden rounded border border-zinc-200 bg-white">
         {articles.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-tc-border bg-tc-surface text-xs uppercase text-zinc-500">
+              <thead className="border-b border-zinc-200 bg-[#F4F4F5] text-[11px] font-bold uppercase tracking-wider text-zinc-600">
                 <tr>
                   <th className="px-4 py-3">Headline / Taxonomy</th>
                   <th className="px-4 py-3">Author</th>
-                  <th className="px-4 py-3">Status & Schedule</th>
+                  <th className="px-4 py-3">Status &amp; Schedule</th>
                   <th className="px-4 py-3">Views</th>
                   <th className="px-4 py-3 text-right">Controls</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-tc-border">
+              <tbody className="divide-y divide-zinc-200">
                 {articles.map((article) => {
                   const badge = STATUS_BADGE_STYLES[article.status];
                   return (
-                    <tr key={article.id}>
+                    <tr key={article.id} className="hover:bg-zinc-50">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-tc-black">
+                        <p className="font-semibold text-[#121212]">
                           {article.titleEn || article.titleTe || article.slug}
                         </p>
                         {article.titleTe && article.titleEn && (
-                          <p className="mt-0.5 text-xs text-tc-ink-muted">
+                          <p className="mt-0.5 text-xs text-zinc-600" lang="te">
                             {article.titleTe}
                           </p>
                         )}
@@ -108,32 +108,32 @@ export default async function AdminNewsManagementPage({
                             : ""}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-xs text-tc-ink-muted">
+                      <td className="px-4 py-3 text-xs font-medium text-zinc-600">
                         {article.reporterName}
                       </td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                            "inline-block rounded px-2 py-0.5 text-[11px] font-bold",
                             badge.className
                           )}
                         >
                           {badge.label}
                         </span>
                         {article.scheduledFor && (
-                          <p className="mt-1 text-[11px] text-blue-700">
+                          <p className="mt-1 text-[11px] font-medium tabular-nums text-[#121212]">
                             Scheduled:{" "}
                             {formatIstDateTime(article.scheduledFor, "en")}
                           </p>
                         )}
                         {article.publishedAt && (
-                          <p className="mt-1 text-[11px] text-zinc-500">
+                          <p className="mt-1 text-[11px] tabular-nums text-zinc-500">
                             Published:{" "}
                             {formatIstDateTime(article.publishedAt, "en")}
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs font-semibold text-tc-black">
+                      <td className="px-4 py-3 text-xs font-bold tabular-nums text-[#121212]">
                         {article.viewCount.toLocaleString()}
                       </td>
                       <td className="px-4 py-3">
@@ -152,7 +152,7 @@ export default async function AdminNewsManagementPage({
             </table>
           </div>
         ) : (
-          <div className="p-8 text-center text-sm text-tc-ink-muted">
+          <div className="p-8 text-center text-sm text-zinc-600">
             No articles found for filter &ldquo;{activeFilter.replace("_", " ")}&rdquo;.
           </div>
         )}

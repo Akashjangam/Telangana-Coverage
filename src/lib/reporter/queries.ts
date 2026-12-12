@@ -37,31 +37,31 @@ export const STATUS_BADGE_STYLES: Record<
 > = {
   draft: {
     label: "Draft",
-    className: "bg-zinc-200 text-zinc-800",
+    className: "border border-zinc-200 bg-[#F4F4F5] text-zinc-700",
   },
   pending_review: {
     label: "Pending Review",
-    className: "bg-blue-100 text-blue-800",
+    className: "bg-[#121212] text-white",
   },
   changes_requested: {
     label: "Changes Requested",
-    className: "bg-amber-100 text-amber-900",
+    className: "border border-amber-300 bg-amber-50 text-amber-900",
   },
   approved: {
     label: "Approved",
-    className: "bg-emerald-100 text-emerald-800",
+    className: "border border-emerald-300 bg-emerald-50 text-emerald-800",
   },
   published: {
     label: "Published",
-    className: "bg-tc-success/15 text-tc-success",
+    className: "bg-emerald-600 text-white",
   },
   rejected: {
     label: "Rejected",
-    className: "bg-tc-red/15 text-tc-red",
+    className: "border border-[#C8102E]/30 bg-[#C8102E]/10 text-[#C8102E]",
   },
   archived: {
     label: "Archived",
-    className: "bg-zinc-100 text-zinc-600",
+    className: "border border-zinc-200 bg-zinc-100 text-zinc-600",
   },
 };
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
+import { MastheadLogo } from "@/components/layout/MastheadLogo";
 import {
   ownerLoginFormAction,
   reporterLoginFormAction,
@@ -15,6 +16,9 @@ interface LoginFormProps {
   title: string;
   subtitle: string;
   notice?: string;
+  logoUrl?: string | null;
+  brandNameEn?: string;
+  brandNameTe?: string;
 }
 
 const INITIAL_STATE: AuthActionState = {
@@ -27,6 +31,9 @@ export function LoginForm({
   title,
   subtitle,
   notice,
+  logoUrl = null,
+  brandNameEn = "TELANGANA COVERAGE",
+  brandNameTe = "తెలంగాణ కవరేజ్",
 }: LoginFormProps) {
   const action =
     portalRole === "owner" ? ownerLoginFormAction : reporterLoginFormAction;
@@ -56,7 +63,10 @@ export function LoginForm({
     event.preventDefault();
     const normalizedEmail = resetEmail.trim().toLowerCase();
 
-    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (
+      !normalizedEmail ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
       setResetStatus({
         type: "error",
         text: "Please enter a valid email address.",
@@ -84,27 +94,45 @@ export function LoginForm({
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-tc-surface px-4 py-12">
-      <div className="w-full max-w-md overflow-hidden rounded-xl border border-tc-border bg-tc-white shadow-sm">
-        <div className="border-b border-tc-border bg-tc-black px-6 py-5 text-center text-tc-white">
-          <Link href="/te" className="inline-block">
-            <span className="text-xl font-extrabold tracking-tight">
-              <span className="text-tc-red">TELANGANA</span> COVERAGE
-            </span>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F4F5] px-4 py-10 sm:px-6">
+      <div className="w-full max-w-md overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
+        {/* Top Broadcast Crimson Accent Bar */}
+        <div className="h-1.5 w-full bg-[#C8102E]" />
+
+        {/* Editorial Masthead Header */}
+        <div className="border-b border-zinc-200 bg-white px-6 py-5 text-center">
+          <Link href="/te" className="inline-flex justify-center">
+            <MastheadLogo
+              logoUrl={logoUrl}
+              brandNameEn={brandNameEn}
+              brandNameTe={brandNameTe}
+              locale="en"
+              align="center"
+              theme="light"
+            />
           </Link>
-          <p className="mt-0.5 text-xs text-zinc-300">తెలంగాణ కవరేజ్</p>
+          <div className="mt-3">
+            <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-[#F4F4F5] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#121212]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C8102E]" />
+              {portalRole === "owner"
+                ? "OWNER / EDITOR-IN-CHIEF"
+                : "REPORTER DESK"}
+            </span>
+          </div>
         </div>
 
         <div className="p-6 sm:p-8">
           {mode === "login" ? (
             <>
-              <div className="text-center">
-                <h1 className="text-xl font-bold text-tc-black">{title}</h1>
-                <p className="mt-1 text-sm text-tc-ink-muted">{subtitle}</p>
+              <div className="border-l-4 border-[#C8102E] pl-3">
+                <h1 className="text-lg font-extrabold uppercase tracking-wide text-[#121212]">
+                  {title}
+                </h1>
+                <p className="mt-1 text-sm text-zinc-600">{subtitle}</p>
               </div>
 
               {notice && (
-                <div className="mt-4 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5 text-xs text-tc-ink-muted">
+                <div className="mt-4 rounded border border-zinc-200 bg-[#F4F4F5] px-3.5 py-2.5 text-xs text-zinc-600">
                   {notice}
                 </div>
               )}
@@ -112,17 +140,17 @@ export function LoginForm({
               {state.status === "error" && state.message && (
                 <div
                   role="alert"
-                  className="mt-4 rounded-md border border-tc-red/40 bg-tc-red/10 px-3.5 py-2.5 text-sm font-medium text-tc-red"
+                  className="mt-4 rounded border border-[#C8102E]/40 bg-[#C8102E]/10 px-3.5 py-2.5 text-sm font-medium text-[#C8102E]"
                 >
                   {state.message}
                 </div>
               )}
 
-              <form action={formAction} className="mt-6 space-y-4">
+              <form action={formAction} className="mt-6 space-y-5">
                 <div>
                   <label
                     htmlFor="login-email"
-                    className="block text-sm font-semibold text-tc-black"
+                    className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
                   >
                     Email Address
                   </label>
@@ -135,7 +163,7 @@ export function LoginForm({
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="name@telanganacoverage.in"
-                    className="mt-1 w-full rounded-md border border-tc-border bg-tc-white px-3.5 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
+                    className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
                   />
                 </div>
 
@@ -143,14 +171,14 @@ export function LoginForm({
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="login-password"
-                      className="block text-sm font-semibold text-tc-black"
+                      className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
                     >
                       Password
                     </label>
                     <button
                       type="button"
                       onClick={openForgotMode}
-                      className="text-xs font-semibold text-tc-red hover:underline"
+                      className="text-xs font-semibold text-[#C8102E] hover:underline"
                     >
                       Forgot password?
                     </button>
@@ -161,14 +189,14 @@ export function LoginForm({
                     type="password"
                     autoComplete="current-password"
                     required
-                    className="mt-1 w-full rounded-md border border-tc-border bg-tc-white px-3.5 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
+                    className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="w-full rounded-md bg-tc-red px-4 py-2.5 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark disabled:opacity-60"
+                  className="w-full rounded bg-[#C8102E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
                 >
                   {isPending ? "Signing in..." : "Sign In"}
                 </button>
@@ -176,11 +204,11 @@ export function LoginForm({
             </>
           ) : (
             <>
-              <div className="text-center">
-                <h1 className="text-xl font-bold text-tc-black">
+              <div className="border-l-4 border-[#C8102E] pl-3">
+                <h1 className="text-lg font-extrabold uppercase tracking-wide text-[#121212]">
                   Forgot Password
                 </h1>
-                <p className="mt-1 text-sm text-tc-ink-muted">
+                <p className="mt-1 text-sm text-zinc-600">
                   Enter your registered{" "}
                   {portalRole === "owner" ? "owner" : "reporter"} email address
                   to receive a password reset link.
@@ -192,19 +220,19 @@ export function LoginForm({
                   role={resetStatus.type === "error" ? "alert" : "status"}
                   className={
                     resetStatus.type === "success"
-                      ? "mt-4 rounded-md border border-tc-success/40 bg-tc-success/10 px-3.5 py-2.5 text-sm font-medium text-tc-success"
-                      : "mt-4 rounded-md border border-tc-red/40 bg-tc-red/10 px-3.5 py-2.5 text-sm font-medium text-tc-red"
+                      ? "mt-4 rounded border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800"
+                      : "mt-4 rounded border border-[#C8102E]/40 bg-[#C8102E]/10 px-3.5 py-2.5 text-sm font-medium text-[#C8102E]"
                   }
                 >
                   {resetStatus.text}
                 </div>
               )}
 
-              <form onSubmit={handleForgotSubmit} className="mt-6 space-y-4">
+              <form onSubmit={handleForgotSubmit} className="mt-6 space-y-5">
                 <div>
                   <label
                     htmlFor="forgot-reset-email"
-                    className="block text-sm font-semibold text-tc-black"
+                    className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
                   >
                     Registered Email Address
                   </label>
@@ -217,14 +245,14 @@ export function LoginForm({
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
                     placeholder="name@telanganacoverage.in"
-                    className="mt-1 w-full rounded-md border border-tc-border bg-tc-white px-3.5 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
+                    className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={resetPending}
-                  className="w-full rounded-md bg-tc-red px-4 py-2.5 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark disabled:opacity-60"
+                  className="w-full rounded bg-[#C8102E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
                 >
                   {resetPending ? "Sending Reset Link..." : "Send Reset Link"}
                 </button>
@@ -232,7 +260,7 @@ export function LoginForm({
                 <button
                   type="button"
                   onClick={returnToLoginMode}
-                  className="w-full rounded-md border border-tc-border bg-tc-white px-4 py-2 text-sm font-semibold text-tc-black transition-colors hover:bg-tc-surface"
+                  className="w-full rounded border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#121212] transition-colors hover:bg-[#F4F4F5]"
                 >
                   ← Back to Sign In
                 </button>
@@ -240,8 +268,8 @@ export function LoginForm({
             </>
           )}
 
-          <div className="mt-6 border-t border-tc-border pt-4 text-center text-xs text-zinc-500">
-            <Link href="/te" className="hover:text-tc-red hover:underline">
+          <div className="mt-6 border-t border-zinc-200 pt-4 text-center text-xs text-zinc-600">
+            <Link href="/te" className="font-medium hover:text-[#C8102E] hover:underline">
               ← Back to Telangana Coverage News Portal
             </Link>
           </div>

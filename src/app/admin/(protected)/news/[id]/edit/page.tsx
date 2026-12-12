@@ -94,20 +94,24 @@ export default async function AdminEditNewsPage({
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-tc-border pb-4">
+      <div className="border-b border-zinc-200 pb-4">
         <Link
           href="/admin/news"
-          className="text-xs font-semibold text-tc-red hover:underline"
+          className="text-xs font-bold text-[#C8102E] hover:underline"
         >
           ← Back to News Management
         </Link>
-        <h1 className="mt-2 text-2xl font-extrabold text-tc-black">
-          Edit Bilingual Article (Owner)
-        </h1>
-        <p className="mt-1 text-sm text-tc-ink-muted">
-          Current Status:{" "}
-          <span className="font-semibold uppercase">{article.status}</span>
-        </p>
+        <div className="mt-2 border-l-4 border-[#C8102E] pl-3">
+          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
+            Edit Bilingual Article (Owner)
+          </h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Current Status:{" "}
+            <span className="font-bold uppercase text-[#121212]">
+              {article.status}
+            </span>
+          </p>
+        </div>
       </div>
 
       <OwnerArticleEditorForm

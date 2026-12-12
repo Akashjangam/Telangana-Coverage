@@ -92,13 +92,13 @@ export function ApprovalReviewPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-tc-border bg-tc-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-tc-border pb-3">
+    <div className="space-y-5 rounded border border-zinc-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
         <div>
-          <h2 className="text-base font-bold text-tc-black">
+          <h2 className="border-l-4 border-[#C8102E] pl-3 text-sm font-bold uppercase tracking-wide text-[#121212]">
             Editorial Review Decision
           </h2>
-          <p className="text-xs text-tc-ink-muted">
+          <p className="mt-1 text-xs text-zinc-600">
             Approving marks the story ready; publishing remains a separate
             Owner action.
           </p>
@@ -106,7 +106,7 @@ export function ApprovalReviewPanel({
 
         <Link
           href={`/admin/news/${articleId}/edit`}
-          className="rounded border border-tc-border bg-tc-surface px-3 py-1.5 text-xs font-semibold text-tc-black hover:border-tc-red hover:text-tc-red"
+          className="rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
         >
           Edit Bilingual Content
         </Link>
@@ -116,10 +116,10 @@ export function ApprovalReviewPanel({
         <div
           role="status"
           className={cn(
-            "rounded-md border px-3.5 py-2.5 text-sm font-medium",
+            "rounded border px-3.5 py-2.5 text-sm font-medium",
             banner.type === "success"
-              ? "border-tc-success/40 bg-tc-success/10 text-tc-success"
-              : "border-tc-red/40 bg-tc-red/10 text-tc-red"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+              : "border-[#C8102E]/40 bg-[#C8102E]/10 text-[#C8102E]"
           )}
         >
           {banner.text}
@@ -129,7 +129,7 @@ export function ApprovalReviewPanel({
       <div>
         <label
           htmlFor="review-feedback"
-          className="block text-xs font-semibold uppercase tracking-wider text-tc-ink-muted"
+          className="block text-xs font-bold uppercase tracking-wider text-zinc-600"
         >
           Editorial Feedback / Revision Notes (Required for Request Changes)
         </label>
@@ -139,7 +139,7 @@ export function ApprovalReviewPanel({
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
           placeholder="Specify factual checks, Telugu spelling adjustments, headline edits, or image requirements..."
-          className="mt-1.5 w-full rounded-md border border-tc-border px-3 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
+          className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
         />
       </div>
 
@@ -148,7 +148,7 @@ export function ApprovalReviewPanel({
           type="button"
           disabled={isPending}
           onClick={() => handleDecision("approved")}
-          className="rounded-md bg-tc-success px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="rounded bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
         >
           {isPending ? "Working..." : "Approve Story"}
         </button>
@@ -157,7 +157,7 @@ export function ApprovalReviewPanel({
           type="button"
           disabled={isPending}
           onClick={() => handleDecision("changes_requested")}
-          className="rounded-md bg-amber-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-600 disabled:opacity-60"
+          className="rounded bg-amber-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-amber-700 disabled:opacity-60"
         >
           Request Changes
         </button>
@@ -166,7 +166,7 @@ export function ApprovalReviewPanel({
           type="button"
           disabled={isPending}
           onClick={() => handleDecision("rejected")}
-          className="rounded-md border border-tc-red bg-white px-4 py-2 text-sm font-semibold text-tc-red transition-colors hover:bg-tc-red hover:text-white disabled:opacity-60"
+          className="rounded border border-[#C8102E] bg-white px-4 py-2 text-sm font-bold text-[#C8102E] transition-colors hover:bg-[#C8102E] hover:text-white disabled:opacity-60"
         >
           Reject
         </button>
@@ -176,7 +176,7 @@ export function ApprovalReviewPanel({
             type="button"
             disabled={isPending}
             onClick={handlePublishNow}
-            className="ml-auto rounded-md bg-tc-red px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-tc-red-dark disabled:opacity-60"
+            className="ml-auto rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
           >
             Publish Now →
           </button>

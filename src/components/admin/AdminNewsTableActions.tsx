@@ -88,7 +88,7 @@ export function AdminNewsTableActions({
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         <Link
           href={`/admin/news/${articleId}/edit`}
-          className="rounded border border-tc-border bg-white px-2.5 py-1 text-xs font-semibold text-tc-black hover:border-tc-black"
+          className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-[#121212] transition-colors hover:border-[#121212]"
         >
           Edit
         </Link>
@@ -96,7 +96,7 @@ export function AdminNewsTableActions({
         {status === "pending_review" && (
           <Link
             href={`/admin/approvals/${articleId}`}
-            className="rounded bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700"
+            className="rounded bg-[#121212] px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-[#C8102E]"
           >
             Review
           </Link>
@@ -108,7 +108,7 @@ export function AdminNewsTableActions({
               type="button"
               disabled={isPending}
               onClick={() => runPublish("now")}
-              className="rounded bg-tc-success px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
             >
               Publish Now
             </button>
@@ -116,7 +116,7 @@ export function AdminNewsTableActions({
               type="button"
               disabled={isPending}
               onClick={() => setShowSchedule((prev) => !prev)}
-              className="rounded border border-tc-border bg-tc-surface px-2.5 py-1 text-xs font-semibold text-tc-black hover:border-tc-red"
+              className="rounded border border-zinc-200 bg-[#F4F4F5] px-2.5 py-1 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
             >
               Schedule
             </button>
@@ -128,7 +128,7 @@ export function AdminNewsTableActions({
             <Link
               href={`/te/news/${slug}`}
               target="_blank"
-              className="rounded border border-tc-border bg-tc-surface px-2.5 py-1 text-xs font-semibold text-tc-black hover:border-tc-red"
+              className="rounded border border-zinc-200 bg-[#F4F4F5] px-2.5 py-1 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
             >
               Live ↗
             </Link>
@@ -136,7 +136,7 @@ export function AdminNewsTableActions({
               type="button"
               disabled={isPending}
               onClick={() => runLifecycle("unpublish")}
-              className="rounded border border-amber-500 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50"
+              className="rounded border border-amber-500 bg-white px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50"
             >
               Unpublish
             </button>
@@ -149,8 +149,8 @@ export function AdminNewsTableActions({
           onClick={() => runLifecycle("toggle_lead")}
           className={
             isLead
-              ? "rounded bg-tc-red px-2.5 py-1 text-xs font-semibold text-white"
-              : "rounded border border-tc-border bg-white px-2.5 py-1 text-xs font-semibold text-tc-ink-muted hover:border-tc-red"
+              ? "rounded bg-[#C8102E] px-2.5 py-1 text-xs font-bold text-white"
+              : "rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:border-[#C8102E] hover:text-[#C8102E]"
           }
         >
           {isLead ? "Lead ★" : "Set Lead"}
@@ -162,8 +162,8 @@ export function AdminNewsTableActions({
           onClick={() => runLifecycle("toggle_supporting")}
           className={
             isSupporting
-              ? "rounded bg-tc-black px-2.5 py-1 text-xs font-semibold text-white"
-              : "rounded border border-tc-border bg-white px-2.5 py-1 text-xs font-semibold text-tc-ink-muted hover:border-tc-black"
+              ? "rounded bg-[#121212] px-2.5 py-1 text-xs font-bold text-white"
+              : "rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:border-[#121212] hover:text-[#121212]"
           }
         >
           {isSupporting ? "Supporting ★" : "Supporting"}
@@ -174,7 +174,7 @@ export function AdminNewsTableActions({
             type="button"
             disabled={isPending}
             onClick={() => runLifecycle("archive")}
-            className="rounded border border-tc-border bg-white px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:border-zinc-800 disabled:opacity-50"
+            className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:border-zinc-800 hover:text-[#121212] disabled:opacity-50"
           >
             Archive
           </button>
@@ -184,25 +184,25 @@ export function AdminNewsTableActions({
           type="button"
           disabled={isPending}
           onClick={() => runLifecycle("delete")}
-          className="rounded border border-tc-red/40 bg-white px-2.5 py-1 text-xs font-semibold text-tc-red hover:bg-tc-red hover:text-white disabled:opacity-50"
+          className="rounded border border-[#C8102E]/40 bg-white px-2.5 py-1 text-xs font-bold text-[#C8102E] transition-colors hover:bg-[#C8102E] hover:text-white disabled:opacity-50"
         >
           Delete
         </button>
       </div>
 
       {showSchedule && (
-        <div className="flex flex-wrap items-center justify-end gap-2 rounded border border-tc-border bg-tc-surface p-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 rounded border border-zinc-200 bg-[#F4F4F5] p-2">
           <input
             type="datetime-local"
             value={scheduledFor}
             onChange={(e) => setScheduledFor(e.target.value)}
-            className="rounded border border-tc-border bg-white px-2 py-1 text-xs text-tc-black"
+            className="rounded border border-zinc-200 bg-white px-2 py-1 text-xs text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
           />
           <button
             type="button"
             disabled={isPending || !scheduledFor}
             onClick={() => runPublish("schedule")}
-            className="rounded bg-tc-black px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+            className="rounded bg-[#121212] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#C8102E] disabled:opacity-50"
           >
             Confirm Schedule
           </button>
@@ -210,7 +210,7 @@ export function AdminNewsTableActions({
       )}
 
       {errorText && (
-        <p className="text-xs font-medium text-tc-red">{errorText}</p>
+        <p className="text-xs font-medium text-[#C8102E]">{errorText}</p>
       )}
     </div>
   );
