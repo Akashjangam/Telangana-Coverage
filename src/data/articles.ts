@@ -86,6 +86,7 @@ export interface PaginatedArticlesParams {
   categorySlug?: string;
   districtSlug?: string;
   searchQuery?: string;
+  sort?: "latest" | "most_viewed";
 }
 
 export interface PaginatedArticlesResult {
@@ -377,6 +378,7 @@ async function queryPaginatedArticles({
   categorySlug,
   districtSlug,
   searchQuery,
+  sort = "latest",
 }: PaginatedArticlesParams): Promise<PaginatedArticlesResult> {
   const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
   const safePageSize =
@@ -450,9 +452,14 @@ async function queryPaginatedArticles({
     const from = (safePage - 1) * safePageSize;
     const to = from + safePageSize - 1;
 
-    const { data, count, error } = await query
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .range(from, to);
+    const orderedQuery =
+      sort === "most_viewed"
+        ? query
+            .order("view_count", { ascending: false })
+            .order("published_at", { ascending: false, nullsFirst: false })
+        : query.order("published_at", { ascending: false, nullsFirst: false });
+
+    const { data, count, error } = await orderedQuery.range(from, to);
 
     if (error || !data) {
       return emptyResult;
@@ -483,7 +490,8 @@ const fetchPaginatedBrowseCached = unstable_cache(
     page: number,
     pageSize: number,
     categorySlug: string,
-    districtSlug: string
+    districtSlug: string,
+    sort: "latest" | "most_viewed"
   ) =>
     queryPaginatedArticles({
       locale,
@@ -491,6 +499,7 @@ const fetchPaginatedBrowseCached = unstable_cache(
       pageSize,
       categorySlug: categorySlug || undefined,
       districtSlug: districtSlug || undefined,
+      sort,
     }),
   ["public-paginated-articles"],
   { revalidate: 60, tags: [CACHE_TAGS.articles] }
@@ -508,7 +517,8 @@ export async function getPaginatedArticles(
     params.page ?? 1,
     params.pageSize ?? 12,
     params.categorySlug ?? "",
-    params.districtSlug ?? ""
+    params.districtSlug ?? "",
+    params.sort ?? "latest"
   );
 }
 

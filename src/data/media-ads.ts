@@ -139,6 +139,77 @@ export const getPublishedVideos = cache(async (limit = 12) =>
   fetchPublishedVideosCached(limit)
 );
 
+export interface PaginatedVideosResult {
+  videos: Video[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+const fetchPaginatedVideosCached = unstable_cache(
+  async (page: number, pageSize: number): Promise<PaginatedVideosResult> => {
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+    const safePageSize =
+      Number.isFinite(pageSize) && pageSize >= 1 && pageSize <= 48
+        ? Math.floor(pageSize)
+        : 12;
+
+    const emptyResult: PaginatedVideosResult = {
+      videos: [],
+      totalCount: 0,
+      page: safePage,
+      pageSize: safePageSize,
+      totalPages: 1,
+    };
+
+    try {
+      const supabase = createPublicClient();
+      const from = (safePage - 1) * safePageSize;
+      const to = from + safePageSize - 1;
+
+      const { data, count, error } = await supabase
+        .from("videos")
+        .select("*", { count: "exact" })
+        .eq("is_published", true)
+        .order("is_featured", { ascending: false })
+        .order("published_at", { ascending: false })
+        .range(from, to);
+
+      if (error || !data) {
+        return emptyResult;
+      }
+
+      const videos = data as Video[];
+      const totalCount = count ?? videos.length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / safePageSize));
+
+      return {
+        videos,
+        totalCount,
+        page: safePage,
+        pageSize: safePageSize,
+        totalPages,
+      };
+    } catch {
+      return emptyResult;
+    }
+  },
+  ["public-paginated-videos"],
+  { revalidate: 60, tags: [CACHE_TAGS.mediaAds] }
+);
+
+export const getPaginatedVideos = cache(
+  async ({
+    page = 1,
+    pageSize = 12,
+  }: {
+    page?: number;
+    pageSize?: number;
+  } = {}): Promise<PaginatedVideosResult> =>
+    fetchPaginatedVideosCached(page, pageSize)
+);
+
 export const getActiveLiveStream = cache(fetchActiveLiveStreamCached);
 
 export const getActiveAdByPlacement = cache(async (placement: AdPlacement) =>
