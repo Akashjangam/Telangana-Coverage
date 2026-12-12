@@ -84,3 +84,24 @@ body {
     overflow-x: auto;
   }
 }
+
+/* Article Body Typography Scaling (A- / A / A+) */
+.tc-article-prose[data-font-scale="sm"] {
+  font-size: 0.9375rem;
+}
+
+.tc-article-prose[data-font-scale="md"] {
+  font-size: 1.0625rem;
+}
+
+.tc-article-prose[data-font-scale="lg"] {
+  font-size: 1.1875rem;
+}
+
+.tc-article-prose[data-font-scale="xl"] {
+  font-size: 1.3125rem;
+}
+
+[lang="te"] .tc-article-prose {
+  line-height: 1.85;
+}

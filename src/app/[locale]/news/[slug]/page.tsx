@@ -1,10 +1,18 @@
+import { Clock } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { SectionHeader } from "@/components/home/SectionHeader";
+import { ArticleBodyRenderer } from "@/components/news/ArticleBodyRenderer";
 import { ArticleCard } from "@/components/news/ArticleCard";
+import {
+  ArticleGalleryLightbox,
+  type GalleryLightboxItem,
+} from "@/components/news/ArticleGalleryLightbox";
+import { ArticleReaderControls } from "@/components/news/ArticleReaderControls";
+import { AuthorAttributionCard } from "@/components/news/AuthorAttributionCard";
 import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { ShareButtons } from "@/components/shared/ShareButtons";
 import { AdSlot } from "@/components/shared/AdSlot";
@@ -21,6 +29,7 @@ import {
 } from "@/data/articles";
 import { isValidLocale } from "@/i18n/config";
 import { formatIstDateTime } from "@/lib/utils/date";
+import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
 export const revalidate = 60;
@@ -140,11 +149,17 @@ export default async function ArticleDetailPage({
       : "http://localhost:3000");
   const shareUrl = `${siteUrl}/${locale}/news/${article.slug}`;
   const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeVideoId);
+  const readingMinutes = estimateReadingTimeMinutes(article.content, locale);
 
-  const paragraphs = article.content
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const lightboxItems: GalleryLightboxItem[] = galleryMedia.map((media) => ({
+    id: media.id,
+    publicUrl: media.public_url,
+    alt:
+      (isTelugu ? media.alt_text_te : media.alt_text_en) || media.file_name,
+    caption: isTelugu
+      ? media.caption_te || media.caption_en
+      : media.caption_en || media.caption_te,
+  }));
 
   const continuousLatestPool = [
     ...(homepageData.leadStory ? [homepageData.leadStory] : []),
@@ -284,6 +299,15 @@ export default async function ArticleDetailPage({
             <time dateTime={article.publishedAt}>
               {formatIstDateTime(article.publishedAt, locale)}
             </time>
+            <span>•</span>
+            <span className="inline-flex items-center gap-1 font-medium text-tc-ink-muted">
+              <Clock className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+              <span>
+                {isTelugu
+                  ? `${readingMinutes} నిమిషాల చదువు`
+                  : `${readingMinutes} min read`}
+              </span>
+            </span>
           </div>
 
           {article.featuredImageUrl && (
@@ -299,7 +323,7 @@ export default async function ArticleDetailPage({
             </div>
           )}
 
-          {/* High-Visibility Top Share & Language Switcher Bar */}
+          {/* High-Visibility Top Share, Font Controls & Language Switcher Bar */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5">
             <ShareButtons
               title={article.title}
@@ -307,12 +331,18 @@ export default async function ArticleDetailPage({
               locale={locale}
               variant="bar"
             />
-            <LanguageSwitcher
-              locale={locale}
-              alternateLocale={alternateLocale}
-              alternateHref={alternateHref}
-              variant="inline"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <ArticleReaderControls
+                targetId="article-body-content"
+                locale={locale}
+              />
+              <LanguageSwitcher
+                locale={locale}
+                alternateLocale={alternateLocale}
+                alternateHref={alternateHref}
+                variant="inline"
+              />
+            </div>
           </div>
 
           {youtubeEmbedUrl && (
@@ -335,60 +365,31 @@ export default async function ArticleDetailPage({
             </div>
           )}
 
-          <div className="mt-5 space-y-4 text-base text-tc-ink-muted sm:text-lg">
-            {paragraphs.map((paragraph, idx) => (
-              <div key={idx} className="space-y-4">
-                <p className="whitespace-pre-line">{paragraph}</p>
-                {idx === 1 && (
-                  <AdSlot placement="in_article" locale={locale} />
-                )}
-              </div>
-            ))}
-            {paragraphs.length <= 1 && (
-              <AdSlot placement="in_article" locale={locale} />
-            )}
-          </div>
+          <ArticleBodyRenderer
+            content={article.content}
+            locale={locale}
+            bodyId="article-body-content"
+            inArticleAd={<AdSlot placement="in_article" locale={locale} />}
+          />
 
-          {/* Article Media Gallery */}
-          {galleryMedia.length > 0 && (
+          {/* Article Media Gallery with Accessible Lightbox */}
+          {lightboxItems.length > 0 && (
             <section className="mt-6 space-y-3 border-t border-tc-border pt-5">
               <SectionHeader
                 title={isTelugu ? "ఫోటో గ్యాలరీ" : "Photo Gallery"}
               />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {galleryMedia.map((media) => {
-                  const caption = isTelugu
-                    ? media.caption_te || media.caption_en
-                    : media.caption_en || media.caption_te;
-                  const alt =
-                    (isTelugu ? media.alt_text_te : media.alt_text_en) ||
-                    media.file_name;
-
-                  return (
-                    <figure
-                      key={media.id}
-                      className="overflow-hidden rounded-md border border-tc-border bg-tc-surface"
-                    >
-                      <div className="relative aspect-video w-full">
-                        <Image
-                          src={media.public_url}
-                          alt={alt}
-                          fill
-                          sizes="(max-width: 640px) 100vw, 33vw"
-                          className="object-cover"
-                        />
-                      </div>
-                      {caption && (
-                        <figcaption className="px-3 py-2 text-xs text-tc-ink-muted">
-                          {caption}
-                        </figcaption>
-                      )}
-                    </figure>
-                  );
-                })}
-              </div>
+              <ArticleGalleryLightbox items={lightboxItems} locale={locale} />
             </section>
           )}
+
+          {/* Author / Reporter Attribution Card */}
+          <AuthorAttributionCard
+            name={reporterName}
+            avatarUrl={article.author?.avatar_url ?? null}
+            hasCustomAuthor={Boolean(article.author)}
+            districtName={districtName}
+            locale={locale}
+          />
 
           {/* Bottom Share & Language Bar */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5">
