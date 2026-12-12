@@ -23,14 +23,8 @@ export type CloudinaryClientUploadConfig =
       folder: string;
     };
 
-function getCloudinaryEnv() {
-  const cloudName =
-    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim() || "";
-  const uploadPreset =
-    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET?.trim() || "";
-  const apiKey = process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY?.trim() || "";
-  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim() || "";
-  return { cloudName, uploadPreset, apiKey, apiSecret };
+function readTrimmedEnv(value: string | undefined): string {
+  return value?.trim() || "";
 }
 
 function isPlaceholderValue(value: string): boolean {
@@ -42,13 +36,49 @@ function isPlaceholderValue(value: string): boolean {
   );
 }
 
+function getCloudinaryEnv() {
+  const publicCloudName = readTrimmedEnv(
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+  );
+  const serverCloudName = readTrimmedEnv(process.env.CLOUDINARY_CLOUD_NAME);
+  const cloudName = !isPlaceholderValue(publicCloudName)
+    ? publicCloudName
+    : !isPlaceholderValue(serverCloudName)
+      ? serverCloudName
+      : publicCloudName || serverCloudName;
+
+  const uploadPreset = readTrimmedEnv(
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
+  );
+
+  const serverApiKey = readTrimmedEnv(process.env.CLOUDINARY_API_KEY);
+  const publicApiKey = readTrimmedEnv(
+    process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY
+  );
+  const apiKey = !isPlaceholderValue(serverApiKey)
+    ? serverApiKey
+    : !isPlaceholderValue(publicApiKey)
+      ? publicApiKey
+      : serverApiKey || publicApiKey;
+
+  const apiSecret = readTrimmedEnv(process.env.CLOUDINARY_API_SECRET);
+  return { cloudName, uploadPreset, apiKey, apiSecret };
+}
+
 /**
  * Safely extract human-readable messages from Error instances, Cloudinary plain-object
  * error responses ({ message, http_code, error: { message } }), and Supabase errors.
  */
 export function formatUploadError(err: unknown): string {
-  if (err instanceof Error) {
-    return err.message;
+  if (err instanceof Error && err.message.trim()) {
+    const withCode = err as Error & { http_code?: unknown; statusCode?: unknown };
+    const httpCode =
+      typeof withCode.http_code === "number"
+        ? withCode.http_code
+        : typeof withCode.statusCode === "number"
+          ? withCode.statusCode
+          : null;
+    return httpCode ? `[HTTP ${httpCode}] ${err.message.trim()}` : err.message.trim();
   }
 
   if (typeof err === "object" && err !== null) {
@@ -63,6 +93,7 @@ export function formatUploadError(err: unknown): string {
       (nestedError &&
         typeof nestedError.message === "string" &&
         nestedError.message.trim()) ||
+      (typeof obj.error === "string" && obj.error.trim()) ||
       "";
 
     const httpCode =
@@ -70,7 +101,9 @@ export function formatUploadError(err: unknown): string {
         ? obj.http_code
         : typeof obj.statusCode === "number"
           ? obj.statusCode
-          : null;
+          : nestedError && typeof nestedError.http_code === "number"
+            ? nestedError.http_code
+            : null;
 
     if (rawMessage) {
       return httpCode ? `[HTTP ${httpCode}] ${rawMessage}` : rawMessage;
@@ -133,7 +166,7 @@ function configureCloudinaryClient(requireSecret: boolean) {
   if (requireSecret) {
     if (isPlaceholderValue(apiKey) || isPlaceholderValue(apiSecret)) {
       throw new Error(
-        "Missing NEXT_PUBLIC_CLOUDINARY_API_KEY or CLOUDINARY_API_SECRET for signed Cloudinary upload."
+        "Missing CLOUDINARY_API_KEY (or NEXT_PUBLIC_CLOUDINARY_API_KEY) or CLOUDINARY_API_SECRET for signed Cloudinary upload."
       );
     }
   }

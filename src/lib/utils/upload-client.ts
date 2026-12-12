@@ -124,13 +124,16 @@ async function tryDirectCloudinaryUpload(
     typeof cloudJson.secure_url !== "string" ||
     typeof cloudJson.public_id !== "string"
   ) {
+    const exactCloudError =
+      (typeof cloudErrorObj?.message === "string" &&
+        cloudErrorObj.message.trim()) ||
+      (typeof cloudJson?.error === "string" && cloudJson.error.trim()) ||
+      (typeof cloudJson?.message === "string" && cloudJson.message.trim()) ||
+      (cloudRaw.trim() ? cloudRaw.trim().slice(0, 300) : "") ||
+      `Direct Cloudinary upload failed (HTTP ${cloudRes.status}).`;
     return {
       ok: false,
-      error:
-        (typeof cloudErrorObj?.message === "string" && cloudErrorObj.message) ||
-        (typeof cloudJson?.message === "string" && cloudJson.message) ||
-        cloudRaw.slice(0, 200) ||
-        `Direct Cloudinary upload failed (HTTP ${cloudRes.status}).`,
+      error: exactCloudError,
     };
   }
 
@@ -193,8 +196,9 @@ export async function uploadImageViaApi(
 
     if (!response.ok || !json || typeof json.url !== "string") {
       const errorMsg =
-        (typeof json?.error === "string" && json.error) ||
-        (rawText.trim() ? rawText.trim().slice(0, 200) : "") ||
+        (typeof json?.error === "string" && json.error.trim()) ||
+        (typeof json?.message === "string" && json.message.trim()) ||
+        (rawText.trim() ? rawText.trim().slice(0, 300) : "") ||
         `Upload failed (HTTP ${response.status}).`;
       return { ok: false, error: errorMsg };
     }
