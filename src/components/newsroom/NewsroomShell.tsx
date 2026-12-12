@@ -189,14 +189,6 @@ export function NewsroomShell({
               {profile.full_name}
             </p>
             <p className="truncate text-xs text-zinc-600">{profile.email}</p>
-            <form action={signOutAction} className="mt-3">
-              <button
-                type="submit"
-                className="w-full rounded border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white"
-              >
-                Sign Out
-              </button>
-            </form>
           </div>
         </aside>
 
