@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LocaleAlternateProvider } from "@/components/shared/LanguageSwitcher";
-import { getActiveCategories } from "@/data/taxonomy";
+import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale, SUPPORTED_LOCALES } from "@/i18n/config";
 
 export function generateStaticParams() {
@@ -63,7 +63,10 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const categories = await getActiveCategories();
+  const [categories, districts] = await Promise.all([
+    getActiveCategories(),
+    getActiveDistricts(),
+  ]);
 
   return (
     <div
@@ -71,7 +74,7 @@ export default async function LocaleLayout({
       className="min-h-screen flex flex-col bg-tc-white text-tc-black font-sans antialiased"
     >
       <LocaleAlternateProvider>
-        <Header locale={locale} categories={categories} />
+        <Header locale={locale} categories={categories} districts={districts} />
         <main className="flex-1">{children}</main>
         <Footer locale={locale} categories={categories} />
       </LocaleAlternateProvider>

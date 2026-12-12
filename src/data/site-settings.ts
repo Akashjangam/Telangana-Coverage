@@ -16,6 +16,7 @@ export interface PublicSiteSettings {
   brandNameEn: string;
   brandNameTe: string;
   tagline: string;
+  logoUrl: string | null;
   footerAboutEn: string | null;
   footerAboutTe: string | null;
   social: SiteSocialLinks;
@@ -25,6 +26,19 @@ function normalizeHttpUrl(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
   if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return trimmed;
+  }
+  return null;
+}
+
+function normalizeAssetUrl(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    (trimmed.startsWith("/") && !trimmed.startsWith("//"))
+  ) {
     return trimmed;
   }
   return null;
@@ -41,6 +55,7 @@ const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
   brandNameEn: "TELANGANA COVERAGE",
   brandNameTe: "తెలంగాణ కవరేజ్",
   tagline: "Independent Digital News Across 33 Districts",
+  logoUrl: null,
   footerAboutEn: null,
   footerAboutTe: null,
   social: {
@@ -59,7 +74,7 @@ const fetchSiteSettingsCached = unstable_cache(
       const { data, error } = await supabase
         .from("site_settings")
         .select(
-          "brand_name_en, brand_name_te, tagline, contact_phone, facebook_url, instagram_url, twitter_url, youtube_channel_url, footer_about_en, footer_about_te"
+          "brand_name_en, brand_name_te, tagline, logo_url, contact_phone, facebook_url, instagram_url, twitter_url, youtube_channel_url, footer_about_en, footer_about_te"
         )
         .eq("id", 1)
         .maybeSingle();
@@ -73,6 +88,7 @@ const fetchSiteSettingsCached = unstable_cache(
         | "brand_name_en"
         | "brand_name_te"
         | "tagline"
+        | "logo_url"
         | "contact_phone"
         | "facebook_url"
         | "instagram_url"
@@ -86,6 +102,7 @@ const fetchSiteSettingsCached = unstable_cache(
         brandNameEn: row.brand_name_en || DEFAULT_PUBLIC_SETTINGS.brandNameEn,
         brandNameTe: row.brand_name_te || DEFAULT_PUBLIC_SETTINGS.brandNameTe,
         tagline: row.tagline || DEFAULT_PUBLIC_SETTINGS.tagline,
+        logoUrl: normalizeAssetUrl(row.logo_url),
         footerAboutEn: row.footer_about_en ?? null,
         footerAboutTe: row.footer_about_te ?? null,
         social: {

@@ -34,9 +34,17 @@ export async function Footer({ locale, categories }: FooterProps) {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 md:grid-cols-4">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
-            <span className="text-tc-red">TELANGANA</span> COVERAGE
+            {siteSettings.brandNameEn.toUpperCase() === "TELANGANA COVERAGE" ? (
+              <>
+                <span className="text-tc-red">TELANGANA</span> COVERAGE
+              </>
+            ) : (
+              siteSettings.brandNameEn
+            )}
           </h2>
-          <p className="mt-1 text-sm font-medium text-zinc-300">తెలంగాణ కవరేజ్</p>
+          <p className="mt-1 text-sm font-medium text-zinc-300">
+            {siteSettings.brandNameTe}
+          </p>
           <p className="mt-3 text-sm text-zinc-400">{footerAbout}</p>
           <SocialIconBar
             links={siteSettings.social}

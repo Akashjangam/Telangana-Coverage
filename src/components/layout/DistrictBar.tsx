@@ -2,14 +2,16 @@ import Link from "next/link";
 import { getActiveDistricts } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
+import type { District } from "@/types/database";
 
 interface DistrictBarProps {
   locale: Locale;
+  districts?: District[];
 }
 
-export async function DistrictBar({ locale }: DistrictBarProps) {
+export async function DistrictBar({ locale, districts: initialDistricts }: DistrictBarProps) {
   const isTelugu = locale === "te";
-  const dbDistricts = await getActiveDistricts();
+  const dbDistricts = initialDistricts ?? (await getActiveDistricts());
   const districts = dbDistricts.length > 0 ? dbDistricts : TELANGANA_DISTRICTS;
 
   return (

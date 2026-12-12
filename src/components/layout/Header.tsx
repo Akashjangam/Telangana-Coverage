@@ -1,31 +1,53 @@
 import Link from "next/link";
 import { DistrictBar } from "@/components/layout/DistrictBar";
+import { HeaderSearchBar } from "@/components/layout/HeaderSearchBar";
+import { MastheadLogo } from "@/components/layout/MastheadLogo";
+import { MobileNavDrawer } from "@/components/layout/MobileNavDrawer";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import { getPublicSiteSettings } from "@/data/site-settings";
-import { getActiveCategories } from "@/data/taxonomy";
+import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
-import { DEFAULT_ACTIVE_CATEGORIES } from "@/lib/constants/telangana";
+import {
+  DEFAULT_ACTIVE_CATEGORIES,
+  TELANGANA_DISTRICTS,
+} from "@/lib/constants/telangana";
 import { formatIstDate } from "@/lib/utils/date";
-import type { Category } from "@/types/database";
+import type { Category, District } from "@/types/database";
 
 interface HeaderProps {
   locale: Locale;
   categories?: Category[];
+  districts?: District[];
 }
 
-export async function Header({ locale, categories }: HeaderProps) {
+export async function Header({ locale, categories, districts }: HeaderProps) {
   const isTelugu = locale === "te";
   const istDate = `${formatIstDate(new Date(), locale, { includeWeekday: true })} (IST)`;
-  const [siteSettings, resolvedCategories] = await Promise.all([
-    getPublicSiteSettings(),
-    categories ? Promise.resolve(categories) : getActiveCategories(),
-  ]);
+  const [siteSettings, resolvedCategories, resolvedDistricts] =
+    await Promise.all([
+      getPublicSiteSettings(),
+      categories ? Promise.resolve(categories) : getActiveCategories(),
+      districts ? Promise.resolve(districts) : getActiveDistricts(),
+    ]);
   const navCategories =
     resolvedCategories.length > 0
       ? resolvedCategories
       : DEFAULT_ACTIVE_CATEGORIES;
+  const navDistricts =
+    resolvedDistricts.length > 0 ? resolvedDistricts : TELANGANA_DISTRICTS;
+
+  const drawerCategories = navCategories.map((c) => ({
+    slug: c.slug,
+    name_te: c.name_te,
+    name_en: c.name_en,
+  }));
+  const drawerDistricts = navDistricts.map((d) => ({
+    slug: d.slug,
+    name_te: d.name_te,
+    name_en: d.name_en,
+  }));
 
   return (
     <header className="w-full max-w-full bg-tc-white">
@@ -44,7 +66,7 @@ export async function Header({ locale, categories }: HeaderProps) {
 
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <Link
-              href={`/${locale}/news`}
+              href={`/${locale}/search`}
               className="hidden sm:inline text-zinc-300 transition-colors hover:text-tc-white"
             >
               {isTelugu ? "వెతకండి" : "Search"}
@@ -78,13 +100,12 @@ export async function Header({ locale, categories }: HeaderProps) {
               href={`/${locale}`}
               className="flex flex-col items-center md:items-start"
             >
-              <span className="text-xl font-extrabold tracking-tight text-tc-black sm:text-2xl lg:text-3xl">
-                <span className="text-tc-red">TELANGANA</span> COVERAGE
-              </span>
-              <span className="text-xs font-semibold text-tc-ink-muted sm:text-sm">
-                తెలంగాణ కవరేజ్ •{" "}
-                {isTelugu ? "నిజాయితీ గల జర్నలిజం" : "Independent Digital News"}
-              </span>
+              <MastheadLogo
+                logoUrl={siteSettings.logoUrl}
+                brandNameEn={siteSettings.brandNameEn}
+                brandNameTe={siteSettings.brandNameTe}
+                locale={locale}
+              />
             </Link>
             <SocialIconBar
               links={siteSettings.social}
@@ -99,38 +120,51 @@ export async function Header({ locale, categories }: HeaderProps) {
         </div>
       </div>
 
-      {/* Sticky Category Navigation Bar */}
+      {/* Sticky Category Navigation Bar + Mobile Drawer + Inline Search */}
       <nav
         aria-label={isTelugu ? "వార్తా విభాగాలు" : "News categories"}
         className="sticky top-0 z-40 border-b border-tc-red-dark bg-tc-red text-tc-white shadow-xs"
       >
-        <div className="mx-auto flex max-w-7xl items-center gap-0.5 overflow-x-auto px-3 py-1.5 sm:px-4 no-scrollbar">
-          <Link
-            href={`/${locale}`}
-            className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
-          >
-            {isTelugu ? "హోమ్" : "Home"}
-          </Link>
-          {navCategories.map((category) => {
-            const href =
-              category.slug === "districts"
-                ? `/${locale}/districts`
-                : `/${locale}/categories/${category.slug}`;
-            return (
-              <Link
-                key={category.slug}
-                href={href}
-                className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
-              >
-                {isTelugu ? category.name_te : category.name_en}
-              </Link>
-            );
-          })}
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1.5 px-3 py-1.5 sm:px-4">
+          <MobileNavDrawer
+            locale={locale}
+            categories={drawerCategories}
+            districts={drawerDistricts}
+            socialLinks={siteSettings.social}
+            brandNameEn={siteSettings.brandNameEn}
+            brandNameTe={siteSettings.brandNameTe}
+          />
+
+          <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar">
+            <Link
+              href={`/${locale}`}
+              className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
+            >
+              {isTelugu ? "హోమ్" : "Home"}
+            </Link>
+            {navCategories.map((category) => {
+              const href =
+                category.slug === "districts"
+                  ? `/${locale}/districts`
+                  : `/${locale}/categories/${category.slug}`;
+              return (
+                <Link
+                  key={category.slug}
+                  href={href}
+                  className="shrink-0 rounded px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-tc-red-dark sm:text-sm"
+                >
+                  {isTelugu ? category.name_te : category.name_en}
+                </Link>
+              );
+            })}
+          </div>
+
+          <HeaderSearchBar locale={locale} />
         </div>
       </nav>
 
       {/* Quick-Access 33-District Selector Strip */}
-      <DistrictBar locale={locale} />
+      <DistrictBar locale={locale} districts={resolvedDistricts} />
     </header>
   );
 }
