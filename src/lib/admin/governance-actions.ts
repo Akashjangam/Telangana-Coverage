@@ -23,7 +23,7 @@ const optionalUuid = z
   .refine(
     (val) =>
       val === "" ||
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         val
       ),
     "Invalid identifier."
@@ -125,6 +125,12 @@ function revalidateGovernancePaths() {
   revalidatePath("/en/districts");
 }
 
+function revalidateReporterPaths() {
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/reporters");
+  revalidatePath("/admin/audit-logs");
+}
+
 function isEmailAlreadyExistsError(
   error: { status?: number; code?: string; message?: string } | null
 ): boolean {
@@ -141,12 +147,14 @@ function isEmailAlreadyExistsError(
   }
 
   if (
-    error.status === 422 &&
-    (code === "conflict" ||
-      message.includes("already") ||
-      message.includes("exists") ||
-      message.includes("registered"))
+    message.includes("already registered") ||
+    message.includes("already exists") ||
+    message.includes("email already")
   ) {
+    return true;
+  }
+
+  if (error.status === 422 && (code === "conflict" || message.includes("exists"))) {
     return true;
   }
 
@@ -158,9 +166,9 @@ async function findAuthUserByEmail(
   normalizedEmail: string
 ) {
   const perPage = 1000;
-  let page = 1;
+  const maxPages = 20;
 
-  while (true) {
+  for (let page = 1; page <= maxPages; page += 1) {
     const { data, error } = await adminClient.auth.admin.listUsers({
       page,
       perPage,
@@ -180,9 +188,9 @@ async function findAuthUserByEmail(
     if (matched || users.length < perPage) {
       return { user: matched, error: null };
     }
-
-    page += 1;
   }
+
+  return { user: null, error: null };
 }
 
 export async function createReporterAccountAction(input: {
@@ -206,6 +214,8 @@ export async function createReporterAccountAction(input: {
 
   const { fullName, email, password, assignedDistrictId, phone } = parsed.data;
   const normalizedEmail = email.trim().toLowerCase();
+  const resolvedDistrictId = assignedDistrictId ? assignedDistrictId : null;
+  const resolvedPhone = phone ? phone : null;
 
   if (!isServiceRoleConfigured()) {
     return {
@@ -217,20 +227,101 @@ export async function createReporterAccountAction(input: {
 
   try {
     const adminClient = createAdminClient();
+
+    if (resolvedDistrictId) {
+      const { data: districtRow, error: districtError } = await adminClient
+        .from("districts")
+        .select("id")
+        .eq("id", resolvedDistrictId)
+        .maybeSingle();
+
+      if (districtError) {
+        console.error(
+          "[admin/createReporterAccountAction] District validation failed:",
+          districtError
+        );
+        return {
+          status: "error",
+          message:
+            districtError.message || "Unable to verify selected district.",
+        };
+      }
+
+      if (!districtRow) {
+        return {
+          status: "error",
+          message: "Selected district does not exist.",
+        };
+      }
+    }
+
+    const { data: existingByEmail, error: emailLookupError } = await adminClient
+      .from("profiles")
+      .select("id, role, is_active")
+      .ilike("email", normalizedEmail)
+      .maybeSingle();
+
+    if (emailLookupError) {
+      console.error(
+        "[admin/createReporterAccountAction] Email profile lookup failed:",
+        emailLookupError
+      );
+      return {
+        status: "error",
+        message:
+          emailLookupError.message || "Unable to check existing user profiles.",
+      };
+    }
+
+    if (existingByEmail) {
+      if (existingByEmail.role === "owner") {
+        return {
+          status: "error",
+          message: "Cannot overwrite an owner account as a reporter.",
+        };
+      }
+      return {
+        status: "error",
+        message: existingByEmail.is_active
+          ? "A user with this email already exists."
+          : "A user with this email already exists (currently deactivated). Use Edit in the Reporters table to reactivate them.",
+      };
+    }
+
     const { data: created, error: createError } =
       await adminClient.auth.admin.createUser({
         email: normalizedEmail,
         password,
         email_confirm: true,
-        user_metadata: { full_name: fullName },
+        user_metadata: { full_name: fullName, role: "reporter" },
       });
 
     let userId: string;
-    let isExistingUser = false;
+    let isExistingAuthUser = false;
 
     if (createError || !created.user) {
+      if (
+        createError &&
+        (createError.status === 401 ||
+          createError.status === 403 ||
+          createError.code === "not_admin")
+      ) {
+        console.error(
+          "[admin/createReporterAccountAction] Service role permission error:",
+          createError
+        );
+        return {
+          status: "error",
+          message:
+            "Supabase Auth admin permission denied. Verify SUPABASE_SERVICE_ROLE_KEY is set to the service_role key (not the anon key).",
+        };
+      }
+
       if (!isEmailAlreadyExistsError(createError)) {
-        console.error("[admin/createReporterAccountAction] Auth user error:", createError);
+        console.error(
+          "[admin/createReporterAccountAction] Auth user error:",
+          createError
+        );
         return {
           status: "error",
           message:
@@ -258,14 +349,14 @@ export async function createReporterAccountAction(input: {
       if (!existingUser) {
         return {
           status: "error",
-          message: `An account for ${normalizedEmail} already exists, but could not be found in Supabase Auth.`,
+          message: "A user with this email already exists.",
         };
       }
 
       const { data: existingProfile, error: profileLookupError } =
         await adminClient
           .from("profiles")
-          .select("id, role")
+          .select("id, role, is_active")
           .eq("id", existingUser.id)
           .maybeSingle();
 
@@ -289,34 +380,43 @@ export async function createReporterAccountAction(input: {
         };
       }
 
-      if (password) {
-        const { error: updateAuthError } =
-          await adminClient.auth.admin.updateUserById(existingUser.id, {
-            password,
-            email_confirm: true,
-          });
+      if (existingProfile) {
+        return {
+          status: "error",
+          message: existingProfile.is_active
+            ? "A user with this email already exists."
+            : "A user with this email already exists (currently deactivated). Use Edit in the Reporters table to reactivate them.",
+        };
+      }
 
-        if (updateAuthError) {
-          console.error(
-            "[admin/createReporterAccountAction] Existing auth user password update failed:",
-            updateAuthError
-          );
-          return {
-            status: "error",
-            message:
-              updateAuthError.message ||
-              "Unable to update password for existing user.",
-          };
-        }
+      // Link orphaned auth user (auth.users row exists with no public.profiles row)
+      const { error: updateAuthError } =
+        await adminClient.auth.admin.updateUserById(existingUser.id, {
+          password,
+          email_confirm: true,
+          user_metadata: { full_name: fullName, role: "reporter" },
+        });
+
+      if (updateAuthError) {
+        console.error(
+          "[admin/createReporterAccountAction] Existing auth user update failed:",
+          updateAuthError
+        );
+        return {
+          status: "error",
+          message:
+            updateAuthError.message ||
+            "Unable to update credentials for existing user.",
+        };
       }
 
       userId = existingUser.id;
-      isExistingUser = true;
+      isExistingAuthUser = true;
     } else {
       userId = created.user.id;
     }
 
-    // Upsert handles direct provisioning, existing auth users, and the on_auth_user_created trigger
+    // Upsert handles both fresh auth users (including on_auth_user_created trigger) and orphaned auth users
     const { error: profileError } = await adminClient
       .from("profiles")
       .upsert(
@@ -325,59 +425,70 @@ export async function createReporterAccountAction(input: {
           email: normalizedEmail,
           full_name: fullName,
           role: "reporter",
-          assigned_district_id: assignedDistrictId || null,
-          phone: phone || null,
+          assigned_district_id: resolvedDistrictId,
+          phone: resolvedPhone,
           is_active: true,
         },
         { onConflict: "id" }
       );
 
     if (profileError) {
-      console.error("[admin/createReporterAccountAction] Profile upsert failed:", profileError);
-      if (!isExistingUser) {
+      console.error(
+        "[admin/createReporterAccountAction] Profile upsert failed:",
+        profileError
+      );
+      if (!isExistingAuthUser) {
         try {
           await adminClient.auth.admin.deleteUser(userId);
         } catch (cleanupErr) {
-          console.error("[admin/createReporterAccountAction] Orphaned auth user cleanup failed:", cleanupErr);
+          console.error(
+            "[admin/createReporterAccountAction] Orphaned auth user cleanup failed:",
+            cleanupErr
+          );
         }
       }
       return {
         status: "error",
         message:
-          profileError.message ||
-          (isExistingUser
-            ? "Unable to update existing user profile as reporter."
-            : "Auth user creation rolled back because profile insert failed."),
+          profileError.code === "23505"
+            ? "A user with this email already exists."
+            : profileError.message ||
+              (isExistingAuthUser
+                ? "Unable to link existing user profile as reporter."
+                : "Auth user creation rolled back because profile insert failed."),
       };
     }
 
     await logGovernanceAudit(
       owner.id,
-      isExistingUser ? "reporter.provisioned_existing" : "reporter.created",
+      isExistingAuthUser ? "reporter.provisioned_existing" : "reporter.created",
       "profile",
       userId,
       {
         email: normalizedEmail,
         full_name: fullName,
-        assigned_district_id: assignedDistrictId || null,
+        assigned_district_id: resolvedDistrictId,
         new_status: "active",
-        existing_auth_user: isExistingUser,
+        existing_auth_user: isExistingAuthUser,
       }
     );
 
-    revalidateGovernancePaths();
+    revalidateReporterPaths();
 
     return {
       status: "success",
-      message: isExistingUser
-        ? `Existing user ${fullName} (${normalizedEmail}) provisioned as a reporter.`
+      message: isExistingAuthUser
+        ? `Existing user ${fullName} (${normalizedEmail}) linked and provisioned as a reporter.`
         : `Reporter account provisioned for ${fullName} (${normalizedEmail}).`,
     };
   } catch (err) {
     console.error("[admin/createReporterAccountAction] Unexpected error:", err);
     return {
       status: "error",
-      message: formatAdminError(err, "Unexpected error provisioning reporter account."),
+      message: formatAdminError(
+        err,
+        "Unexpected error provisioning reporter account."
+      ),
     };
   }
 }
@@ -452,7 +563,7 @@ export async function updateReporterAccountAction(input: {
       }
     );
 
-    revalidateGovernancePaths();
+    revalidateReporterPaths();
 
     return {
       status: "success",
