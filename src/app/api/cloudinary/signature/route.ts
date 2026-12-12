@@ -6,6 +6,7 @@ import {
   createCloudinaryUploadConfig,
   formatUploadError,
   getCloudinaryEnv,
+  type CloudinaryResourceType,
 } from "@/lib/cloudinary/server";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/utils/rate-limit";
@@ -77,13 +78,24 @@ export async function POST(request: NextRequest) {
     }
 
     let requestedFolder = "";
+    let resourceType: CloudinaryResourceType = "auto";
     try {
-      const body = (await request.json()) as { folder?: unknown };
+      const body = (await request.json()) as {
+        folder?: unknown;
+        resourceType?: unknown;
+      };
       if (typeof body?.folder === "string") {
         requestedFolder = body.folder;
       }
+      if (
+        body?.resourceType === "image" ||
+        body?.resourceType === "video" ||
+        body?.resourceType === "auto"
+      ) {
+        resourceType = body.resourceType;
+      }
     } catch {
-      // Allow empty JSON body -> default news-media folder
+      // Allow empty JSON body -> default news-media folder & auto resourceType
     }
 
     const folder =
@@ -91,7 +103,7 @@ export async function POST(request: NextRequest) {
         ? "telangana-coverage/ad-banners"
         : `telangana-coverage/news-media/${user.id}`;
 
-    const payload = createCloudinaryUploadConfig(folder);
+    const payload = createCloudinaryUploadConfig(folder, resourceType);
     return NextResponse.json(payload);
   } catch (err) {
     const reason = formatUploadError(err);

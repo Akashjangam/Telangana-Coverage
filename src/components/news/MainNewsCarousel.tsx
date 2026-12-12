@@ -8,6 +8,11 @@ import type { PublishedArticle } from "@/data/articles";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
+import {
+  getCloudinaryVideoPosterUrl,
+  isExternalHttpUrl,
+  isVideoMediaUrl,
+} from "@/lib/utils/media";
 
 interface MainNewsCarouselProps {
   articles: PublishedArticle[];
@@ -99,22 +104,44 @@ export function MainNewsCarousel({
             className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
           >
             <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
-              {activeSlide.featuredImageUrl ? (
-                <Image
-                  src={activeSlide.featuredImageUrl}
-                  alt={activeSlide.title}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 66vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  priority={safeIndex === 0}
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 via-[#121212] to-black">
-                  <span className="text-lg font-extrabold tracking-wide text-white/40 sm:text-2xl">
-                    {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
-                  </span>
-                </div>
-              )}
+              {(() => {
+                const rawUrl = activeSlide.featuredImageUrl;
+                const isVideo = isVideoMediaUrl(rawUrl);
+                const displaySrc = isVideo
+                  ? getCloudinaryVideoPosterUrl(rawUrl)
+                  : rawUrl;
+                if (displaySrc) {
+                  return (
+                    <Image
+                      src={displaySrc}
+                      alt={activeSlide.title}
+                      fill
+                      unoptimized={isExternalHttpUrl(displaySrc)}
+                      sizes="(max-width: 1024px) 100vw, 66vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      priority={safeIndex === 0}
+                    />
+                  );
+                }
+                if (isVideo && rawUrl) {
+                  return (
+                    <video
+                      muted
+                      playsInline
+                      preload="metadata"
+                      src={rawUrl}
+                      className="h-full w-full object-cover"
+                    />
+                  );
+                }
+                return (
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 via-[#121212] to-black">
+                    <span className="text-lg font-extrabold tracking-wide text-white/40 sm:text-2xl">
+                      {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
+                    </span>
+                  </div>
+                );
+              })()}
 
               {/* Bottom Dark Gradient Overlay */}
               <div

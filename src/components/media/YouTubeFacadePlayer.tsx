@@ -4,6 +4,7 @@ import { Play } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import type { Locale } from "@/i18n/config";
+import { isExternalHttpUrl } from "@/lib/utils/media";
 import {
   getYouTubeEmbedUrl,
   getYouTubeThumbnailUrl,
@@ -65,6 +66,7 @@ export function YouTubeFacadePlayer({
         src={thumbnailUrl}
         alt={resolvedTitle}
         fill
+        unoptimized={isExternalHttpUrl(thumbnailUrl)}
         sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
         className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
       />

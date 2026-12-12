@@ -670,7 +670,7 @@ export async function deleteMediaAction(
     const supabase = await createClient();
     const { data: mediaRow, error: fetchError } = await supabase
       .from("media")
-      .select("id, file_name, storage_path, public_url")
+      .select("id, file_name, storage_path, public_url, mime_type")
       .eq("id", mediaId)
       .maybeSingle();
 
@@ -688,6 +688,9 @@ export async function deleteMediaAction(
 
     const storagePath = mediaRow.storage_path as string;
     const publicUrl = mediaRow.public_url as string;
+    const mimeType = String(mediaRow.mime_type ?? "");
+    const isCloudinaryVideo =
+      publicUrl.includes("/video/upload/") || mimeType.startsWith("video/");
     const isCloudinaryAsset =
       publicUrl.includes("res.cloudinary.com") ||
       storagePath.startsWith("telangana-coverage/");
@@ -697,7 +700,10 @@ export async function deleteMediaAction(
     if (isCloudinaryAsset) {
       if (isCloudinarySignedConfigured()) {
         try {
-          await deleteCloudinaryAsset(storagePath);
+          await deleteCloudinaryAsset(
+            storagePath,
+            isCloudinaryVideo ? "video" : "image"
+          );
         } catch (cloudErr) {
           const reason = formatUploadError(cloudErr);
           console.error("[admin/deleteMediaAction] Cloudinary destroy warning:", reason);

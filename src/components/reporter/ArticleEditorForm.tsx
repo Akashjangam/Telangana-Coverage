@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
 import { saveReporterArticleAction } from "@/lib/reporter/actions";
 import { cn } from "@/lib/utils/cn";
-import { uploadImageViaApi } from "@/lib/utils/upload-client";
+import { isVideoMediaUrl } from "@/lib/utils/media";
+import { uploadMediaViaApi } from "@/lib/utils/upload-client";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 import type { ArticleStatus, Category, District } from "@/types/database";
 
@@ -134,7 +135,7 @@ export function ArticleEditorForm({
     setFeedbackBanner(null);
     setUploadingFeatured(true);
     try {
-      const uploaded = await uploadImageViaApi(file);
+      const uploaded = await uploadMediaViaApi(file);
       if (!uploaded.ok) {
         setFeedbackBanner({ type: "error", text: uploaded.error });
         return;
@@ -155,7 +156,7 @@ export function ArticleEditorForm({
     setUploadingGallery(true);
     try {
       for (const file of files) {
-        const uploaded = await uploadImageViaApi(file);
+        const uploaded = await uploadMediaViaApi(file);
         if (!uploaded.ok) {
           setFeedbackBanner({ type: "error", text: uploaded.error });
           break;
@@ -445,21 +446,31 @@ export function ArticleEditorForm({
           </select>
         </div>
 
-        {/* Featured Image Uploader */}
+        {/* Featured Media Uploader (Image or Short Video) */}
         <div className="space-y-2">
           <label className="block text-xs font-semibold uppercase tracking-wider text-tc-ink-muted">
-            Featured Image (JPEG / PNG / WebP, max 5 MB)
+            Featured Media (Image max 10 MB / Video max 100 MB)
           </label>
 
           {featuredImageUrl ? (
             <div className="relative aspect-video w-full overflow-hidden rounded-md border border-tc-border bg-tc-surface">
-              <Image
-                src={featuredImageUrl}
-                alt="Featured preview"
-                fill
-                unoptimized
-                className="object-cover"
-              />
+              {isVideoMediaUrl(featuredImageUrl) ? (
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={featuredImageUrl}
+                  className="h-full w-full bg-black object-cover"
+                />
+              ) : (
+                <Image
+                  src={featuredImageUrl}
+                  alt="Featured preview"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              )}
               {!isReadOnly && (
                 <button
                   type="button"
@@ -477,15 +488,15 @@ export function ArticleEditorForm({
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-tc-border bg-tc-surface p-6 text-center hover:border-tc-red">
               <span className="text-sm font-semibold text-tc-black">
                 {uploadingFeatured
-                  ? "Uploading featured image..."
-                  : "Click to upload featured image"}
+                  ? "Uploading featured media..."
+                  : "Click to upload featured image or video"}
               </span>
               <span className="mt-1 text-xs text-zinc-500">
-                16:9 recommended • JPEG, PNG, or WebP up to 5 MB
+                16:9 recommended • JPG, PNG, WebP, GIF, AVIF or MP4, WebM, MOV
               </span>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
                 disabled={isReadOnly || uploadingFeatured}
                 onChange={handleFeaturedUpload}
                 className="hidden"
@@ -535,14 +546,14 @@ export function ArticleEditorForm({
         <div className="space-y-3 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-tc-ink-muted">
-              Additional Gallery Images ({galleryMedia.length})
+              Additional Gallery Media ({galleryMedia.length})
             </label>
             {!isReadOnly && (
               <label className="cursor-pointer rounded border border-tc-border bg-tc-surface px-3 py-1.5 text-xs font-semibold text-tc-black hover:border-tc-red hover:text-tc-red">
-                {uploadingGallery ? "Uploading..." : "+ Add Gallery Images"}
+                {uploadingGallery ? "Uploading..." : "+ Add Gallery Image / Video"}
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
                   multiple
                   disabled={uploadingGallery}
                   onChange={handleGalleryUpload}
@@ -559,13 +570,23 @@ export function ArticleEditorForm({
                   key={item.id}
                   className="relative aspect-video overflow-hidden rounded border border-tc-border bg-tc-surface"
                 >
-                  <Image
-                    src={item.url}
-                    alt={item.fileName}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
+                  {isVideoMediaUrl(item.url) ? (
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={item.url}
+                      className="h-full w-full bg-black object-cover"
+                    />
+                  ) : (
+                    <Image
+                      src={item.url}
+                      alt={item.fileName}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  )}
                   {!isReadOnly && (
                     <button
                       type="button"
@@ -792,13 +813,23 @@ export function ArticleEditorForm({
 
               {featuredImageUrl && (
                 <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-tc-border bg-tc-surface">
-                  <Image
-                    src={featuredImageUrl}
-                    alt={previewData.title || "Featured"}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
+                  {isVideoMediaUrl(featuredImageUrl) ? (
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={featuredImageUrl}
+                      className="h-full w-full bg-black object-cover"
+                    />
+                  ) : (
+                    <Image
+                      src={featuredImageUrl}
+                      alt={previewData.title || "Featured"}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  )}
                 </div>
               )}
 

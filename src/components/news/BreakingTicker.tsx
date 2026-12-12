@@ -6,6 +6,11 @@ import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import type { BreakingTickerItem } from "@/data/breaking-news";
 import type { Locale } from "@/i18n/config";
+import {
+  getCloudinaryVideoPosterUrl,
+  isExternalHttpUrl,
+  isVideoMediaUrl,
+} from "@/lib/utils/media";
 
 interface BreakingTickerProps {
   items: BreakingTickerItem[];
@@ -19,14 +24,19 @@ function TickerItemNode({
   item: BreakingTickerItem;
   tabIndex?: number;
 }) {
+  const thumbSrc = isVideoMediaUrl(item.thumbnailUrl)
+    ? getCloudinaryVideoPosterUrl(item.thumbnailUrl)
+    : item.thumbnailUrl;
+
   const inner = (
     <>
-      {item.thumbnailUrl ? (
+      {thumbSrc ? (
         <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-zinc-100">
           <Image
-            src={item.thumbnailUrl}
+            src={thumbSrc}
             alt=""
             fill
+            unoptimized={isExternalHttpUrl(thumbSrc)}
             sizes="28px"
             className="object-cover"
           />

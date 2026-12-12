@@ -4,6 +4,11 @@ import type { PublishedArticle } from "@/data/articles";
 import { ShareButtons } from "@/components/shared/ShareButtons";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
+import {
+  getCloudinaryVideoPosterUrl,
+  isExternalHttpUrl,
+  isVideoMediaUrl,
+} from "@/lib/utils/media";
 
 interface ArticleCardProps {
   article: PublishedArticle;
@@ -37,6 +42,12 @@ export function ArticleCard({
     : isTelugu
       ? "తెలంగాణ కవరేజ్ డెస్క్"
       : "Telangana Coverage Desk";
+  const rawMediaUrl = article.featuredImageUrl;
+  const isVideoFeature = isVideoMediaUrl(rawMediaUrl);
+  const featureThumbUrl = isVideoFeature
+    ? getCloudinaryVideoPosterUrl(rawMediaUrl)
+    : rawMediaUrl;
+
   const timestamp = formatRelativeIstTime(article.publishedAt, article.locale);
 
   if (variant === "featured") {
@@ -49,14 +60,23 @@ export function ArticleCard({
       >
         <Link href={href} className="block">
           <div className="relative aspect-video w-full overflow-hidden border-b border-tc-border bg-tc-surface">
-            {article.featuredImageUrl ? (
+            {featureThumbUrl ? (
               <Image
-                src={article.featuredImageUrl}
+                src={featureThumbUrl}
                 alt={article.title}
                 fill
+                unoptimized={isExternalHttpUrl(featureThumbUrl)}
                 sizes="(max-width: 1024px) 100vw, 66vw"
                 className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 priority
+              />
+            ) : isVideoFeature && rawMediaUrl ? (
+              <video
+                muted
+                playsInline
+                preload="metadata"
+                src={rawMediaUrl}
+                className="h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-sm font-medium text-tc-ink-muted">
@@ -133,18 +153,29 @@ export function ArticleCard({
           className
         )}
       >
-        {article.featuredImageUrl && (
+        {(featureThumbUrl || (isVideoFeature && rawMediaUrl)) && (
           <Link
             href={href}
             className="relative h-14 w-20 shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface"
           >
-            <Image
-              src={article.featuredImageUrl}
-              alt={article.title}
-              fill
-              sizes="80px"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-            />
+            {featureThumbUrl ? (
+              <Image
+                src={featureThumbUrl}
+                alt={article.title}
+                fill
+                unoptimized={isExternalHttpUrl(featureThumbUrl)}
+                sizes="80px"
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <video
+                muted
+                playsInline
+                preload="metadata"
+                src={rawMediaUrl!}
+                className="h-full w-full object-cover"
+              />
+            )}
           </Link>
         )}
         <div className="min-w-0 flex-1">
@@ -184,13 +215,22 @@ export function ArticleCard({
           href={href}
           className="relative aspect-video w-full overflow-hidden border-b border-zinc-200 bg-[#F4F4F5]"
         >
-          {article.featuredImageUrl ? (
+          {featureThumbUrl ? (
             <Image
-              src={article.featuredImageUrl}
+              src={featureThumbUrl}
               alt={article.title}
               fill
+              unoptimized={isExternalHttpUrl(featureThumbUrl)}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
               className="object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : isVideoFeature && rawMediaUrl ? (
+            <video
+              muted
+              playsInline
+              preload="metadata"
+              src={rawMediaUrl}
+              className="h-full w-full object-cover"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-bold text-zinc-600">
@@ -252,13 +292,22 @@ export function ArticleCard({
         href={href}
         className="relative m-2 h-20 w-28 shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface sm:m-0 sm:h-auto sm:min-h-[112px] sm:w-44 sm:rounded-none sm:border-0 sm:border-r"
       >
-        {article.featuredImageUrl ? (
+        {featureThumbUrl ? (
           <Image
-            src={article.featuredImageUrl}
+            src={featureThumbUrl}
             alt={article.title}
             fill
+            unoptimized={isExternalHttpUrl(featureThumbUrl)}
             sizes="(max-width: 640px) 112px, 176px"
             className="object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : isVideoFeature && rawMediaUrl ? (
+          <video
+            muted
+            playsInline
+            preload="metadata"
+            src={rawMediaUrl}
+            className="h-full w-full object-cover"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center px-2 text-center text-[10px] font-bold text-tc-ink-muted">

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { Locale } from "@/i18n/config";
+import { isExternalHttpUrl, isVideoMediaUrl } from "@/lib/utils/media";
 
 export interface GalleryLightboxItem {
   id: string;
@@ -64,36 +65,50 @@ export function ArticleGalleryLightbox({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {items.map((item, idx) => {
           const resolvedAlt = item.alt?.trim() || item.caption?.trim() || fallbackAlt;
+          const isVideo = isVideoMediaUrl(item.publicUrl);
           return (
           <figure
             key={item.id}
             className="overflow-hidden rounded-md border border-tc-border bg-tc-surface"
           >
-            <button
-              type="button"
-              onClick={() => setActiveIndex(idx)}
-              aria-label={
-                isTelugu
-                  ? `ఫోటో పెద్దదిగా చూడండి: ${resolvedAlt}`
-                  : `View photo full screen: ${resolvedAlt}`
-              }
-              className="group relative block aspect-video w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
-            >
-              <Image
-                src={item.publicUrl}
-                alt={resolvedAlt}
-                fill
-                sizes="(max-width: 640px) 100vw, 33vw"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded bg-black/70 px-2 py-1 text-[11px] font-semibold text-white opacity-90 transition-opacity group-hover:opacity-100"
+            {isVideo ? (
+              <div className="aspect-video w-full bg-black">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={item.publicUrl}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={
+                  isTelugu
+                    ? `ఫోటో పెద్దదిగా చూడండి: ${resolvedAlt}`
+                    : `View photo full screen: ${resolvedAlt}`
+                }
+                className="group relative block aspect-video w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
               >
-                <Expand className="h-3 w-3" />
-                <span>{isTelugu ? "చూడండి" : "Zoom"}</span>
-              </span>
-            </button>
+                <Image
+                  src={item.publicUrl}
+                  alt={resolvedAlt}
+                  fill
+                  unoptimized={isExternalHttpUrl(item.publicUrl)}
+                  sizes="(max-width: 640px) 100vw, 33vw"
+                  className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded bg-black/70 px-2 py-1 text-[11px] font-semibold text-white opacity-90 transition-opacity group-hover:opacity-100"
+                >
+                  <Expand className="h-3 w-3" />
+                  <span>{isTelugu ? "చూడండి" : "Zoom"}</span>
+                </span>
+              </button>
+            )}
             {item.caption && (
               <figcaption className="px-3 py-2 text-xs text-tc-ink-muted">
                 {item.caption}

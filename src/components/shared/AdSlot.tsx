@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getActiveAdByPlacement } from "@/data/media-ads";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
+import { isExternalHttpUrl } from "@/lib/utils/media";
 import type { AdPlacement } from "@/types/database";
 
 interface AdSlotProps {
@@ -198,6 +199,7 @@ export async function AdSlot({
           src={ad.image_url}
           alt={ad.alt_text || ad.title}
           fill
+          unoptimized={isExternalHttpUrl(ad.image_url)}
           sizes={spec.sizes}
           className="object-cover"
         />

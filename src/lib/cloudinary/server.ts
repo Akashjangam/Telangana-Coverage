@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 
+export type CloudinaryResourceType = "image" | "video" | "auto";
+
 export interface CloudinaryUploadResult {
   secureUrl: string;
   publicId: string;
   width: number;
   height: number;
+  resourceType: "image" | "video";
 }
 
 export interface CloudinaryClientUploadConfig {
@@ -14,6 +17,7 @@ export interface CloudinaryClientUploadConfig {
   timestamp: number;
   folder: string;
   signature: string;
+  resourceType: CloudinaryResourceType;
 }
 
 export const CLOUDINARY_URL_ERROR =
@@ -243,7 +247,8 @@ function requireCloudinaryCredentials() {
  * Generate signed client upload parameters from `CLOUDINARY_URL`.
  */
 export function createCloudinaryUploadConfig(
-  folder: string
+  folder: string,
+  resourceType: CloudinaryResourceType = "auto"
 ): CloudinaryClientUploadConfig {
   const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
   const timestamp = Math.floor(Date.now() / 1000);
@@ -256,28 +261,48 @@ export function createCloudinaryUploadConfig(
     timestamp,
     folder,
     signature,
+    resourceType,
   };
 }
 
+const MIME_TO_EXTENSION: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+  "video/x-m4v": "m4v",
+};
+
 /**
- * Upload an image Buffer to Cloudinary via direct HTTPS multipart POST using signed
- * credentials parsed from `CLOUDINARY_URL`.
+ * Upload an image or video Buffer to Cloudinary via direct HTTPS multipart POST
+ * using signed credentials parsed from `CLOUDINARY_URL`.
  */
-export async function uploadImageBufferToCloudinary(
+export async function uploadMediaBufferToCloudinary(
   buffer: Buffer,
-  options: { folder: string; publicId?: string; mimeType?: string }
+  options: {
+    folder: string;
+    publicId?: string;
+    mimeType?: string;
+    resourceType?: CloudinaryResourceType;
+  }
 ): Promise<CloudinaryUploadResult> {
   const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
 
-  const formData = new FormData();
+  const normalizedMime = options.mimeType?.trim().toLowerCase() || "image/jpeg";
+  const isVideo =
+    options.resourceType === "video" || normalizedMime.startsWith("video/");
+  const endpointResource: "image" | "video" = isVideo ? "video" : "image";
   const extension =
-    options.mimeType === "image/png"
-      ? "png"
-      : options.mimeType === "image/webp"
-        ? "webp"
-        : "jpg";
+    MIME_TO_EXTENSION[normalizedMime] ?? (isVideo ? "mp4" : "jpg");
+
+  const formData = new FormData();
   const blob = new Blob([new Uint8Array(buffer)], {
-    type: options.mimeType || "image/jpeg",
+    type: normalizedMime,
   });
   formData.append(
     "file",
@@ -301,7 +326,7 @@ export async function uploadImageBufferToCloudinary(
   formData.append("signature", signature);
 
   const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${endpointResource}/upload`,
     {
       method: "POST",
       body: formData,
@@ -337,13 +362,20 @@ export async function uploadImageBufferToCloudinary(
     publicId: parsed.public_id,
     width: typeof parsed.width === "number" ? parsed.width : 0,
     height: typeof parsed.height === "number" ? parsed.height : 0,
+    resourceType:
+      parsed.resource_type === "video" || isVideo ? "video" : "image",
   };
 }
 
+export const uploadImageBufferToCloudinary = uploadMediaBufferToCloudinary;
+
 /**
- * Delete an image asset from Cloudinary by its public_id.
+ * Delete an image or video asset from Cloudinary by its public_id.
  */
-export async function deleteCloudinaryAsset(publicId: string): Promise<void> {
+export async function deleteCloudinaryAsset(
+  publicId: string,
+  resourceType: "image" | "video" = "image"
+): Promise<void> {
   const trimmedPublicId = publicId.trim();
   if (!trimmedPublicId || !isCloudinarySignedConfigured()) return;
 
@@ -360,8 +392,9 @@ export async function deleteCloudinaryAsset(publicId: string): Promise<void> {
   formData.append("timestamp", String(timestamp));
   formData.append("signature", signature);
 
+  const endpointResource = resourceType === "video" ? "video" : "image";
   const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`,
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${endpointResource}/destroy`,
     {
       method: "POST",
       body: formData,

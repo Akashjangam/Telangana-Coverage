@@ -6,7 +6,8 @@ import { useState, useTransition, type ChangeEvent } from "react";
 import { saveOwnerArticleAction } from "@/lib/admin/actions";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import { cn } from "@/lib/utils/cn";
-import { uploadImageViaApi } from "@/lib/utils/upload-client";
+import { isVideoMediaUrl } from "@/lib/utils/media";
+import { uploadMediaViaApi } from "@/lib/utils/upload-client";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 import type { ArticleStatus, Category, District } from "@/types/database";
 
@@ -111,7 +112,7 @@ export function OwnerArticleEditorForm({
     setBanner(null);
     setUploadingFeatured(true);
     try {
-      const uploaded = await uploadImageViaApi(file);
+      const uploaded = await uploadMediaViaApi(file);
       if (!uploaded.ok) {
         setBanner({ type: "error", text: uploaded.error });
         return;
@@ -132,7 +133,7 @@ export function OwnerArticleEditorForm({
     setUploadingGallery(true);
     try {
       for (const file of files) {
-        const uploaded = await uploadImageViaApi(file);
+        const uploaded = await uploadMediaViaApi(file);
         if (!uploaded.ok) {
           setBanner({ type: "error", text: uploaded.error });
           break;
@@ -351,20 +352,30 @@ export function OwnerArticleEditorForm({
           </label>
         </div>
 
-        {/* Featured Image */}
+        {/* Featured Image / Video */}
         <div className="space-y-2">
           <label className="block text-xs font-semibold uppercase tracking-wider text-tc-ink-muted">
-            Featured Image
+            Featured Media (Image or Short Video)
           </label>
           {featuredImageUrl ? (
             <div className="relative aspect-video w-full overflow-hidden rounded-md border border-tc-border bg-tc-surface">
-              <Image
-                src={featuredImageUrl}
-                alt="Featured preview"
-                fill
-                unoptimized
-                className="object-cover"
-              />
+              {isVideoMediaUrl(featuredImageUrl) ? (
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={featuredImageUrl}
+                  className="h-full w-full bg-black object-cover"
+                />
+              ) : (
+                <Image
+                  src={featuredImageUrl}
+                  alt="Featured preview"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -380,12 +391,12 @@ export function OwnerArticleEditorForm({
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-tc-border bg-tc-surface p-6 text-center hover:border-tc-red">
               <span className="text-sm font-semibold text-tc-black">
                 {uploadingFeatured
-                  ? "Uploading featured image..."
-                  : "Upload Featured Image"}
+                  ? "Uploading featured media..."
+                  : "Upload Featured Image or Video"}
               </span>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
                 disabled={uploadingFeatured}
                 onChange={handleFeaturedUpload}
                 className="hidden"
@@ -422,13 +433,13 @@ export function OwnerArticleEditorForm({
         <div className="space-y-3 lg:col-span-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-tc-ink-muted">
-              Gallery Images ({galleryMedia.length})
+              Gallery Media ({galleryMedia.length})
             </span>
             <label className="cursor-pointer rounded border border-tc-border bg-tc-surface px-3 py-1.5 text-xs font-semibold text-tc-black hover:border-tc-red">
-              {uploadingGallery ? "Uploading..." : "+ Add Gallery Images"}
+              {uploadingGallery ? "Uploading..." : "+ Add Gallery Image / Video"}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
                 multiple
                 disabled={uploadingGallery}
                 onChange={handleGalleryUpload}
@@ -443,13 +454,23 @@ export function OwnerArticleEditorForm({
                   key={item.id}
                   className="relative aspect-video overflow-hidden rounded border border-tc-border bg-tc-surface"
                 >
-                  <Image
-                    src={item.url}
-                    alt={item.fileName}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
+                  {isVideoMediaUrl(item.url) ? (
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={item.url}
+                      className="h-full w-full bg-black object-cover"
+                    />
+                  ) : (
+                    <Image
+                      src={item.url}
+                      alt={item.fileName}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() =>

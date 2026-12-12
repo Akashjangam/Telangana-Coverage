@@ -8,7 +8,8 @@ import { deleteMediaAction } from "@/lib/admin/governance-actions";
 import type { AdminMediaListItem } from "@/lib/admin/governance-queries";
 import { cn } from "@/lib/utils/cn";
 import { formatIstDateTime } from "@/lib/utils/date";
-import { uploadImageViaApi } from "@/lib/utils/upload-client";
+import { isVideoMediaUrl } from "@/lib/utils/media";
+import { uploadMediaViaApi } from "@/lib/utils/upload-client";
 
 interface MediaLibraryManagerProps {
   mediaItems: AdminMediaListItem[];
@@ -45,7 +46,7 @@ export function MediaLibraryManager({
     try {
       let uploadedCount = 0;
       for (const file of files) {
-        const uploaded = await uploadImageViaApi(file);
+        const uploaded = await uploadMediaViaApi(file);
         if (!uploaded.ok) {
           setBanner({ type: "error", text: uploaded.error });
           return;
@@ -115,10 +116,10 @@ export function MediaLibraryManager({
         </div>
 
         <label className="cursor-pointer rounded-md bg-tc-red px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-tc-red-dark">
-          {uploading ? "Uploading..." : "+ Upload Image"}
+          {uploading ? "Uploading..." : "+ Upload Image / Video"}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
             multiple
             disabled={uploading}
             onChange={handleUpload}
@@ -166,13 +167,23 @@ export function MediaLibraryManager({
               className="flex flex-col overflow-hidden rounded-lg border border-tc-border bg-tc-white"
             >
               <div className="relative aspect-video w-full border-b border-tc-border bg-tc-surface">
-                <Image
-                  src={item.public_url}
-                  alt={item.alt_text_en || item.file_name}
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
+                {isVideoMediaUrl(item.public_url, item.mime_type) ? (
+                  <video
+                    controls
+                    playsInline
+                    preload="metadata"
+                    src={item.public_url}
+                    className="h-full w-full bg-black object-cover"
+                  />
+                ) : (
+                  <Image
+                    src={item.public_url}
+                    alt={item.alt_text_en || item.file_name}
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                )}
               </div>
 
               <div className="flex flex-1 flex-col justify-between p-3.5 text-xs">

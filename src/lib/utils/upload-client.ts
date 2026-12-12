@@ -1,13 +1,45 @@
-export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
 
 const ALLOWED_IMAGE_MIMES = new Set([
   "image/jpeg",
   "image/jpg",
   "image/png",
   "image/webp",
+  "image/gif",
+  "image/avif",
 ]);
 
-const ALLOWED_IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
+const ALLOWED_VIDEO_MIMES = new Set([
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "video/x-m4v",
+]);
+
+const ALLOWED_IMAGE_EXTENSIONS = new Set([
+  "jpg",
+  "jpeg",
+  "png",
+  "webp",
+  "gif",
+  "avif",
+]);
+
+const ALLOWED_VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v"]);
+
+const EXTENSION_TO_MIME: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  avif: "image/avif",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  m4v: "video/x-m4v",
+};
 
 export type UploadClientResult =
   | {
@@ -15,32 +47,82 @@ export type UploadClientResult =
       url: string;
       mediaId: string | null;
       publicId: string;
+      resourceType: "image" | "video";
+      mimeType: string;
     }
   | {
       ok: false;
       error: string;
     };
 
-export function validateClientImageFile(file: File): string | null {
+function detectIsVideoFile(file: File): boolean {
+  const mime = file.type.toLowerCase();
+  if (mime.startsWith("video/")) return true;
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return ALLOWED_VIDEO_EXTENSIONS.has(extension);
+}
+
+function resolveClientMimeType(file: File): string {
+  const raw = file.type.trim().toLowerCase();
+  if (raw === "image/jpg") return "image/jpeg";
+  if (ALLOWED_IMAGE_MIMES.has(raw) || ALLOWED_VIDEO_MIMES.has(raw)) {
+    return raw;
+  }
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return EXTENSION_TO_MIME[extension] ?? "image/jpeg";
+}
+
+export function validateClientMediaFile(
+  file: File,
+  options?: { allowVideo?: boolean }
+): string | null {
+  const allowVideo = options?.allowVideo ?? true;
+
   if (file.size <= 0) {
-    return "Selected image file is empty.";
+    return "Selected media file is empty.";
+  }
+
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const isVideo = detectIsVideoFile(file);
+
+  if (isVideo && !allowVideo) {
+    return "Only JPG, PNG, WebP, GIF, or AVIF images are supported here.";
+  }
+
+  if (isVideo) {
+    if (file.size > MAX_VIDEO_UPLOAD_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      return `Video is too large (${sizeMb} MB). Maximum allowed size is 100 MB.`;
+    }
+    if (!ALLOWED_VIDEO_EXTENSIONS.has(extension)) {
+      return "Only MP4, WebM, and MOV videos are supported.";
+    }
+    if (file.type && !ALLOWED_VIDEO_MIMES.has(file.type.toLowerCase())) {
+      return "Unsupported video format. Please choose an MP4, WebM, or MOV file.";
+    }
+    return null;
   }
 
   if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
     const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-    return `Image is too large (${sizeMb} MB). Maximum allowed size is 5 MB.`;
+    return `Image is too large (${sizeMb} MB). Maximum allowed size is 10 MB.`;
   }
 
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (!ALLOWED_IMAGE_EXTENSIONS.has(extension)) {
-    return "Only JPG, PNG, and WebP images are supported.";
+    return allowVideo
+      ? "Only JPG, PNG, WebP, GIF, AVIF images or MP4, WebM, MOV videos are supported."
+      : "Only JPG, PNG, WebP, GIF, and AVIF images are supported.";
   }
 
   if (file.type && !ALLOWED_IMAGE_MIMES.has(file.type.toLowerCase())) {
-    return "Unsupported image format. Please choose a JPEG, PNG, or WebP file.";
+    return "Unsupported image format. Please choose a JPEG, PNG, WebP, GIF, or AVIF file.";
   }
 
   return null;
+}
+
+export function validateClientImageFile(file: File): string | null {
+  return validateClientMediaFile(file, { allowVideo: false });
 }
 
 async function readParsedResponse(response: Response): Promise<{
@@ -71,12 +153,19 @@ async function tryDirectCloudinaryUpload(
   file: File,
   folder?: "news-media" | "ad-banners"
 ): Promise<DirectUploadOutcome> {
+  const isVideo = detectIsVideoFile(file);
+  const resourceType: "image" | "video" = isVideo ? "video" : "image";
+  const resolvedMime = resolveClientMimeType(file);
+
   let sigRes: Response;
   try {
     sigRes = await fetch("/api/cloudinary/signature", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ folder: folder ?? "news-media" }),
+      body: JSON.stringify({
+        folder: folder ?? "news-media",
+        resourceType,
+      }),
     });
   } catch {
     return { kind: "fallback" };
@@ -119,10 +208,15 @@ async function tryDirectCloudinaryUpload(
     };
   }
 
+  const uploadResourceType =
+    sigJson.resourceType === "video" || sigJson.resourceType === "image"
+      ? sigJson.resourceType
+      : resourceType;
+
   let cloudRes: Response;
   try {
     cloudRes = await fetch(
-      `https://api.cloudinary.com/v1_1/${encodeURIComponent(sigJson.cloudName)}/image/upload`,
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(sigJson.cloudName)}/${uploadResourceType}/upload`,
       { method: "POST", body: cloudForm }
     );
   } catch {
@@ -159,9 +253,6 @@ async function tryDirectCloudinaryUpload(
     };
   }
 
-  const normalizedMime =
-    file.type === "image/jpg" ? "image/jpeg" : file.type || "image/jpeg";
-
   const registerRes = await fetch("/api/reporter/upload", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -169,7 +260,7 @@ async function tryDirectCloudinaryUpload(
       url: cloudJson.secure_url,
       publicId: cloudJson.public_id,
       fileName: file.name,
-      mimeType: normalizedMime,
+      mimeType: resolvedMime,
       sizeBytes: file.size,
       width: typeof cloudJson.width === "number" ? cloudJson.width : undefined,
       height: typeof cloudJson.height === "number" ? cloudJson.height : undefined,
@@ -185,25 +276,31 @@ async function tryDirectCloudinaryUpload(
       publicId: cloudJson.public_id,
       mediaId:
         typeof registerJson?.mediaId === "string" ? registerJson.mediaId : null,
+      resourceType: isVideo ? "video" : "image",
+      mimeType: resolvedMime,
     },
   };
 }
 
 /**
  * Shared client upload helper for Admin and Reporter portals.
- * Validates file type/size locally, uploads directly to Cloudinary using a signed
- * `/api/cloudinary/signature` payload (bypassing serverless body size limits), and
- * falls back to server-side Cloudinary upload via `/api/reporter/upload` only when
- * browser-to-Cloudinary requests fail at the network layer. Requires `CLOUDINARY_URL`.
+ * Validates file type/size locally (images up to 10 MB, videos up to 100 MB),
+ * uploads directly to Cloudinary using `/api/cloudinary/signature`, and falls back
+ * to server-side Cloudinary upload via `/api/reporter/upload` only when
+ * browser-to-Cloudinary requests fail at the network layer.
  */
-export async function uploadImageViaApi(
+export async function uploadMediaViaApi(
   file: File,
-  options?: { folder?: "news-media" | "ad-banners" }
+  options?: { folder?: "news-media" | "ad-banners"; allowVideo?: boolean }
 ): Promise<UploadClientResult> {
-  const validationError = validateClientImageFile(file);
+  const allowVideo = options?.allowVideo ?? options?.folder !== "ad-banners";
+  const validationError = validateClientMediaFile(file, { allowVideo });
   if (validationError) {
     return { ok: false, error: validationError };
   }
+
+  const isVideo = detectIsVideoFile(file);
+  const resolvedMime = resolveClientMimeType(file);
 
   try {
     const directAttempt = await tryDirectCloudinaryUpload(file, options?.folder);
@@ -238,14 +335,18 @@ export async function uploadImageViaApi(
       url: json.url,
       publicId: typeof json.publicId === "string" ? json.publicId : "",
       mediaId: typeof json.mediaId === "string" ? json.mediaId : null,
+      resourceType: isVideo ? "video" : "image",
+      mimeType: resolvedMime,
     };
   } catch (err) {
     return {
       ok: false,
       error:
         err instanceof Error
-          ? `Network error while uploading image: ${err.message}`
-          : "Network error while uploading image. Please check your connection.",
+          ? `Network error while uploading media: ${err.message}`
+          : "Network error while uploading media.",
     };
   }
 }
+
+export const uploadImageViaApi = uploadMediaViaApi;

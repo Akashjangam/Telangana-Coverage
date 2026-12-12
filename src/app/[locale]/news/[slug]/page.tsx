@@ -29,6 +29,7 @@ import {
 } from "@/data/articles";
 import { isValidLocale } from "@/i18n/config";
 import { formatIstDateTime } from "@/lib/utils/date";
+import { isExternalHttpUrl, isVideoMediaUrl } from "@/lib/utils/media";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
@@ -311,16 +312,29 @@ export default async function ArticleDetailPage({
           </div>
 
           {article.featuredImageUrl && (
-            <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-md border border-tc-border bg-tc-surface">
-              <Image
-                src={article.featuredImageUrl}
-                alt={article.title}
-                fill
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-cover"
-                priority
-              />
-            </div>
+            isVideoMediaUrl(article.featuredImageUrl) ? (
+              <div className="mt-4 overflow-hidden rounded-md border border-tc-border bg-black">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={article.featuredImageUrl}
+                  className="aspect-video w-full"
+                />
+              </div>
+            ) : (
+              <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-md border border-tc-border bg-tc-surface">
+                <Image
+                  src={article.featuredImageUrl}
+                  alt={article.title}
+                  fill
+                  unoptimized={isExternalHttpUrl(article.featuredImageUrl)}
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover"
+                  priority
+                />
+              </div>
+            )
           )}
 
           {/* High-Visibility Top Share, Font Controls & Language Switcher Bar */}

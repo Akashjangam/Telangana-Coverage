@@ -4,6 +4,11 @@ import type { PublishedArticle } from "@/data/articles";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
+import {
+  getCloudinaryVideoPosterUrl,
+  isExternalHttpUrl,
+  isVideoMediaUrl,
+} from "@/lib/utils/media";
 
 interface TrendingWidgetProps {
   articles: PublishedArticle[];
@@ -72,19 +77,41 @@ export function TrendingWidget({
                 href={href}
                 className="relative h-[54px] w-[72px] shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface"
               >
-                {article.featuredImageUrl ? (
-                  <Image
-                    src={article.featuredImageUrl}
-                    alt={article.title}
-                    fill
-                    sizes="72px"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-tc-surface px-1 text-center text-[9px] font-bold text-tc-ink-muted">
-                    {isTelugu ? "వార్త" : "NEWS"}
-                  </div>
-                )}
+                {(() => {
+                  const rawUrl = article.featuredImageUrl;
+                  const isVideo = isVideoMediaUrl(rawUrl);
+                  const displaySrc = isVideo
+                    ? getCloudinaryVideoPosterUrl(rawUrl)
+                    : rawUrl;
+                  if (displaySrc) {
+                    return (
+                      <Image
+                        src={displaySrc}
+                        alt={article.title}
+                        fill
+                        unoptimized={isExternalHttpUrl(displaySrc)}
+                        sizes="72px"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    );
+                  }
+                  if (isVideo && rawUrl) {
+                    return (
+                      <video
+                        muted
+                        playsInline
+                        preload="metadata"
+                        src={rawUrl}
+                        className="h-full w-full object-cover"
+                      />
+                    );
+                  }
+                  return (
+                    <div className="flex h-full w-full items-center justify-center bg-tc-surface px-1 text-center text-[9px] font-bold text-tc-ink-muted">
+                      {isTelugu ? "వార్త" : "NEWS"}
+                    </div>
+                  );
+                })()}
 
                 {showRank && (
                   <span

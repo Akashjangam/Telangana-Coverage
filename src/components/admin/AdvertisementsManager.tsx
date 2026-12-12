@@ -326,7 +326,7 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
                 {uploading ? "Uploading..." : "Upload Image"}
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                   disabled={uploading}
                   onChange={handleBannerUpload}
                   className="hidden"
