@@ -36,7 +36,7 @@ export default async function DistrictsDirectoryPage({
   }));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 space-y-8">
+    <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <div className="border-b-2 border-tc-red pb-4">
         <div className="text-xs text-zinc-500">
           <Link href={`/${locale}`} className="hover:text-tc-red">

@@ -104,8 +104,8 @@ export default async function SearchPage({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      <div className="mb-6 border-b-2 border-tc-red pb-5">
+    <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
+      <div className="border-b-2 border-tc-red pb-5">
         <h1 className="text-2xl font-extrabold text-tc-black sm:text-3xl">
           {isTelugu ? "వార్తల శోధన" : "Search News"}
         </h1>
@@ -135,7 +135,7 @@ export default async function SearchPage({
             />
             <button
               type="submit"
-              className="shrink-0 rounded bg-tc-red px-5 py-2 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
+              className="min-h-[40px] shrink-0 rounded bg-tc-red px-5 py-2 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
             >
               {isTelugu ? "వెతకండి" : "Search"}
             </button>
@@ -235,8 +235,8 @@ export default async function SearchPage({
         </form>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-8">
           {result.articles.length > 0 ? (
             <>
               <div className="space-y-4">
@@ -279,7 +279,7 @@ export default async function SearchPage({
           )}
         </div>
 
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
           <AdSlot placement="sidebar_top" locale={locale} />
         </aside>
       </div>

@@ -88,14 +88,14 @@ export default async function HomePage({
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-3 py-4 sm:px-4 sm:py-6">
-      {/* 1. Visible Top Leaderboard Ad Slot (renders Branded House Banner when unscheduled) */}
+    <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
+      {/* 1. Visible Top Leaderboard Ad Slot (renders editorial ad frame when unscheduled) */}
       <AdSlot placement="homepage_hero_top" locale={locale} />
 
       {/* 2. Original Split-Hero Bento & Editorial 2-Column Grid (~68% Main / ~32% Sidebar) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left Main Editorial Column (lg:col-span-8) */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-8">
           {/* MAIN NEWS Interactive Hero Carousel */}
           <MainNewsCarousel
             articles={homepageData.heroSlides}
@@ -103,14 +103,14 @@ export default async function HomePage({
           />
 
           {/* LATEST 3-Column Story Grid */}
-          <section className="space-y-3">
+          <section className="space-y-3.5">
             <SectionHeader
               title={isTelugu ? "తాజా వార్తలు" : "LATEST"}
               href={`/${locale}/news`}
               viewAllLabel={isTelugu ? "అన్నీ చూడండి →" : "View All →"}
             />
             {latestGridStories.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
                 {latestGridStories.map((story) => (
                   <ArticleCard
                     key={story.id}
@@ -219,7 +219,7 @@ export default async function HomePage({
         </div>
 
         {/* Right Sidebar (lg:col-span-4): Live TV -> WhatsApp Card -> sidebar_top Ad -> TRENDING -> LATEST UPDATES -> 33 Districts */}
-        <aside className="space-y-5 lg:col-span-4">
+        <aside className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-4">
           {/* 1. YouTube Live TV Card */}
           <section
             id="live-tv"
@@ -346,7 +346,7 @@ export default async function HomePage({
 
       {/* Category-Grouped Sections */}
       {otherCategorySlugs.length > 0 && (
-        <section className="border-t border-zinc-200 pt-6">
+        <section className="border-t border-zinc-200 pt-6 sm:pt-8">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {otherCategorySlugs.map((catSlug) => {
               const items = homepageData.categoryStories[catSlug];

@@ -236,9 +236,9 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
       {/* Campaign Builder Form */}
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-6 rounded-lg border border-tc-border bg-tc-white p-5 lg:grid-cols-12"
+        className="grid grid-cols-1 gap-5 rounded-lg border border-tc-border bg-tc-white p-4 sm:gap-6 sm:p-5 lg:grid-cols-12"
       >
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-tc-black">
               {editingId ? "Edit Advertisement" : "Create Advertisement Campaign"}
@@ -395,7 +395,7 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
         </div>
 
         {/* Live Banner Preview */}
-        <div className="space-y-2 lg:col-span-5">
+        <div className="min-w-0 space-y-2 lg:col-span-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
             Live Banner Preview ({PLACEMENT_LABELS[placement]})
           </p>

@@ -73,7 +73,7 @@ export default async function LiveTvPage({
         : "Telangana Coverage Live TV — 24×7 Broadcast";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 space-y-8">
+    <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-tc-red pb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export default async function LiveTvPage({
             href={YOUTUBE_CHANNEL_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded bg-tc-red px-4 py-2 text-xs font-bold text-tc-white transition-colors hover:bg-tc-red-dark sm:text-sm"
+            className="inline-flex min-h-[40px] max-w-full items-center gap-2 rounded bg-tc-red px-4 py-2 text-center text-xs font-bold text-tc-white transition-colors hover:bg-tc-red-dark sm:text-sm"
           >
             <YouTubeLineIcon className="h-4 w-4 shrink-0" />
             <span>
@@ -106,15 +106,15 @@ export default async function LiveTvPage({
 
           <Link
             href={`/${locale}/videos`}
-            className="rounded border border-tc-border bg-tc-surface px-4 py-2 text-xs font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red sm:text-sm"
+            className="inline-flex min-h-[40px] items-center rounded border border-tc-border bg-tc-surface px-4 py-2 text-xs font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red sm:text-sm"
           >
             {isTelugu ? "అన్ని వీడియోలు →" : "All Videos →"}
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 space-y-4 lg:col-span-8">
           <div className="overflow-hidden rounded-lg border border-tc-border bg-tc-black text-tc-white">
             {embedUrl && liveStream ? (
               <div>
@@ -174,7 +174,7 @@ export default async function LiveTvPage({
           </div>
         </div>
 
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
           <AdSlot placement="sidebar_top" locale={locale} />
 
           {recentVideos.length > 0 && (

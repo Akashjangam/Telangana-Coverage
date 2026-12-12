@@ -50,7 +50,7 @@ export default async function AdminAnalyticsPage() {
       </div>
 
       {/* Top 10 Most-Viewed Articles */}
-      <section className="rounded-lg border border-tc-border bg-tc-white p-5">
+      <section className="min-w-0 rounded-lg border border-tc-border bg-tc-white p-4 sm:p-5">
         <h2 className="border-b border-tc-border pb-3 text-base font-bold text-tc-black">
           Top 10 Most-Viewed Articles
         </h2>
@@ -107,7 +107,7 @@ export default async function AdminAnalyticsPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Top Districts by Article Volume & Views */}
-        <section className="rounded-lg border border-tc-border bg-tc-white p-5">
+        <section className="min-w-0 rounded-lg border border-tc-border bg-tc-white p-4 sm:p-5">
           <h2 className="border-b border-tc-border pb-3 text-base font-bold text-tc-black">
             Top Districts by Volume &amp; Views
           </h2>
@@ -149,7 +149,7 @@ export default async function AdminAnalyticsPage() {
         </section>
 
         {/* Category Performance Breakdown */}
-        <section className="rounded-lg border border-tc-border bg-tc-white p-5">
+        <section className="min-w-0 rounded-lg border border-tc-border bg-tc-white p-4 sm:p-5">
           <h2 className="border-b border-tc-border pb-3 text-base font-bold text-tc-black">
             Category Performance Breakdown
           </h2>
@@ -192,7 +192,7 @@ export default async function AdminAnalyticsPage() {
       </div>
 
       {/* Reporter Productivity Table */}
-      <section className="rounded-lg border border-tc-border bg-tc-white p-5">
+      <section className="min-w-0 rounded-lg border border-tc-border bg-tc-white p-4 sm:p-5">
         <h2 className="border-b border-tc-border pb-3 text-base font-bold text-tc-black">
           Reporter Productivity Table
         </h2>

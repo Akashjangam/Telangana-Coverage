@@ -53,7 +53,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
     <header className="w-full max-w-full bg-white">
       {/* Top Utility Bar (#121212 Neutral Charcoal) */}
       <div className="bg-[#121212] text-white text-[11px]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
+        <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-2 px-4 py-1.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 text-zinc-300">
             <span className="truncate font-medium">{istDate}</span>
             <span className="hidden md:inline text-zinc-500">•</span>
@@ -79,11 +79,11 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
 
       {/* Left-Aligned Broadsheet Masthead Row */}
       <div className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4 md:grid md:grid-cols-[auto_1fr_auto] md:gap-6">
+        <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-6 lg:px-8">
           {/* Left: Brand Logo / Bilingual Wordmark */}
           <Link
             href={`/${locale}`}
-            className="flex min-w-0 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
+            className="flex min-w-0 flex-1 items-center rounded md:flex-initial focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
             <MastheadLogo
               logoUrl={siteSettings.logoUrl}

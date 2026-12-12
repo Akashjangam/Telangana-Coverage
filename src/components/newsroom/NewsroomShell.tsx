@@ -113,17 +113,17 @@ export function NewsroomShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-tc-border bg-tc-white px-4 py-3 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="flex items-center justify-between gap-3 border-b border-tc-border bg-tc-white px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded border border-tc-border px-2.5 py-1.5 text-sm font-semibold text-tc-black hover:border-tc-red lg:hidden"
+              className="inline-flex min-h-[40px] shrink-0 items-center rounded border border-tc-border px-3 py-1.5 text-sm font-semibold text-tc-black hover:border-tc-red lg:hidden"
             >
               ☰ Menu
             </button>
-            <span className="text-sm font-semibold text-tc-ink-muted">
+            <span className="truncate text-sm font-semibold text-tc-ink-muted">
               {portalTitle}
             </span>
           </div>
@@ -146,7 +146,9 @@ export function NewsroomShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+          <div className="mx-auto w-full max-w-7xl space-y-6">{children}</div>
+        </main>
       </div>
     </div>
   );

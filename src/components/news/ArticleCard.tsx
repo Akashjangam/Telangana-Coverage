@@ -109,7 +109,7 @@ export function ArticleCard({
             )}
           </div>
 
-          <h1 className="mt-2 text-xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-2xl lg:text-[28px]">
+          <h1 className="mt-2 break-words text-xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-2xl lg:text-[28px]">
             <Link href={href} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
@@ -188,7 +188,7 @@ export function ArticleCard({
               </>
             )}
           </div>
-          <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-tc-black">
+          <h3 className="mt-0.5 line-clamp-2 break-words text-sm font-bold leading-snug text-tc-black">
             <Link href={href} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
@@ -244,8 +244,8 @@ export function ArticleCard({
           )}
         </Link>
 
-        <div className="flex flex-1 flex-col justify-between p-3">
-          <h3 className="line-clamp-2 text-sm font-bold leading-snug text-tc-black">
+        <div className="flex flex-1 flex-col justify-between p-3.5">
+          <h3 className="line-clamp-2 break-words text-sm font-bold leading-snug text-tc-black">
             <Link href={href} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
@@ -338,7 +338,7 @@ export function ArticleCard({
             )}
           </div>
 
-          <h2 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-tc-black sm:text-base">
+          <h2 className="mt-1 line-clamp-2 break-words text-sm font-bold leading-snug text-tc-black sm:text-base">
             <Link href={href} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>

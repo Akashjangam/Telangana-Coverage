@@ -99,7 +99,7 @@ export default async function ReporterDashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Recent Submissions Table */}
-        <section className="rounded-lg border border-tc-border bg-tc-white p-5 lg:col-span-8">
+        <section className="min-w-0 rounded-lg border border-tc-border bg-tc-white p-4 sm:p-5 lg:col-span-8">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-bold text-tc-black">
               Recent Submissions

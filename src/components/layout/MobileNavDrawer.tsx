@@ -82,8 +82,8 @@ export function MobileNavDrawer({
         aria-label={isTelugu ? "మెనూ తెరవండి" : "Open navigation menu"}
         className={
           variant === "light"
-            ? "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-zinc-300 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E] md:hidden"
-            : "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/25 bg-tc-red-dark/70 text-tc-white transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white md:hidden"
+            ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-zinc-300 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E] md:hidden"
+            : "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-white/25 bg-tc-red-dark/70 text-tc-white transition-colors hover:bg-tc-red-dark focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white md:hidden"
         }
       >
         <Menu className="h-4 w-4" aria-hidden="true" />

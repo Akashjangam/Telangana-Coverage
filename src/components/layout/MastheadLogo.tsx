@@ -66,7 +66,7 @@ export function MastheadLogo({
   return (
     <div
       className={cn(
-        "flex flex-col",
+        "flex min-w-0 flex-col",
         align === "center" ? "items-center text-center" : "items-start text-left",
         className
       )}
@@ -80,12 +80,12 @@ export function MastheadLogo({
           unoptimized
           priority
           onError={() => setImageError(true)}
-          className="h-10 w-auto max-w-[200px] object-contain sm:h-12 sm:max-w-[240px]"
+          className="h-9 w-auto max-w-[180px] object-contain sm:h-12 sm:max-w-[240px]"
         />
       ) : isDefaultSplit ? (
         <span
           className={cn(
-            "text-lg font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
+            "break-words text-base font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
             isDarkTheme ? "text-white" : "text-[#121212]"
           )}
         >
@@ -94,7 +94,7 @@ export function MastheadLogo({
       ) : (
         <span
           className={cn(
-            "text-lg font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
+            "break-words text-base font-extrabold tracking-tight sm:text-2xl lg:text-[26px]",
             isDarkTheme ? "text-white" : "text-[#121212]"
           )}
         >
@@ -104,7 +104,7 @@ export function MastheadLogo({
 
       <span
         className={cn(
-          "mt-0.5 text-[11px] font-semibold sm:text-xs",
+          "mt-0.5 truncate max-w-full text-[11px] font-semibold sm:text-xs",
           isDarkTheme ? "text-zinc-300" : "text-zinc-600"
         )}
       >

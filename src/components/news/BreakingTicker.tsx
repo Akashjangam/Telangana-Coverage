@@ -113,10 +113,10 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             setIsFocusPaused(false);
           }
         }}
-        className="mx-auto flex max-w-7xl items-stretch overflow-hidden"
+        className="mx-auto flex w-full max-w-[1320px] items-stretch overflow-hidden px-4 sm:px-6 lg:px-8"
       >
         {/* Broadcast Crimson Spot News Badge */}
-        <div className="flex shrink-0 items-center gap-2 bg-[#C8102E] px-3 py-2 text-xs font-bold uppercase tracking-wide text-white sm:px-4 sm:py-2.5 sm:text-sm">
+        <div className="flex min-h-[40px] shrink-0 items-center gap-2 bg-[#C8102E] px-3 py-2 text-xs font-bold uppercase tracking-wide text-white sm:px-4 sm:py-2.5 sm:text-sm">
           <Flame
             aria-hidden="true"
             className="h-4 w-4 shrink-0 text-white"
@@ -200,7 +200,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
                   ? "ఆపు"
                   : "Pause"
             }
-            className="flex shrink-0 items-center justify-center border-l border-zinc-200 bg-zinc-50 px-3 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-[#121212] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8102E]"
+            className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center border-l border-zinc-200 bg-zinc-50 px-3 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-[#121212] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8102E]"
           >
             {isUserPaused ? (
               <Play className="h-3.5 w-3.5" aria-hidden="true" />

@@ -18,8 +18,9 @@ export default async function AboutPage({
   const isTelugu = locale === "te";
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
-      <div className="border-b-2 border-tc-red pb-4">
+    <div className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="max-w-4xl space-y-6 sm:space-y-8">
+        <div className="border-b-2 border-tc-red pb-4">
         <h1 className="text-3xl font-extrabold text-tc-black">
           {isTelugu ? "తెలంగాణ కవరేజ్ గురించి" : "About Telangana Coverage"}
         </h1>
@@ -72,6 +73,7 @@ export default async function AboutPage({
           </Link>
         </div>
       </section>
+      </div>
     </div>
   );
 }

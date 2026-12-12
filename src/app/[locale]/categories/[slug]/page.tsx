@@ -63,14 +63,14 @@ export default async function CategoryDetailPage({
     : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
+    <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <BreadcrumbJsonLd
         items={[
           { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
           { name: categoryTitle, path: `/${locale}/categories/${slug}` },
         ]}
       />
-      <div className="mb-6 border-b-2 border-tc-red pb-4">
+      <div className="border-b-2 border-tc-red pb-4">
         <div className="text-xs text-zinc-500">
           <Link href={`/${locale}`} className="hover:text-tc-red">
             {isTelugu ? "హోమ్" : "Home"}
@@ -87,8 +87,8 @@ export default async function CategoryDetailPage({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-8">
           {result.articles.length > 0 ? (
             <>
               <div className="space-y-4">
@@ -123,7 +123,7 @@ export default async function CategoryDetailPage({
           )}
         </div>
 
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="min-w-0 space-y-6 lg:col-span-4">
           <AdSlot placement="sidebar_top" locale={locale} />
           <AdSlot placement="sidebar_bottom" locale={locale} />
         </aside>

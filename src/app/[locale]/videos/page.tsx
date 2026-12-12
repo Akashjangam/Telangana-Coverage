@@ -35,7 +35,7 @@ export default async function VideosPage({
   const result = await getPaginatedVideos({ page, pageSize: 12 });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 space-y-6">
+    <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <div className="flex flex-col gap-4 border-b-2 border-tc-red pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold text-tc-black sm:text-3xl">
@@ -52,7 +52,7 @@ export default async function VideosPage({
           href={YOUTUBE_CHANNEL_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-tc-red px-4 py-2 text-xs font-bold text-tc-white transition-colors hover:bg-tc-red-dark sm:text-sm"
+          className="inline-flex min-h-[40px] max-w-full shrink-0 items-center justify-center gap-2 rounded-md bg-tc-red px-4 py-2 text-center text-xs font-bold text-tc-white transition-colors hover:bg-tc-red-dark sm:text-sm"
         >
           <YouTubeLineIcon className="h-4 w-4 shrink-0" />
           <span>

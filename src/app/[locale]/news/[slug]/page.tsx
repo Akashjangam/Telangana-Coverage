@@ -207,7 +207,7 @@ export default async function ArticleDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-4 sm:py-6">
+    <div className="mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <BreadcrumbJsonLd
         items={[
           { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
@@ -266,7 +266,7 @@ export default async function ArticleDetailPage({
         )}
       </nav>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
         <article className="min-w-0 lg:col-span-8">
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
             <span className="rounded bg-tc-red px-2.5 py-0.5 text-tc-white">
@@ -284,7 +284,7 @@ export default async function ArticleDetailPage({
             )}
           </div>
 
-          <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-3xl lg:text-4xl">
+          <h1 className="mt-3 break-words text-2xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-3xl lg:text-4xl">
             {article.title}
           </h1>
 
@@ -472,7 +472,7 @@ export default async function ArticleDetailPage({
         </article>
 
         {/* Sidebar: Related & Same-District Articles */}
-        <aside className="space-y-5 lg:col-span-4">
+        <aside className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-4">
           <AdSlot placement="sidebar_top" locale={locale} />
 
           <TrendingWidget articles={trendingSidebarArticles} locale={locale} />

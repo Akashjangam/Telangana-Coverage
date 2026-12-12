@@ -55,13 +55,13 @@ export async function Footer({ locale, categories }: FooterProps) {
     <footer className="mt-12 border-t border-zinc-200 bg-[#121212] text-white">
       {/* Visible Footer Leaderboard Ad Slot */}
       <div className="border-b border-zinc-800 bg-[#18181B]">
-        <div className="mx-auto max-w-7xl px-3 py-5 sm:px-4">
+        <div className="mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-6 lg:px-8">
           <AdSlot placement="footer_banner" locale={locale} />
         </div>
       </div>
 
       {/* 4-Column Deep Charcoal Broadsheet Footer Grid */}
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-3 py-10 sm:px-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         {/* Column 1: Brand Identity, Mission, Contact & Advertise With Us CTA */}
         <div className="space-y-4">
           <Link href={`/${locale}`} className="inline-block">
@@ -241,7 +241,7 @@ export async function Footer({ locale, categories }: FooterProps) {
 
       {/* Bottom Legal, Staff, Social & Scroll-to-Top Bar */}
       <div className="border-t border-zinc-800 bg-zinc-950">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-3 py-4 text-xs text-zinc-400 sm:px-4 lg:flex-row">
+        <div className="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-zinc-400 sm:px-6 lg:flex-row lg:px-8">
           <p className="text-center lg:text-left">
             © {currentYear} Telangana Coverage (తెలంగాణ కవరేజ్).{" "}
             {isTelugu ? "సర్వ హక్కులు ప్రత్యేకించబడినవి." : "All rights reserved."}

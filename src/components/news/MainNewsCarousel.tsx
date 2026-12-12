@@ -80,7 +80,7 @@ export function MainNewsCarousel({
               type="button"
               onClick={goPrev}
               aria-label={isTelugu ? "మునుపటి వార్త" : "Previous slide"}
-              className="inline-flex h-7 w-7 items-center justify-center rounded border border-zinc-200 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded border border-zinc-200 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E] sm:h-8 sm:w-8"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -88,7 +88,7 @@ export function MainNewsCarousel({
               type="button"
               onClick={goNext}
               aria-label={isTelugu ? "తదుపరి వార్త" : "Next slide"}
-              className="inline-flex h-7 w-7 items-center justify-center rounded border border-zinc-200 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded border border-zinc-200 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E] sm:h-8 sm:w-8"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -175,7 +175,7 @@ export function MainNewsCarousel({
                   </time>
                 </div>
 
-                <h1 className="mt-2 line-clamp-2 text-lg font-extrabold leading-snug tracking-tight text-white sm:text-2xl lg:text-[26px]">
+                <h1 className="mt-2 line-clamp-2 break-words text-lg font-extrabold leading-snug tracking-tight text-white sm:text-2xl lg:text-[26px]">
                   {activeSlide.title}
                 </h1>
 

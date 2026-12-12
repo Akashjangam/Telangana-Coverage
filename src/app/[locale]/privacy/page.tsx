@@ -48,7 +48,8 @@ export default async function PrivacyPolicyPage({
   const pageTitle = isTelugu ? "గోప్యతా విధానం" : "Privacy Policy";
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
+    <div className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="max-w-4xl space-y-6 sm:space-y-8">
       <BreadcrumbJsonLd
         items={[
           { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
@@ -131,6 +132,7 @@ export default async function PrivacyPolicyPage({
             {isTelugu ? "సంప్రదించండి →" : "Contact Editorial Desk →"}
           </Link>
         </section>
+      </div>
       </div>
     </div>
   );
