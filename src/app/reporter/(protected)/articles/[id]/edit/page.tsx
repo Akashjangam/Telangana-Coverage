@@ -113,7 +113,7 @@ export default async function EditReporterArticlePage({
           ← Back to My Articles
         </Link>
         <div className="mt-2 border-l-4 border-[#C8102E] pl-3">
-          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
+          <h1 className="text-xl font-extrabold uppercase tracking-tight text-[#121212] sm:text-2xl">
             {article.status === "published" || article.status === "approved"
               ? "Inspect Article"
               : "Edit Dispatch"}

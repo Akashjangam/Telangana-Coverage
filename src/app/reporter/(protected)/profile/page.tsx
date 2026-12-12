@@ -14,7 +14,7 @@ export default async function ReporterProfilePage() {
     <div className="max-w-3xl space-y-6">
       <div className="border-b border-zinc-200 pb-4">
         <div className="border-l-4 border-[#C8102E] pl-3">
-          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
+          <h1 className="text-xl font-extrabold uppercase tracking-tight text-[#121212] sm:text-2xl">
             Reporter Profile
           </h1>
           <p className="mt-1 text-sm text-zinc-600">

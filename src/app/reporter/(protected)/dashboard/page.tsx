@@ -74,9 +74,9 @@ export default async function ReporterDashboardPage() {
       <div className="flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="border-l-4 border-[#C8102E] pl-3">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#C8102E]">
-            Reporter Dispatch Desk
+            Reporter Dispatch Portal
           </p>
-          <h1 className="mt-0.5 text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
+          <h1 className="mt-0.5 text-xl font-extrabold uppercase tracking-tight text-[#121212] sm:text-2xl">
             Reporter Workspace
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
@@ -92,7 +92,7 @@ export default async function ReporterDashboardPage() {
             href="/reporter/articles/new"
             className="inline-flex min-h-[38px] items-center rounded bg-[#C8102E] px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22]"
           >
-            + New Story
+            + New Article
           </Link>
           <Link
             href="/reporter/articles"
@@ -224,7 +224,7 @@ export default async function ReporterDashboardPage() {
                 href="/reporter/articles/new"
                 className="font-bold text-[#C8102E] hover:underline"
               >
-                New Story
+                New Article
               </Link>{" "}
               editor.
             </div>

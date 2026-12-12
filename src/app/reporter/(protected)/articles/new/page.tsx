@@ -20,7 +20,7 @@ export default async function NewReporterArticlePage() {
           ← Back to My Articles
         </Link>
         <div className="mt-2 border-l-4 border-[#C8102E] pl-3">
-          <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
+          <h1 className="text-xl font-extrabold uppercase tracking-tight text-[#121212] sm:text-2xl">
             Compose New Bilingual Dispatch
           </h1>
           <p className="mt-1 text-sm text-zinc-600">

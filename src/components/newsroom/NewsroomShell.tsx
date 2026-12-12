@@ -14,6 +14,7 @@ export interface NewsroomNavItem {
 interface NewsroomShellProps {
   portalTitle: string;
   roleLabel: string;
+  sidebarLabel?: string;
   brandNameEn?: string;
   brandNameTe?: string;
   dashboardHref: string;
@@ -26,6 +27,7 @@ interface NewsroomShellProps {
 export function NewsroomShell({
   portalTitle,
   roleLabel,
+  sidebarLabel,
   brandNameEn = "TELANGANA COVERAGE",
   brandNameTe = "తెలంగాణ కవరేజ్",
   dashboardHref,
@@ -151,7 +153,7 @@ export function NewsroomShell({
         <aside className="hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-white lg:flex">
           <div className="border-b border-zinc-200 px-4 py-3">
             <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-              {roleLabel}
+              {sidebarLabel || roleLabel}
             </p>
             <p className="mt-0.5 text-xs font-bold text-[#121212]">
               {portalTitle}
