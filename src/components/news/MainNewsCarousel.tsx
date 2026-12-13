@@ -105,17 +105,19 @@ export function MainNewsCarousel({
             href={`/${activeSlide.locale}/news/${activeSlide.slug}`}
             className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
           >
-            <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+            <div className="relative aspect-video w-full overflow-hidden bg-white">
               {(() => {
                 const rawUrl = activeSlide.featuredImageUrl;
                 const isVideo = isVideoMediaUrl(rawUrl);
                 const displaySrc = isVideo
                   ? getCloudinaryVideoPosterUrl(rawUrl)
                   : rawUrl;
-                const hasRealPhoto =
-                  Boolean(displaySrc) && !isFallbackLogoUrl(displaySrc);
+                const isFallback =
+                  Boolean(activeSlide.isFallbackImage) ||
+                  (!isVideo &&
+                    (!displaySrc || isFallbackLogoUrl(displaySrc)));
 
-                if (hasRealPhoto && displaySrc) {
+                if (!isFallback && displaySrc) {
                   return (
                     <>
                       <Image
@@ -153,20 +155,22 @@ export function MainNewsCarousel({
                 }
                 return (
                   <>
-                    <div className="flex h-full w-full items-center justify-center bg-[#FFFFFF] px-6 pt-5 pb-24 sm:px-10 sm:pt-7 sm:pb-28">
-                      <Image
-                        src={BRAND_FALLBACK_LOGO_SRC}
-                        alt={activeSlide.title}
-                        width={420}
-                        height={130}
-                        unoptimized
-                        priority={safeIndex === 0}
-                        className="h-auto max-h-full w-auto max-w-[85%] object-contain"
-                      />
+                    <div className="h-full w-full bg-white px-8 pt-6 pb-28 sm:px-14 sm:pt-8 sm:pb-32">
+                      <div className="relative h-full w-full">
+                        <Image
+                          src={BRAND_FALLBACK_LOGO_SRC}
+                          alt={activeSlide.title}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 1024px) 100vw, 66vw"
+                          priority={safeIndex === 0}
+                          className="object-contain"
+                        />
+                      </div>
                     </div>
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/95 via-black/75 to-transparent sm:h-40"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/95 via-black/75 to-transparent"
                     />
                   </>
                 );

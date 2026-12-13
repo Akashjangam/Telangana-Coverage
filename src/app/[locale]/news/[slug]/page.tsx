@@ -337,7 +337,7 @@ export default async function ArticleDetailPage({
                   className="aspect-video w-full"
                 />
               </div>
-            ) : isFallbackLogoUrl(article.featuredImageUrl) ? (
+            ) : article.isFallbackImage || isFallbackLogoUrl(article.featuredImageUrl) ? (
               <div className="mt-4 flex items-center justify-center overflow-hidden rounded-md border border-tc-border bg-white p-6 sm:p-10">
                 <Image
                   src={BRAND_FALLBACK_LOGO_SRC}

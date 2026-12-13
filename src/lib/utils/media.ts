@@ -9,6 +9,9 @@ export function isFallbackLogoUrl(url: string | null | undefined): boolean {
   return (
     lower === BRAND_FALLBACK_LOGO_SRC ||
     lower.includes("telangana-coverage-logo") ||
+    lower.includes("telangana%20coverage") ||
+    lower.includes("telangana coverage") ||
+    lower.includes("telangana_coverage") ||
     lower.includes("placeholder")
   );
 }

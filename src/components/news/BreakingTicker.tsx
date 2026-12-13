@@ -7,6 +7,7 @@ import { useState, type CSSProperties } from "react";
 import type { BreakingTickerItem } from "@/data/breaking-news";
 import type { Locale } from "@/i18n/config";
 import {
+  BRAND_FALLBACK_LOGO_SRC,
   getCloudinaryVideoPosterUrl,
   isExternalHttpUrl,
   isFallbackLogoUrl,
@@ -44,15 +45,17 @@ function TickerItemNode({
           />
         </span>
       ) : thumbSrc ? (
-        <span className="relative h-7 w-10 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-white">
-          <Image
-            src={thumbSrc}
-            alt=""
-            fill
-            unoptimized
-            sizes="40px"
-            className="object-contain p-0.5"
-          />
+        <span className="flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xs border border-zinc-200 bg-white p-0.5">
+          <span className="relative block h-full w-full">
+            <Image
+              src={BRAND_FALLBACK_LOGO_SRC}
+              alt=""
+              fill
+              unoptimized
+              sizes="40px"
+              className="object-contain"
+            />
+          </span>
         </span>
       ) : (
         <span

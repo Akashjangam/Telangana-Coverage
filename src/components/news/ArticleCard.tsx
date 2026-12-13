@@ -49,8 +49,11 @@ export function ArticleCard({
   const featureThumbUrl = isVideoFeature
     ? getCloudinaryVideoPosterUrl(rawMediaUrl)
     : rawMediaUrl;
-  const hasRealPhoto =
-    Boolean(featureThumbUrl) && !isFallbackLogoUrl(featureThumbUrl);
+  const isFallback =
+    Boolean(article.isFallbackImage) ||
+    (!isVideoFeature &&
+      (!featureThumbUrl || isFallbackLogoUrl(featureThumbUrl)));
+  const hasRealPhoto = !isFallback && Boolean(featureThumbUrl);
 
   const timestamp = formatRelativeIstTime(article.publishedAt, article.locale);
 
@@ -90,15 +93,19 @@ export function ArticleCard({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <Image
-                src={BRAND_FALLBACK_LOGO_SRC}
-                alt={article.title}
-                fill
-                unoptimized
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-contain p-6 sm:p-10"
-                priority
-              />
+              <div className="flex h-full w-full items-center justify-center bg-white p-6 sm:p-10">
+                <div className="relative h-full w-full">
+                  <Image
+                    src={BRAND_FALLBACK_LOGO_SRC}
+                    alt={article.title}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 1024px) 100vw, 66vw"
+                    className="object-contain"
+                    priority
+                  />
+                </div>
+              </div>
             )}
             {article.isBreaking && (
               <span className="absolute left-3 top-3 rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase text-tc-white">
@@ -198,14 +205,18 @@ export function ArticleCard({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <Image
-                src={BRAND_FALLBACK_LOGO_SRC}
-                alt={article.title}
-                fill
-                unoptimized
-                sizes="80px"
-                className="object-contain p-1.5"
-              />
+              <div className="flex h-full w-full items-center justify-center bg-white p-1.5">
+                <div className="relative h-full w-full">
+                  <Image
+                    src={BRAND_FALLBACK_LOGO_SRC}
+                    alt={article.title}
+                    fill
+                    unoptimized
+                    sizes="80px"
+                    className="object-contain"
+                  />
+                </div>
+              </div>
             )}
           </Link>
         )}
@@ -269,14 +280,18 @@ export function ArticleCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <Image
-              src={BRAND_FALLBACK_LOGO_SRC}
-              alt={article.title}
-              fill
-              unoptimized
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
-              className="object-contain p-6"
-            />
+            <div className="flex h-full w-full items-center justify-center bg-white p-3 sm:p-5">
+              <div className="relative h-full w-full">
+                <Image
+                  src={BRAND_FALLBACK_LOGO_SRC}
+                  alt={article.title}
+                  fill
+                  unoptimized
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
+                  className="object-contain"
+                />
+              </div>
+            </div>
           )}
           {article.isBreaking && (
             <span className="absolute left-2 top-2 rounded bg-[#C8102E] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -356,14 +371,18 @@ export function ArticleCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <Image
-            src={BRAND_FALLBACK_LOGO_SRC}
-            alt={article.title}
-            fill
-            unoptimized
-            sizes="(max-width: 640px) 112px, 176px"
-            className="object-contain p-2.5 sm:p-4"
-          />
+          <div className="flex h-full w-full items-center justify-center bg-white p-2.5 sm:p-4">
+            <div className="relative h-full w-full">
+              <Image
+                src={BRAND_FALLBACK_LOGO_SRC}
+                alt={article.title}
+                fill
+                unoptimized
+                sizes="(max-width: 640px) 112px, 176px"
+                className="object-contain"
+              />
+            </div>
+          </div>
         )}
       </Link>
 

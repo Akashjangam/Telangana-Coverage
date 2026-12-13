@@ -101,22 +101,29 @@ export function ArticleGalleryLightbox({
                     : "group relative block aspect-video w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
                 }
               >
-                <Image
-                  src={
-                    isFallbackLogoUrl(item.publicUrl)
-                      ? BRAND_FALLBACK_LOGO_SRC
-                      : item.publicUrl
-                  }
-                  alt={resolvedAlt}
-                  fill
-                  unoptimized={isExternalHttpUrl(item.publicUrl)}
-                  sizes="(max-width: 640px) 100vw, 33vw"
-                  className={
-                    isFallbackLogoUrl(item.publicUrl)
-                      ? "object-contain p-4"
-                      : "object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                  }
-                />
+                {isFallbackLogoUrl(item.publicUrl) ? (
+                  <div className="flex h-full w-full items-center justify-center bg-white p-4">
+                    <div className="relative h-full w-full">
+                      <Image
+                        src={BRAND_FALLBACK_LOGO_SRC}
+                        alt={resolvedAlt}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 640px) 100vw, 33vw"
+                        className="object-contain"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <Image
+                    src={item.publicUrl}
+                    alt={resolvedAlt}
+                    fill
+                    unoptimized={isExternalHttpUrl(item.publicUrl)}
+                    sizes="(max-width: 640px) 100vw, 33vw"
+                    className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                )}
                 <span
                   aria-hidden="true"
                   className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded bg-black/70 px-2 py-1 text-[11px] font-semibold text-white opacity-90 transition-opacity group-hover:opacity-100"

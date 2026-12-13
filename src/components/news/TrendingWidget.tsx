@@ -85,7 +85,11 @@ export function TrendingWidget({
                   const displaySrc = isVideo
                     ? getCloudinaryVideoPosterUrl(rawUrl)
                     : rawUrl;
-                  if (displaySrc && !isFallbackLogoUrl(displaySrc)) {
+                  const isFallback =
+                    Boolean(article.isFallbackImage) ||
+                    (!isVideo && (!displaySrc || isFallbackLogoUrl(displaySrc)));
+
+                  if (!isFallback && displaySrc) {
                     return (
                       <Image
                         src={displaySrc}
@@ -109,14 +113,18 @@ export function TrendingWidget({
                     );
                   }
                   return (
-                    <Image
-                      src={BRAND_FALLBACK_LOGO_SRC}
-                      alt={article.title}
-                      fill
-                      unoptimized
-                      sizes="72px"
-                      className="object-contain p-1.5"
-                    />
+                    <div className="flex h-full w-full items-center justify-center bg-white p-1.5">
+                      <div className="relative h-full w-full">
+                        <Image
+                          src={BRAND_FALLBACK_LOGO_SRC}
+                          alt={article.title}
+                          fill
+                          unoptimized
+                          sizes="72px"
+                          className="object-contain"
+                        />
+                      </div>
+                    </div>
                   );
                 })()}
 

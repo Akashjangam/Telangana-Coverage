@@ -9,6 +9,7 @@ import {
 import type { Locale } from "@/i18n/config";
 import { CACHE_TAGS } from "@/lib/cache/tags";
 import { createPublicClient } from "@/lib/supabase/public";
+import { isFallbackLogoUrl } from "@/lib/utils/media";
 import type { MediaItem } from "@/types/database";
 
 export interface ArticleCategoryInfo {
@@ -44,6 +45,7 @@ export interface PublishedArticle {
   seoTitle: string | null;
   seoDescription: string | null;
   featuredImageUrl: string | null;
+  isFallbackImage?: boolean;
   youtubeVideoId: string | null;
   isBreaking: boolean;
   isFeatured: boolean;
@@ -196,6 +198,8 @@ function mapRawArticle(
     return null;
   }
 
+  const rawFeaturedImage = row.featured_image_url?.trim() || null;
+
   return {
     id: row.id,
     slug: translation.slug || row.slug,
@@ -207,7 +211,8 @@ function mapRawArticle(
     content: translation.content,
     seoTitle: translation.seo_title,
     seoDescription: translation.seo_description,
-    featuredImageUrl: row.featured_image_url,
+    featuredImageUrl: rawFeaturedImage,
+    isFallbackImage: !rawFeaturedImage || isFallbackLogoUrl(rawFeaturedImage),
     youtubeVideoId: row.youtube_video_id ?? null,
     isBreaking: row.is_breaking,
     isFeatured: row.is_featured,
