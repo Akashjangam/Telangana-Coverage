@@ -6,5 +6,5 @@ export default async function AdminAdvertisementsPage() {
   await requireOwner();
   const { ads, errorMessage } = await getAdminAdvertisements();
 
-  return <AdvertisementsManager ads={ads} initialError={errorMessage} />;
+  return <AdvertisementsManager initialAds={ads} initialError={errorMessage} />;
 }

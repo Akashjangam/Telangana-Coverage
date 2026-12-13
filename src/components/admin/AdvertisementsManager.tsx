@@ -15,7 +15,8 @@ import { uploadImageViaApi } from "@/lib/utils/upload-client";
 import type { Advertisement } from "@/types/database";
 
 interface AdvertisementsManagerProps {
-  ads: Advertisement[];
+  initialAds?: Advertisement[];
+  ads?: Advertisement[];
   initialError?: string | null;
 }
 
@@ -83,9 +84,15 @@ function normalizePlacement(raw: string | null | undefined): AdminPlacement {
 }
 
 export function AdvertisementsManager({
+  initialAds,
   ads,
   initialError = null,
 }: AdvertisementsManagerProps) {
+  const safeAds = Array.isArray(initialAds)
+    ? initialAds
+    : Array.isArray(ads)
+      ? ads
+      : [];
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -461,7 +468,7 @@ export function AdvertisementsManager({
 
       {/* Campaigns List */}
       <div className="overflow-hidden rounded border border-zinc-200 bg-white">
-        {ads.length > 0 ? (
+        {safeAds.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-200 bg-[#F4F4F5] text-[11px] font-bold uppercase tracking-wider text-zinc-600">
@@ -474,7 +481,7 @@ export function AdvertisementsManager({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200">
-                {ads.map((ad) => {
+                {safeAds.map((ad) => {
                   const normalizedSlot = normalizePlacement(ad.placement);
                   const safeImage = isRenderableImageSrc(ad.image_url)
                     ? (ad.image_url ?? "").trim()
