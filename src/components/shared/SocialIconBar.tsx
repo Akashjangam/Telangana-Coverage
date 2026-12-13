@@ -11,9 +11,11 @@ import {
 } from "@/components/shared/social-icons";
 import type { SiteSocialLinks } from "@/data/site-settings";
 import type { Locale } from "@/i18n/config";
+import {
+  DEFAULT_WHATSAPP_CHANNEL_URL,
+  DEFAULT_YOUTUBE_CHANNEL_URL,
+} from "@/lib/constants/social";
 import { cn } from "@/lib/utils/cn";
-
-const DEFAULT_YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@TelanganaCoverage";
 
 interface SocialIconBarProps {
   links: SiteSocialLinks;
@@ -92,7 +94,9 @@ export function SocialIconBar({
             ? rawHref
             : item.key === "youtubeChannelUrl"
               ? DEFAULT_YOUTUBE_CHANNEL_URL
-              : null;
+              : item.key === "whatsappUrl"
+                ? DEFAULT_WHATSAPP_CHANNEL_URL
+                : null;
         const platformName = isTelugu ? item.labelTe : item.labelEn;
 
         if (!effectiveHref) {

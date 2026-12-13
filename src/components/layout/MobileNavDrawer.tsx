@@ -5,9 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
+import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import type { SiteSocialLinks } from "@/data/site-settings";
 import type { Locale } from "@/i18n/config";
+import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 
 export interface MobileNavCategoryItem {
   slug: string;
@@ -26,6 +28,7 @@ interface MobileNavDrawerProps {
   categories: ReadonlyArray<MobileNavCategoryItem>;
   districts: ReadonlyArray<MobileNavDistrictItem>;
   socialLinks: SiteSocialLinks;
+  whatsappChannelUrl?: string | null;
   brandNameEn: string;
   brandNameTe: string;
   variant?: "light" | "red";
@@ -36,6 +39,7 @@ export function MobileNavDrawer({
   categories,
   districts,
   socialLinks,
+  whatsappChannelUrl,
   brandNameEn,
   brandNameTe,
   variant = "light",
@@ -274,6 +278,17 @@ export function MobileNavDrawer({
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   {isTelugu ? "సోషల్ & సంప్రదింపు" : "Connect & Editorial"}
                 </p>
+                <a
+                  href={whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-md bg-[#16A34A] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#15803D]"
+                >
+                  <WhatsAppLineIcon className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isTelugu ? "వాట్సాప్ ఛానల్" : "Join WhatsApp"}
+                  </span>
+                </a>
                 <SocialIconBar links={socialLinks} locale={locale} />
                 <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold text-tc-ink-muted">
                   <Link

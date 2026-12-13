@@ -15,6 +15,7 @@ import { ArticleReaderControls } from "@/components/news/ArticleReaderControls";
 import { AuthorAttributionCard } from "@/components/news/AuthorAttributionCard";
 import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { ShareButtons } from "@/components/shared/ShareButtons";
+import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import {
@@ -27,7 +28,9 @@ import {
   getTrendingArticles,
   incrementArticleViews,
 } from "@/data/articles";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
+import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { formatIstDateTime } from "@/lib/utils/date";
 import { isExternalHttpUrl, isVideoMediaUrl } from "@/lib/utils/media";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
@@ -102,11 +105,16 @@ export default async function ArticleDetailPage({
     notFound();
   }
 
-  const [detail, homepageData, trendingArticles] = await Promise.all([
-    getArticleBySlug(locale, slug),
-    getHomepageData(locale),
-    getTrendingArticles(locale, 6),
-  ]);
+  const [detail, homepageData, trendingArticles, siteSettings] =
+    await Promise.all([
+      getArticleBySlug(locale, slug),
+      getHomepageData(locale),
+      getTrendingArticles(locale, 6),
+      getPublicSiteSettings(),
+    ]);
+
+  const whatsappChannelUrl =
+    siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
 
   if (!detail) {
     notFound();
@@ -422,6 +430,29 @@ export default async function ArticleDetailPage({
               variant="inline"
             />
           </div>
+
+          {/* WhatsApp Channel Follow Strip */}
+          <a
+            href={whatsappChannelUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50/70 px-4 py-3 transition-colors hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#16A34A] text-white">
+                <WhatsAppLineIcon className="h-5 w-5" />
+              </span>
+              <p className="text-sm font-bold text-[#121212]">
+                {isTelugu
+                  ? "తక్షణ వార్తల కోసం తెలంగాణ కవరేజ్ వాట్సాప్ ఛానల్‌లో చేరండి"
+                  : "Follow Telangana Coverage on WhatsApp for instant district alerts"}
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#16A34A] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide text-white transition-colors group-hover:bg-[#15803D]">
+              <span>{isTelugu ? "వాట్సాప్ ఛానల్" : "Join WhatsApp"}</span>
+              <span aria-hidden="true">→</span>
+            </span>
+          </a>
 
           {/* Continuous Reading Feed directly below the article */}
           {(districtArticles.length > 0 || moreLatestNews.length > 0) && (

@@ -3,12 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { ScrollToTopButton } from "@/components/shared/ScrollToTopButton";
+import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import { WhatsAppChannelBanner } from "@/components/shared/WhatsAppChannelBanner";
 import { getPaginatedArticles } from "@/data/articles";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveCategories } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
+import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { DEFAULT_ACTIVE_CATEGORIES } from "@/lib/constants/telangana";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import type { Category } from "@/types/database";
@@ -44,6 +46,9 @@ export async function Footer({ locale, categories }: FooterProps) {
       : DEFAULT_ACTIVE_CATEGORIES
   ).slice(0, 12);
   const recentPosts = recentResult.articles.slice(0, 4);
+
+  const whatsappChannelUrl =
+    siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
 
   const footerAbout = isTelugu
     ? siteSettings.footerAboutTe ||
@@ -234,7 +239,7 @@ export async function Footer({ locale, categories }: FooterProps) {
 
           <WhatsAppChannelBanner
             locale={locale}
-            whatsappUrl={siteSettings.whatsappChannelUrl}
+            whatsappUrl={whatsappChannelUrl}
             variant="compact"
             className="mt-4"
           />
@@ -288,7 +293,16 @@ export async function Footer({ locale, categories }: FooterProps) {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <a
+              href={whatsappChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded bg-[#16A34A] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#15803D]"
+            >
+              <WhatsAppLineIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>{isTelugu ? "వాట్సాప్ ఛానల్" : "Join WhatsApp"}</span>
+            </a>
             <SocialIconBar
               links={siteSettings.social}
               locale={locale}

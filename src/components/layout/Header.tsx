@@ -5,10 +5,12 @@ import { HeaderCategoryNav } from "@/components/layout/HeaderCategoryNav";
 import { HeaderSearchBar } from "@/components/layout/HeaderSearchBar";
 import { MobileNavDrawer } from "@/components/layout/MobileNavDrawer";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
+import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
+import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import {
   DEFAULT_ACTIVE_CATEGORIES,
   TELANGANA_DISTRICTS,
@@ -48,6 +50,8 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
     name_te: d.name_te,
     name_en: d.name_en,
   }));
+  const whatsappChannelUrl =
+    siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
 
   return (
     <header className="w-full max-w-full bg-white">
@@ -65,6 +69,15 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <a
+              href={whatsappChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#16A34A] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#15803D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <WhatsAppLineIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>{isTelugu ? "వాట్సాప్ ఛానల్" : "Join WhatsApp"}</span>
+            </a>
             <SocialIconBar
               links={siteSettings.social}
               locale={locale}
@@ -131,6 +144,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
                 categories={drawerCategories}
                 districts={drawerDistricts}
                 socialLinks={siteSettings.social}
+                whatsappChannelUrl={whatsappChannelUrl}
                 brandNameEn={siteSettings.brandNameEn}
                 brandNameTe={siteSettings.brandNameTe}
                 variant="light"

@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { CACHE_TAGS } from "@/lib/cache/tags";
+import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { SiteSettings } from "@/types/database";
 
@@ -54,6 +55,10 @@ function buildWhatsAppUrl(phone: string | null | undefined): string | null {
   return `https://wa.me/${normalized}`;
 }
 
+const DEFAULT_WHATSAPP_URL =
+  normalizeHttpUrl(process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL) ??
+  DEFAULT_WHATSAPP_CHANNEL_URL;
+
 const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
   brandNameEn: "TELANGANA COVERAGE",
   brandNameTe: "తెలంగాణ కవరేజ్",
@@ -61,15 +66,13 @@ const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
   logoUrl: null,
   contactEmail: "desk@telanganacoverage.in",
   officeAddress: "Hyderabad, Telangana, India",
-  whatsappChannelUrl: normalizeHttpUrl(
-    process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL
-  ),
+  whatsappChannelUrl: DEFAULT_WHATSAPP_URL,
   footerAboutEn: null,
   footerAboutTe: null,
   social: {
     facebookUrl: null,
     instagramUrl: null,
-    whatsappUrl: null,
+    whatsappUrl: DEFAULT_WHATSAPP_URL,
     twitterUrl: null,
     youtubeChannelUrl: null,
   },
@@ -108,10 +111,11 @@ const fetchSiteSettingsCached = unstable_cache(
         | "footer_about_te"
       >;
 
-      const whatsappUrl = buildWhatsAppUrl(row.contact_phone);
+      const phoneWhatsappUrl = buildWhatsAppUrl(row.contact_phone);
       const whatsappChannelUrl =
         normalizeHttpUrl(process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL) ??
-        whatsappUrl;
+        DEFAULT_WHATSAPP_CHANNEL_URL;
+      const whatsappUrl = whatsappChannelUrl || phoneWhatsappUrl;
 
       return {
         brandNameEn: row.brand_name_en || DEFAULT_PUBLIC_SETTINGS.brandNameEn,

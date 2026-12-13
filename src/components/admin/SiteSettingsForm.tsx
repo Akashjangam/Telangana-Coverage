@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import { updateSiteSettingsAction } from "@/lib/admin/settings-feedback-actions";
+import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { cn } from "@/lib/utils/cn";
 import { uploadImageViaApi } from "@/lib/utils/upload-client";
 import type { SiteSettings } from "@/types/database";
@@ -344,6 +345,39 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
               onChange={(e) => setInstagramUrl(e.target.value)}
               className={inputClass}
             />
+          </div>
+          <div className="sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#121212]">
+                Official WhatsApp Channel URL
+              </label>
+              <a
+                href={
+                  process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL ||
+                  DEFAULT_WHATSAPP_CHANNEL_URL
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-bold text-[#15803D] hover:underline"
+              >
+                Open Channel ↗
+              </a>
+            </div>
+            <input
+              type="url"
+              readOnly
+              value={
+                process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL ||
+                DEFAULT_WHATSAPP_CHANNEL_URL
+              }
+              className={cn(inputClass, "bg-[#F4F4F5] text-zinc-700")}
+            />
+            <p className="mt-1 text-[11px] text-zinc-500">
+              Active public channel fallback (override via{" "}
+              <code className="font-mono">NEXT_PUBLIC_WHATSAPP_CHANNEL_URL</code>
+              ). Contact phone above is saved directly to{" "}
+              <code className="font-mono">site_settings</code>.
+            </p>
           </div>
         </div>
       </section>
