@@ -3,8 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
+import {
+  ADMIN_AD_PLACEMENTS,
+  type AdminAdPlacement,
+} from "@/lib/admin/ad-placements";
 import { formatAdminError } from "@/lib/admin/error-utils";
-import { requireOwner } from "@/lib/auth/guards";
+import { getCurrentProfile, requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
 import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
@@ -66,15 +70,6 @@ const breakingNewsSchema = z.object({
   endsAt: z.string().trim().optional().default(""),
 });
 
-export const ADMIN_AD_PLACEMENTS = [
-  "header_banner",
-  "homepage_sidebar",
-  "homepage_in_feed",
-  "article_sidebar",
-  "article_in_content",
-  "footer",
-] as const;
-
 const advertisementSchema = z.object({
   id: optionalUuid.optional().default(""),
   title: z.string().trim().min(2, "Campaign title is required.").max(150),
@@ -87,10 +82,52 @@ const advertisementSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+function parseOptionalIsoDate(
+  value: string | undefined,
+  fieldLabel: string
+): { ok: true; iso: string | null } | { ok: false; message: string } {
+  if (!value || !value.trim()) {
+    return { ok: true, iso: null };
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return {
+      ok: false,
+      message: `Please enter a valid ${fieldLabel}.`,
+    };
+  }
+  return { ok: true, iso: parsed.toISOString() };
+}
+
 function toNullableIso(value: string | undefined): string | null {
   if (!value || !value.trim()) return null;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+async function requireOwnerSafe(): Promise<
+  { ok: true; ownerId: string } | { ok: false; result: AdminActionResult }
+> {
+  const session = await getCurrentProfile();
+  if (!session) {
+    return {
+      ok: false,
+      result: {
+        status: "error",
+        message: "Your editorial session has expired. Please sign in again.",
+      },
+    };
+  }
+  if (!session.profile.is_active || session.profile.role !== "owner") {
+    return {
+      ok: false,
+      result: {
+        status: "error",
+        message: "Owner editorial permissions are required for this action.",
+      },
+    };
+  }
+  return { ok: true, ownerId: session.profile.id };
 }
 
 async function getAdminMediaAdsWriteClient() {
@@ -129,18 +166,22 @@ async function logMediaAdAudit(
 }
 
 function revalidateMediaAdPaths() {
-  invalidatePublicTag(CACHE_TAGS.mediaAds);
-  revalidatePath("/admin/videos");
-  revalidatePath("/admin/live");
-  revalidatePath("/admin/breaking-news");
-  revalidatePath("/admin/advertisements");
-  revalidatePath("/admin/dashboard");
-  revalidatePath("/te", "layout");
-  revalidatePath("/en", "layout");
-  revalidatePath("/te/videos");
-  revalidatePath("/en/videos");
-  revalidatePath("/te/live");
-  revalidatePath("/en/live");
+  try {
+    invalidatePublicTag(CACHE_TAGS.mediaAds);
+    revalidatePath("/admin/videos");
+    revalidatePath("/admin/live");
+    revalidatePath("/admin/breaking-news");
+    revalidatePath("/admin/advertisements");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/te", "layout");
+    revalidatePath("/en", "layout");
+    revalidatePath("/te/videos");
+    revalidatePath("/en/videos");
+    revalidatePath("/te/live");
+    revalidatePath("/en/live");
+  } catch (err) {
+    console.warn("[admin/media-ads-actions] Cache revalidation warning:", err);
+  }
 }
 
 export async function saveVideoAction(input: {
@@ -562,40 +603,62 @@ export async function saveAdvertisementAction(input: {
   sponsorName?: string;
   bannerImageUrl: string;
   targetUrl: string;
-  placement: (typeof ADMIN_AD_PLACEMENTS)[number];
+  placement: AdminAdPlacement;
   startDate?: string;
   endDate?: string;
   isActive: boolean;
 }): Promise<AdminActionResult> {
-  const { profile: owner } = await requireOwner();
-
-  const parsed = advertisementSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      status: "error",
-      message:
-        parsed.error.issues[0]?.message || "Invalid advertisement details.",
-    };
-  }
-
-  const startsIso = toNullableIso(parsed.data.startDate);
-  const endsIso = toNullableIso(parsed.data.endDate);
-  if (startsIso && endsIso && new Date(endsIso) < new Date(startsIso)) {
-    return {
-      status: "error",
-      message: "Campaign end date must be on or after the start date.",
-    };
-  }
-
   try {
+    const auth = await requireOwnerSafe();
+    if (!auth.ok) {
+      return auth.result;
+    }
+    const ownerId = auth.ownerId;
+
+    const parsed = advertisementSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        status: "error",
+        message:
+          parsed.error.issues[0]?.message || "Invalid advertisement details.",
+      };
+    }
+
+    const startParsed = parseOptionalIsoDate(
+      parsed.data.startDate,
+      "campaign start date"
+    );
+    if (!startParsed.ok) {
+      return { status: "error", message: startParsed.message };
+    }
+
+    const endParsed = parseOptionalIsoDate(
+      parsed.data.endDate,
+      "campaign end date"
+    );
+    if (!endParsed.ok) {
+      return { status: "error", message: endParsed.message };
+    }
+
+    const startsIso = startParsed.iso;
+    const endsIso = endParsed.iso;
+    if (startsIso && endsIso && new Date(endsIso) < new Date(startsIso)) {
+      return {
+        status: "error",
+        message: "Campaign end date must be on or after the start date.",
+      };
+    }
+
     const supabase = await getAdminMediaAdsWriteClient();
+    const cleanTitle = parsed.data.title.trim();
+    const cleanSponsor = parsed.data.sponsorName.trim() || cleanTitle;
     const rowPayload = {
-      title: parsed.data.title,
-      sponsor_name: parsed.data.sponsorName || parsed.data.title,
+      title: cleanTitle,
+      sponsor_name: cleanSponsor,
       placement: parsed.data.placement,
-      image_url: parsed.data.bannerImageUrl,
-      target_url: parsed.data.targetUrl,
-      alt_text: parsed.data.title,
+      image_url: parsed.data.bannerImageUrl.trim(),
+      target_url: parsed.data.targetUrl.trim(),
+      alt_text: cleanTitle || null,
       starts_at: startsIso,
       ends_at: endsIso,
       is_active: parsed.data.isActive,
@@ -604,19 +667,19 @@ export async function saveAdvertisementAction(input: {
     if (!parsed.data.id) {
       const { data: inserted, error } = await supabase
         .from("advertisements")
-        .insert({ ...rowPayload, created_by: owner.id })
+        .insert({ ...rowPayload, created_by: ownerId })
         .select("id")
         .single();
 
       if (error || !inserted) {
         return {
           status: "error",
-          message: error?.message || "Unable to create advertisement.",
+          message: formatAdminError(error, "Unable to create advertisement."),
         };
       }
 
       await logMediaAdAudit(
-        owner.id,
+        ownerId,
         "advertisement.created",
         "advertisement",
         inserted.id as string,
@@ -638,12 +701,12 @@ export async function saveAdvertisementAction(input: {
     if (error) {
       return {
         status: "error",
-        message: error.message || "Unable to update advertisement.",
+        message: formatAdminError(error, "Unable to update advertisement."),
       };
     }
 
     await logMediaAdAudit(
-      owner.id,
+      ownerId,
       "advertisement.updated",
       "advertisement",
       parsed.data.id,
@@ -661,7 +724,116 @@ export async function saveAdvertisementAction(input: {
       status: "error",
       message: formatAdminError(
         err,
-        "Unexpected error saving advertisement."
+        "Failed to save advertisement campaign."
+      ),
+    };
+  }
+}
+
+export async function createAdvertisementAction(input: {
+  title: string;
+  sponsorName?: string;
+  bannerImageUrl: string;
+  targetUrl: string;
+  placement: AdminAdPlacement;
+  startDate?: string;
+  endDate?: string;
+  isActive: boolean;
+}): Promise<AdminActionResult> {
+  try {
+    return await saveAdvertisementAction({ ...input, id: undefined });
+  } catch (err) {
+    console.error("[admin/createAdvertisementAction] Unexpected error:", err);
+    return {
+      status: "error",
+      message: formatAdminError(
+        err,
+        "Failed to save advertisement campaign."
+      ),
+    };
+  }
+}
+
+export async function updateAdvertisementAction(input: {
+  id: string;
+  title: string;
+  sponsorName?: string;
+  bannerImageUrl: string;
+  targetUrl: string;
+  placement: AdminAdPlacement;
+  startDate?: string;
+  endDate?: string;
+  isActive: boolean;
+}): Promise<AdminActionResult> {
+  try {
+    return await saveAdvertisementAction(input);
+  } catch (err) {
+    console.error("[admin/updateAdvertisementAction] Unexpected error:", err);
+    return {
+      status: "error",
+      message: formatAdminError(
+        err,
+        "Failed to save advertisement campaign."
+      ),
+    };
+  }
+}
+
+export async function toggleAdvertisementActiveAction(input: {
+  id: string;
+  isActive: boolean;
+}): Promise<AdminActionResult> {
+  try {
+    const auth = await requireOwnerSafe();
+    if (!auth.ok) {
+      return auth.result;
+    }
+
+    if (!z.string().uuid().safeParse(input?.id).success) {
+      return { status: "error", message: "Invalid advertisement ID." };
+    }
+
+    const supabase = await getAdminMediaAdsWriteClient();
+    const { error } = await supabase
+      .from("advertisements")
+      .update({ is_active: Boolean(input.isActive) })
+      .eq("id", input.id);
+
+    if (error) {
+      return {
+        status: "error",
+        message: formatAdminError(
+          error,
+          "Unable to update advertisement status."
+        ),
+      };
+    }
+
+    await logMediaAdAudit(
+      auth.ownerId,
+      "advertisement.toggled",
+      "advertisement",
+      input.id,
+      { new_status: input.isActive ? "active" : "inactive" }
+    );
+
+    revalidateMediaAdPaths();
+    return {
+      status: "success",
+      message: input.isActive
+        ? "Advertisement campaign activated."
+        : "Advertisement campaign paused.",
+    };
+  } catch (err) {
+    console.error(
+      "[admin/toggleAdvertisementActiveAction] Unexpected error:",
+      err
+    );
+    return {
+      status: "error",
+      message: formatAdminError(
+        err,
+        "Failed to update advertisement status."
       ),
     };
   }
@@ -670,13 +842,17 @@ export async function saveAdvertisementAction(input: {
 export async function deleteAdvertisementAction(
   id: string
 ): Promise<AdminActionResult> {
-  const { profile: owner } = await requireOwner();
-
-  if (!z.string().uuid().safeParse(id).success) {
-    return { status: "error", message: "Invalid advertisement ID." };
-  }
-
   try {
+    const auth = await requireOwnerSafe();
+    if (!auth.ok) {
+      return auth.result;
+    }
+    const ownerId = auth.ownerId;
+
+    if (!z.string().uuid().safeParse(id).success) {
+      return { status: "error", message: "Invalid advertisement ID." };
+    }
+
     const supabase = await getAdminMediaAdsWriteClient();
     const { data: adRow } = await supabase
       .from("advertisements")
@@ -719,12 +895,12 @@ export async function deleteAdvertisementAction(
     if (error) {
       return {
         status: "error",
-        message: error.message || "Unable to delete advertisement.",
+        message: formatAdminError(error, "Unable to delete advertisement."),
       };
     }
 
     await logMediaAdAudit(
-      owner.id,
+      ownerId,
       "advertisement.deleted",
       "advertisement",
       id

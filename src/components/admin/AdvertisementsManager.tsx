@@ -8,11 +8,16 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
+import {
+  AD_PLACEMENT_LABELS,
+  ADMIN_AD_PLACEMENTS,
+  type AdminAdPlacement,
+} from "@/lib/admin/ad-placements";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import {
-  ADMIN_AD_PLACEMENTS,
   deleteAdvertisementAction,
   saveAdvertisementAction,
+  toggleAdvertisementActiveAction,
 } from "@/lib/admin/media-ads-actions";
 import { cn } from "@/lib/utils/cn";
 import { formatIstDateTime } from "@/lib/utils/date";
@@ -23,17 +28,6 @@ interface AdvertisementsManagerProps {
   initialAds?: Advertisement[];
   initialError?: string | null;
 }
-
-type AdminPlacement = (typeof ADMIN_AD_PLACEMENTS)[number];
-
-const PLACEMENT_LABELS: Record<AdminPlacement, string> = {
-  header_banner: "Header Banner (728×90)",
-  homepage_sidebar: "Homepage Sidebar (300×250)",
-  homepage_in_feed: "Homepage In-Feed",
-  article_sidebar: "Article Sidebar (300×250)",
-  article_in_content: "Article In-Content",
-  footer: "Footer Banner",
-};
 
 function toDateInputValue(iso: string | null | undefined): string {
   if (!iso || typeof iso !== "string" || !iso.trim()) return "";
@@ -76,9 +70,11 @@ function isRenderableImageSrc(src: string | null | undefined): boolean {
   }
 }
 
-function normalizePlacement(raw: string | null | undefined): AdminPlacement {
+function normalizePlacement(
+  raw: string | null | undefined
+): AdminAdPlacement {
   if (raw && (ADMIN_AD_PLACEMENTS as readonly string[]).includes(raw)) {
-    return raw as AdminPlacement;
+    return raw as AdminAdPlacement;
   }
   if (raw === "sidebar_top") return "homepage_sidebar";
   if (raw === "sidebar_bottom") return "article_sidebar";
@@ -110,7 +106,7 @@ export function AdvertisementsManager({
   const [sponsorName, setSponsorName] = useState("");
   const [bannerImageUrl, setBannerImageUrl] = useState("");
   const [targetUrl, setTargetUrl] = useState("");
-  const [placement, setPlacement] = useState<AdminPlacement>("header_banner");
+  const [placement, setPlacement] = useState<AdminAdPlacement>("header_banner");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isActive, setIsActive] = useState(true);
@@ -204,15 +200,8 @@ export function AdvertisementsManager({
     setBanner(null);
     startTransition(async () => {
       try {
-        const result = await saveAdvertisementAction({
+        const result = await toggleAdvertisementActiveAction({
           id: ad.id,
-          title: ad.title ?? "",
-          sponsorName: ad.sponsor_name ?? "",
-          bannerImageUrl: ad.image_url ?? "",
-          targetUrl: ad.target_url ?? "",
-          placement: normalizePlacement(ad.placement),
-          startDate: ad.starts_at ?? "",
-          endDate: ad.ends_at ?? "",
           isActive: !ad.is_active,
         });
 
@@ -358,16 +347,17 @@ export function AdvertisementsManager({
               <select
                 value={placement}
                 onChange={(e) =>
-                  setPlacement(e.target.value as AdminPlacement)
+                  setPlacement(normalizePlacement(e.target.value))
                 }
                 className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
               >
-                {(Array.isArray(ADMIN_AD_PLACEMENTS)
-                  ? ADMIN_AD_PLACEMENTS
-                  : []
-                ).map((slot) => (
-                  <option key={slot} value={slot}>
-                    {PLACEMENT_LABELS[slot] ?? slot}
+                {ADMIN_AD_PLACEMENTS.map((slot) => (
+                  <option
+                    key={slot}
+                    value={slot}
+                    className="bg-white text-[#121212]"
+                  >
+                    {AD_PLACEMENT_LABELS[slot]}
                   </option>
                 ))}
               </select>
@@ -468,7 +458,7 @@ export function AdvertisementsManager({
         {/* Live Banner Preview */}
         <div className="min-w-0 space-y-2 lg:col-span-5">
           <p className="text-xs font-bold uppercase tracking-wider text-zinc-600">
-            Live Banner Preview ({PLACEMENT_LABELS[placement] ?? placement})
+            Live Banner Preview ({AD_PLACEMENT_LABELS[placement]})
           </p>
           <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded border border-dashed border-zinc-200 bg-[#F4F4F5]">
             {isRenderableImageSrc(bannerImageUrl) ? (
@@ -534,7 +524,7 @@ export function AdvertisementsManager({
                         {ad.title || "Untitled Campaign"}
                       </p>
                       <p className="text-xs text-zinc-500">
-                        {PLACEMENT_LABELS[normalizedSlot]}
+                        {AD_PLACEMENT_LABELS[normalizedSlot]}
                         {ad.sponsor_name ? ` • ${ad.sponsor_name}` : ""}
                       </p>
                     </td>
