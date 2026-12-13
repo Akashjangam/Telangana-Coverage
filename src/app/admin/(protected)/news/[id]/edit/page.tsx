@@ -6,8 +6,11 @@ import {
 } from "@/components/admin/OwnerArticleEditorForm";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { requireOwner } from "@/lib/auth/guards";
+import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ArticleStatus, MediaItem } from "@/types/database";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminEditNewsPage({
   params,
@@ -17,7 +20,9 @@ export default async function AdminEditNewsPage({
   await requireOwner();
   const { id } = await params;
 
-  const supabase = await createClient();
+  const supabase = isServiceRoleConfigured()
+    ? createAdminClient()
+    : await createClient();
   const { data: article, error } = await supabase
     .from("articles")
     .select(
@@ -58,8 +63,21 @@ export default async function AdminEditNewsPage({
   const teRow = translationsRes.data?.find((t) => t.locale === "te");
   const enRow = translationsRes.data?.find((t) => t.locale === "en");
 
-  const galleryMedia = ((mediaRes.data as MediaItem[] | null) ?? [])
-    .filter((m) => m.id !== article.featured_media_id)
+  const mediaRows = (mediaRes.data as MediaItem[] | null) ?? [];
+  const featuredMediaRow = article.featured_media_id
+    ? mediaRows.find((m) => m.id === article.featured_media_id)
+    : undefined;
+  const resolvedFeaturedImageUrl =
+    (article.featured_image_url as string | null)?.trim() ||
+    featuredMediaRow?.public_url ||
+    "";
+
+  const galleryMedia = mediaRows
+    .filter(
+      (m) =>
+        m.id !== article.featured_media_id &&
+        m.public_url !== resolvedFeaturedImageUrl
+    )
     .map((m) => ({
       id: m.id,
       url: m.public_url,
@@ -71,7 +89,7 @@ export default async function AdminEditNewsPage({
     status: article.status as ArticleStatus,
     categoryId: article.category_id as string,
     districtId: (article.district_id as string | null) ?? "",
-    featuredImageUrl: (article.featured_image_url as string | null) ?? "",
+    featuredImageUrl: resolvedFeaturedImageUrl,
     featuredMediaId: (article.featured_media_id as string | null) ?? "",
     galleryMedia,
     youtubeUrl: (article.youtube_video_id as string | null) ?? "",
@@ -115,6 +133,7 @@ export default async function AdminEditNewsPage({
       </div>
 
       <OwnerArticleEditorForm
+        key={initialData.id}
         mode="edit"
         districts={districts}
         categories={categories}

@@ -6,6 +6,7 @@ import { formatAdminError } from "@/lib/admin/error-utils";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { generateArticleSlug } from "@/lib/reporter/validation";
+import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { extractYouTubeId } from "@/lib/utils/youtube";
 import type { ArticleStatus, ReviewDecision } from "@/types/database";
@@ -145,7 +146,29 @@ const ownerArticleBaseSchema = z.object({
 
 export type OwnerArticlePayload = z.input<typeof ownerArticleBaseSchema>;
 
-function revalidateEditorialPaths(articleId?: string) {
+interface RevalidateEditorialContext {
+  articleId?: string;
+  slugs?: Array<string | null | undefined>;
+}
+
+async function getAdminDbClient() {
+  return isServiceRoleConfigured() ? createAdminClient() : await createClient();
+}
+
+function revalidateEditorialPaths(
+  context?: string | RevalidateEditorialContext
+) {
+  const articleId =
+    typeof context === "string" ? context : context?.articleId;
+  const rawSlugs = typeof context === "string" ? [] : (context?.slugs ?? []);
+  const uniqueSlugs = Array.from(
+    new Set(
+      rawSlugs
+        .map((s) => (typeof s === "string" ? s.trim() : ""))
+        .filter((s) => s.length > 0)
+    )
+  );
+
   invalidatePublicTag(CACHE_TAGS.articles);
   revalidatePath("/admin/dashboard");
   revalidatePath("/admin/approvals");
@@ -157,10 +180,24 @@ function revalidateEditorialPaths(articleId?: string) {
   revalidatePath("/reporter/dashboard");
   revalidatePath("/reporter/articles");
   revalidatePath("/reporter/notifications");
+
+  // Purge public homepage, layouts, category/district feeds, and article pages
   revalidatePath("/te", "layout");
   revalidatePath("/en", "layout");
+  revalidatePath("/te");
+  revalidatePath("/en");
+  revalidatePath("/[locale]", "page");
   revalidatePath("/te/news");
   revalidatePath("/en/news");
+  revalidatePath("/[locale]/news/[slug]", "page");
+  revalidatePath("/[locale]/categories/[slug]", "page");
+  revalidatePath("/[locale]/districts/[slug]", "page");
+  revalidatePath("/sitemap.xml");
+
+  for (const slug of uniqueSlugs) {
+    revalidatePath(`/te/news/${slug}`);
+    revalidatePath(`/en/news/${slug}`);
+  }
 }
 
 async function insertAdminAuditLog(
@@ -171,7 +208,7 @@ async function insertAdminAuditLog(
   metadata: Record<string, unknown> = {}
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminDbClient();
     await supabase.from("audit_logs").insert({
       actor_id: actorId,
       action,
@@ -210,7 +247,7 @@ export async function reviewArticleAction(input: {
   const nowIso = new Date().toISOString();
 
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminDbClient();
     const { data: article, error: fetchError } = await supabase
       .from("articles")
       .select(
@@ -219,7 +256,7 @@ export async function reviewArticleAction(input: {
         slug,
         author_id,
         status,
-        article_translations ( locale, title )
+        article_translations ( locale, slug, title )
       `
       )
       .eq("id", articleId)
@@ -247,7 +284,7 @@ export async function reviewArticleAction(input: {
           }
         : {};
 
-    const { error: updateError } = await supabase
+    const { data: updatedArticle, error: updateError } = await supabase
       .from("articles")
       .update({
         status: decision,
@@ -255,12 +292,14 @@ export async function reviewArticleAction(input: {
         reviewed_at: nowIso,
         ...approvalPlacementPatch,
       })
-      .eq("id", articleId);
+      .eq("id", articleId)
+      .select("id")
+      .single();
 
-    if (updateError) {
+    if (updateError || !updatedArticle) {
       return {
         status: "error",
-        message: updateError.message || "Unable to update article status.",
+        message: updateError?.message || "Unable to update article status.",
       };
     }
 
@@ -283,6 +322,7 @@ export async function reviewArticleAction(input: {
     const translations =
       (article.article_translations as Array<{
         locale: string;
+        slug: string | null;
         title: string;
       }> | null) ?? [];
     const title =
@@ -321,7 +361,10 @@ export async function reviewArticleAction(input: {
       ...(decision === "approved" && placement ? { placement } : {}),
     });
 
-    revalidateEditorialPaths(articleId);
+    revalidateEditorialPaths({
+      articleId,
+      slugs: [article.slug as string, ...translations.map((t) => t.slug)],
+    });
 
     const confirmedTags: string[] = [];
     if (decision === "approved" && placement) {
@@ -376,7 +419,7 @@ export async function publishArticleAction(input: {
   const nowIso = new Date().toISOString();
 
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminDbClient();
     const { data: article, error: fetchError } = await supabase
       .from("articles")
       .select(
@@ -385,7 +428,7 @@ export async function publishArticleAction(input: {
         slug,
         author_id,
         status,
-        article_translations ( locale, title, summary, content )
+        article_translations ( locale, slug, title, summary, content )
       `
       )
       .eq("id", articleId)
@@ -406,6 +449,7 @@ export async function publishArticleAction(input: {
     const translations =
       (article.article_translations as Array<{
         locale: string;
+        slug: string | null;
         title: string | null;
         summary: string | null;
         content: string | null;
@@ -413,6 +457,7 @@ export async function publishArticleAction(input: {
 
     const te = translations.find((t) => t.locale === "te");
     const en = translations.find((t) => t.locale === "en");
+    const articleSlugs = [article.slug as string, ...translations.map((t) => t.slug)];
 
     const hasCompleteBilingual =
       Boolean(te?.title?.trim()) &&
@@ -431,7 +476,7 @@ export async function publishArticleAction(input: {
         };
       }
 
-      const { error: updateError } = await supabase
+      const { data: publishedRow, error: updateError } = await supabase
         .from("articles")
         .update({
           status: "published",
@@ -447,12 +492,14 @@ export async function publishArticleAction(input: {
               }
             : {}),
         })
-        .eq("id", articleId);
+        .eq("id", articleId)
+        .select("id")
+        .single();
 
-      if (updateError) {
+      if (updateError || !publishedRow) {
         return {
           status: "error",
-          message: updateError.message || "Unable to publish article.",
+          message: updateError?.message || "Unable to publish article.",
         };
       }
 
@@ -472,7 +519,7 @@ export async function publishArticleAction(input: {
         is_read: false,
       });
 
-      revalidateEditorialPaths(articleId);
+      revalidateEditorialPaths({ articleId, slugs: articleSlugs });
 
       return {
         status: "success",
@@ -484,18 +531,20 @@ export async function publishArticleAction(input: {
     // Schedule mode
     const scheduledIso = new Date(scheduledFor).toISOString();
 
-    const { error: scheduleError } = await supabase
+    const { data: scheduledRow, error: scheduleError } = await supabase
       .from("articles")
       .update({
         status: "approved",
         scheduled_for: scheduledIso,
       })
-      .eq("id", articleId);
+      .eq("id", articleId)
+      .select("id")
+      .single();
 
-    if (scheduleError) {
+    if (scheduleError || !scheduledRow) {
       return {
         status: "error",
-        message: scheduleError.message || "Unable to schedule article.",
+        message: scheduleError?.message || "Unable to schedule article.",
       };
     }
 
@@ -507,7 +556,7 @@ export async function publishArticleAction(input: {
       { scheduled_for: scheduledIso }
     );
 
-    revalidateEditorialPaths(articleId);
+    revalidateEditorialPaths({ articleId, slugs: articleSlugs });
 
     return {
       status: "success",
@@ -542,10 +591,12 @@ export async function updateArticleLifecycleAction(input: {
   const { articleId, action } = parsed.data;
 
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminDbClient();
     const { data: existing, error: fetchError } = await supabase
       .from("articles")
-      .select("id, status, is_lead, is_supporting")
+      .select(
+        "id, slug, status, is_lead, is_supporting, article_translations ( slug )"
+      )
       .eq("id", articleId)
       .maybeSingle();
 
@@ -561,6 +612,12 @@ export async function updateArticleLifecycleAction(input: {
       return { status: "error", message: "Article not found." };
     }
 
+    const existingSlugs = [
+      existing.slug as string,
+      ...(((existing.article_translations as Array<{ slug: string | null }> | null) ??
+        []).map((t) => t.slug)),
+    ];
+
     if (action === "delete") {
       await insertAdminAuditLog(
         profile.id,
@@ -570,19 +627,21 @@ export async function updateArticleLifecycleAction(input: {
         { previous_status: existing.status }
       );
 
-      const { error: deleteError } = await supabase
+      const { data: deletedRow, error: deleteError } = await supabase
         .from("articles")
         .delete()
-        .eq("id", articleId);
+        .eq("id", articleId)
+        .select("id")
+        .single();
 
-      if (deleteError) {
+      if (deleteError || !deletedRow) {
         return {
           status: "error",
-          message: deleteError.message || "Unable to delete article.",
+          message: deleteError?.message || "Unable to delete article.",
         };
       }
 
-      revalidateEditorialPaths();
+      revalidateEditorialPaths({ slugs: existingSlugs });
       return { status: "success", message: "Article deleted." };
     }
 
@@ -615,15 +674,17 @@ export async function updateArticleLifecycleAction(input: {
         : "Removed from Supporting Story slot.";
     }
 
-    const { error: updateError } = await supabase
+    const { data: updatedRow, error: updateError } = await supabase
       .from("articles")
       .update(updatePatch)
-      .eq("id", articleId);
+      .eq("id", articleId)
+      .select("id")
+      .single();
 
-    if (updateError) {
+    if (updateError || !updatedRow) {
       return {
         status: "error",
-        message: updateError.message || "Unable to update article.",
+        message: updateError?.message || "Unable to update article.",
       };
     }
 
@@ -635,7 +696,7 @@ export async function updateArticleLifecycleAction(input: {
       updatePatch
     );
 
-    revalidateEditorialPaths(articleId);
+    revalidateEditorialPaths({ articleId, slugs: existingSlugs });
 
     return {
       status: "success",
@@ -704,9 +765,28 @@ export async function saveOwnerArticleAction(
   const nowIso = new Date().toISOString();
 
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminDbClient();
     let articleId = data.articleId || "";
     let baseSlug = "";
+    let existingTeSlug: string | null = null;
+    let existingEnSlug: string | null = null;
+
+    const resolvedFeaturedImageUrl = data.featuredImageUrl.trim() || null;
+    let resolvedFeaturedMediaId: string | null = resolvedFeaturedImageUrl
+      ? data.featuredMediaId.trim() || null
+      : null;
+
+    if (resolvedFeaturedImageUrl && !resolvedFeaturedMediaId) {
+      const { data: matchedMedia } = await supabase
+        .from("media")
+        .select("id")
+        .eq("public_url", resolvedFeaturedImageUrl)
+        .limit(1)
+        .maybeSingle();
+      if (matchedMedia?.id) {
+        resolvedFeaturedMediaId = matchedMedia.id as string;
+      }
+    }
 
     if (!articleId) {
       baseSlug = generateArticleSlug(data.en.title || data.te.title);
@@ -718,8 +798,8 @@ export async function saveOwnerArticleAction(
           author_id: profile.id,
           category_id: data.categoryId,
           district_id: data.districtId || null,
-          featured_media_id: data.featuredMediaId || null,
-          featured_image_url: data.featuredImageUrl || null,
+          featured_media_id: resolvedFeaturedMediaId,
+          featured_image_url: resolvedFeaturedImageUrl,
           youtube_video_id: youtubeVideoId,
           status: targetStatus,
           is_breaking: data.isBreaking,
@@ -752,23 +832,50 @@ export async function saveOwnerArticleAction(
     } else {
       const { data: existing, error: fetchError } = await supabase
         .from("articles")
-        .select("id, slug, published_at")
+        .select(
+          `
+          id,
+          slug,
+          published_at,
+          article_translations ( locale, slug )
+        `
+        )
         .eq("id", articleId)
         .maybeSingle();
 
       if (fetchError || !existing) {
-        return { status: "error", message: "Article not found." };
+        return {
+          status: "error",
+          message: fetchError?.message || "Article not found.",
+        };
       }
 
       baseSlug = existing.slug as string;
+      const existingTranslations =
+        (existing.article_translations as Array<{
+          locale: string;
+          slug: string | null;
+        }> | null) ?? [];
+      existingTeSlug =
+        existingTranslations.find((t) => t.locale === "te")?.slug ?? null;
+      existingEnSlug =
+        existingTranslations.find((t) => t.locale === "en")?.slug ?? null;
 
-      const { error: updateError } = await supabase
+      const existingPublishedMs = existing.published_at
+        ? new Date(existing.published_at as string).getTime()
+        : Number.NaN;
+      const resolvedPublishedAt =
+        !Number.isNaN(existingPublishedMs) && existingPublishedMs <= Date.now()
+          ? (existing.published_at as string)
+          : nowIso;
+
+      const { data: updatedArticle, error: updateError } = await supabase
         .from("articles")
         .update({
           category_id: data.categoryId,
           district_id: data.districtId || null,
-          featured_media_id: data.featuredMediaId || null,
-          featured_image_url: data.featuredImageUrl || null,
+          featured_media_id: resolvedFeaturedMediaId,
+          featured_image_url: resolvedFeaturedImageUrl,
           youtube_video_id: youtubeVideoId,
           status: targetStatus,
           is_breaking: data.isBreaking,
@@ -781,19 +888,25 @@ export async function saveOwnerArticleAction(
           ...(targetStatus === "published"
             ? {
                 published_by: profile.id,
-                published_at: existing.published_at || nowIso,
+                published_at: resolvedPublishedAt,
                 scheduled_for: null,
               }
             : {}),
         })
-        .eq("id", articleId);
+        .eq("id", articleId)
+        .select("id, slug")
+        .single();
 
-      if (updateError) {
+      if (updateError || !updatedArticle) {
         return {
           status: "error",
-          message: updateError.message || "Unable to update article.",
+          message:
+            updateError?.message ||
+            "Unable to update article. Zero records were modified.",
         };
       }
+
+      baseSlug = updatedArticle.slug as string;
     }
 
     const translationsToUpsert: Array<{
@@ -815,7 +928,7 @@ export async function saveOwnerArticleAction(
       translationsToUpsert.push({
         article_id: articleId,
         locale: "te",
-        slug: `${baseSlug}-te`,
+        slug: existingTeSlug || `${baseSlug}-te`,
         title: data.te.title || data.en.title,
         subtitle: data.te.subtitle || null,
         summary: data.te.summary || null,
@@ -832,7 +945,7 @@ export async function saveOwnerArticleAction(
       translationsToUpsert.push({
         article_id: articleId,
         locale: "en",
-        slug: `${baseSlug}-en`,
+        slug: existingEnSlug || `${baseSlug}-en`,
         title: data.en.title || data.te.title,
         subtitle: data.en.subtitle || null,
         summary: data.en.summary || null,
@@ -841,14 +954,17 @@ export async function saveOwnerArticleAction(
     }
 
     if (translationsToUpsert.length > 0) {
-      const { error: transError } = await supabase
+      const { data: savedTranslations, error: transError } = await supabase
         .from("article_translations")
-        .upsert(translationsToUpsert, { onConflict: "article_id,locale" });
+        .upsert(translationsToUpsert, { onConflict: "article_id,locale" })
+        .select("id");
 
-      if (transError) {
+      if (transError || !savedTranslations || savedTranslations.length === 0) {
         return {
           status: "error",
-          message: transError.message || "Unable to save translations.",
+          message:
+            transError?.message ||
+            "Unable to save article translations.",
         };
       }
     }
@@ -856,7 +972,7 @@ export async function saveOwnerArticleAction(
     const mediaIds = Array.from(
       new Set([
         ...data.galleryMediaIds,
-        ...(data.featuredMediaId ? [data.featuredMediaId] : []),
+        ...(resolvedFeaturedMediaId ? [resolvedFeaturedMediaId] : []),
       ])
     );
 
@@ -873,15 +989,43 @@ export async function saveOwnerArticleAction(
       }
     }
 
+    // Detach any media rows removed from featured or gallery slots
+    const { data: linkedMediaRows } = await supabase
+      .from("media")
+      .select("id")
+      .eq("article_id", articleId);
+
+    const staleMediaIds = (linkedMediaRows ?? [])
+      .map((row) => row.id as string)
+      .filter((id) => !mediaIds.includes(id));
+
+    if (staleMediaIds.length > 0) {
+      await supabase
+        .from("media")
+        .update({ article_id: null })
+        .in("id", staleMediaIds);
+    }
+
     await insertAdminAuditLog(
       profile.id,
       data.articleId ? "owner.article_updated" : "owner.article_created",
       "article",
       articleId,
-      { status: targetStatus }
+      {
+        status: targetStatus,
+        featured_image_url: resolvedFeaturedImageUrl,
+      }
     );
 
-    revalidateEditorialPaths(articleId);
+    revalidateEditorialPaths({
+      articleId,
+      slugs: [
+        baseSlug,
+        existingTeSlug,
+        existingEnSlug,
+        ...translationsToUpsert.map((t) => t.slug),
+      ],
+    });
 
     return {
       status: "success",

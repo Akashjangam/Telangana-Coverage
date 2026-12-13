@@ -87,6 +87,9 @@ export function OwnerArticleEditorForm({
   const [isSupporting, setIsSupporting] = useState(
     initialData?.isSupporting ?? false
   );
+  const [currentStatus, setCurrentStatus] = useState<ArticleStatus>(
+    initialData?.status ?? "draft"
+  );
 
   const [te, setTe] = useState<LanguageDraft>(
     initialData?.te ?? { title: "", subtitle: "", summary: "", content: "" }
@@ -119,6 +122,11 @@ export function OwnerArticleEditorForm({
       }
       setFeaturedImageUrl(uploaded.url);
       setFeaturedMediaId(uploaded.mediaId ?? "");
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: formatAdminError(err, "Unable to upload featured media."),
+      });
     } finally {
       setUploadingFeatured(false);
     }
@@ -155,12 +163,25 @@ export function OwnerArticleEditorForm({
           },
         ]);
       }
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: formatAdminError(err, "Unable to upload gallery media."),
+      });
     } finally {
       setUploadingGallery(false);
     }
   }
 
   function handleSave(intent: "draft" | "approved" | "published") {
+    if (uploadingFeatured || uploadingGallery) {
+      setBanner({
+        type: "error",
+        text: "Please wait for media uploads to finish before saving.",
+      });
+      return;
+    }
+
     setBanner(null);
     startTransition(async () => {
       try {
@@ -168,11 +189,11 @@ export function OwnerArticleEditorForm({
           articleId: initialData?.id || "",
           intent,
           categoryId,
-          districtId,
-          featuredImageUrl,
-          featuredMediaId,
+          districtId: districtId.trim(),
+          featuredImageUrl: featuredImageUrl.trim(),
+          featuredMediaId: featuredMediaId.trim(),
           galleryMediaIds: galleryMedia.map((m) => m.id),
-          youtubeUrl,
+          youtubeUrl: youtubeUrl.trim(),
           isBreaking,
           isLead,
           isSupporting,
@@ -185,6 +206,7 @@ export function OwnerArticleEditorForm({
           return;
         }
 
+        setCurrentStatus(intent);
         setBanner({ type: "success", text: result.message });
         if (mode === "create" && result.articleId) {
           router.push(`/admin/news/${result.articleId}/edit`);
@@ -388,16 +410,29 @@ export function OwnerArticleEditorForm({
                     className="object-contain p-1"
                   />
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFeaturedImageUrl("");
-                    setFeaturedMediaId("");
-                  }}
-                  className="absolute right-2 top-2 rounded bg-[#121212]/85 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#C8102E]"
-                >
-                  Remove
-                </button>
+                <div className="absolute right-2 top-2 flex items-center gap-1.5">
+                  <label className="cursor-pointer rounded bg-[#121212]/85 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#121212]">
+                    {uploadingFeatured ? "Uploading..." : "Replace"}
+                    <input
+                      type="file"
+                      accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                      disabled={uploadingFeatured}
+                      onChange={handleFeaturedUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={uploadingFeatured}
+                    onClick={() => {
+                      setFeaturedImageUrl("");
+                      setFeaturedMediaId("");
+                    }}
+                    className="rounded bg-[#121212]/85 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#C8102E] disabled:opacity-60"
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
             ) : (
               <label className="flex cursor-pointer flex-col items-center justify-center rounded border border-dashed border-zinc-200 bg-[#F4F4F5] p-6 text-center transition-colors hover:border-[#C8102E]">
@@ -508,11 +543,26 @@ export function OwnerArticleEditorForm({
         {renderEditionInputs("en", en, setEn)}
       </div>
 
+      {/* Bottom Status Feedback */}
+      {banner && (
+        <div
+          role="status"
+          className={cn(
+            "rounded border px-4 py-3 text-sm font-medium",
+            banner.type === "success"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+              : "border-[#C8102E]/40 bg-[#C8102E]/10 text-[#C8102E]"
+          )}
+        >
+          {banner.text}
+        </div>
+      )}
+
       {/* Owner Save & Publish Controls */}
       <div className="flex flex-wrap items-center justify-end gap-3 rounded border border-zinc-200 bg-white p-4">
         <button
           type="button"
-          disabled={isPending}
+          disabled={isPending || uploadingFeatured || uploadingGallery}
           onClick={() => handleSave("draft")}
           className="rounded border border-zinc-200 bg-white px-4 py-2 text-sm font-bold text-[#121212] transition-colors hover:border-[#121212] disabled:opacity-60"
         >
@@ -521,7 +571,7 @@ export function OwnerArticleEditorForm({
 
         <button
           type="button"
-          disabled={isPending}
+          disabled={isPending || uploadingFeatured || uploadingGallery}
           onClick={() => handleSave("approved")}
           className="rounded border border-emerald-600 bg-white px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-60"
         >
@@ -530,11 +580,15 @@ export function OwnerArticleEditorForm({
 
         <button
           type="button"
-          disabled={isPending}
+          disabled={isPending || uploadingFeatured || uploadingGallery}
           onClick={() => handleSave("published")}
           className="rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
         >
-          {isPending ? "Saving..." : "Publish Live"}
+          {isPending
+            ? "Saving..."
+            : currentStatus === "published"
+              ? "Update & Publish Live"
+              : "Publish Live"}
         </button>
       </div>
     </div>
