@@ -5,14 +5,25 @@ export const BRAND_FALLBACK_LOGO_SRC = "/images/telangana-coverage-logo.png";
 export function isFallbackLogoUrl(url: string | null | undefined): boolean {
   const trimmed = url?.trim();
   if (!trimmed) return true;
-  const lower = trimmed.toLowerCase();
+
+  let target = trimmed.toLowerCase();
+  if (target.startsWith("http://") || target.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed);
+      target = `${parsed.pathname}${parsed.search}`.toLowerCase();
+    } catch {
+      // Keep full lowercase string if URL parsing fails
+    }
+  }
+
   return (
-    lower === BRAND_FALLBACK_LOGO_SRC ||
-    lower.includes("telangana-coverage-logo") ||
-    lower.includes("telangana%20coverage") ||
-    lower.includes("telangana coverage") ||
-    lower.includes("telangana_coverage") ||
-    lower.includes("placeholder")
+    target === BRAND_FALLBACK_LOGO_SRC ||
+    target.includes("telangana-coverage") ||
+    target.includes("telangana%20coverage") ||
+    target.includes("telangana coverage") ||
+    target.includes("telangana_coverage") ||
+    target.includes("logo") ||
+    target.includes("placeholder")
   );
 }
 

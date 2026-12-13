@@ -30,6 +30,9 @@ export function MainNewsCarousel({
   const isTelugu = locale === "te";
   const slides = articles.slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [ultraWideSlideIds, setUltraWideSlideIds] = useState<
+    Record<string, boolean>
+  >({});
 
   const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
   const activeSlide = slides[safeIndex] ?? null;
@@ -105,7 +108,7 @@ export function MainNewsCarousel({
             href={`/${activeSlide.locale}/news/${activeSlide.slug}`}
             className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
           >
-            <div className="relative aspect-video w-full overflow-hidden bg-white">
+            <div className="relative aspect-video w-full overflow-hidden bg-[#121212]">
               {(() => {
                 const rawUrl = activeSlide.featuredImageUrl;
                 const isVideo = isVideoMediaUrl(rawUrl);
@@ -115,28 +118,10 @@ export function MainNewsCarousel({
                 const isFallback =
                   Boolean(activeSlide.isFallbackImage) ||
                   (!isVideo &&
-                    (!displaySrc || isFallbackLogoUrl(displaySrc)));
+                    (!displaySrc || isFallbackLogoUrl(displaySrc))) ||
+                  Boolean(ultraWideSlideIds[activeSlide.id]);
 
-                if (!isFallback && displaySrc) {
-                  return (
-                    <>
-                      <Image
-                        src={displaySrc}
-                        alt={activeSlide.title}
-                        fill
-                        unoptimized={isExternalHttpUrl(displaySrc)}
-                        sizes="(max-width: 1024px) 100vw, 66vw"
-                        className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-                        priority={safeIndex === 0}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10"
-                      />
-                    </>
-                  );
-                }
-                if (isVideo && rawUrl) {
+                if (isVideo && rawUrl && !isFallback) {
                   return (
                     <>
                       <video
@@ -153,12 +138,51 @@ export function MainNewsCarousel({
                     </>
                   );
                 }
+                if (!isFallback && displaySrc) {
+                  return (
+                    <>
+                      <Image
+                        src={displaySrc}
+                        alt={activeSlide.title}
+                        fill
+                        unoptimized={isExternalHttpUrl(displaySrc)}
+                        sizes="(max-width: 1024px) 100vw, 66vw"
+                        onLoad={(e) => {
+                          const img = e.currentTarget;
+                          if (
+                            img.naturalHeight > 0 &&
+                            img.naturalWidth / img.naturalHeight > 2.3
+                          ) {
+                            setUltraWideSlideIds((prev) => ({
+                              ...prev,
+                              [activeSlide.id]: true,
+                            }));
+                          }
+                        }}
+                        className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                        priority={safeIndex === 0}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10"
+                      />
+                    </>
+                  );
+                }
+
+                const fallbackSrc =
+                  !activeSlide.isFallbackImage &&
+                  displaySrc &&
+                  !isFallbackLogoUrl(displaySrc)
+                    ? displaySrc
+                    : BRAND_FALLBACK_LOGO_SRC;
+
                 return (
                   <>
-                    <div className="h-full w-full bg-white px-8 pt-6 pb-28 sm:px-14 sm:pt-8 sm:pb-32">
+                    <div className="absolute inset-x-0 top-0 bottom-28 flex items-center justify-center bg-white px-8 py-6 sm:bottom-32 sm:px-16 sm:py-8">
                       <div className="relative h-full w-full">
                         <Image
-                          src={BRAND_FALLBACK_LOGO_SRC}
+                          src={fallbackSrc}
                           alt={activeSlide.title}
                           fill
                           unoptimized
@@ -170,7 +194,7 @@ export function MainNewsCarousel({
                     </div>
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/95 via-black/75 to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[#121212] sm:h-32"
                     />
                   </>
                 );

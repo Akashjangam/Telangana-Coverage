@@ -1,15 +1,13 @@
 "use client";
 
 import { Flame, Pause, Play } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import type { BreakingTickerItem } from "@/data/breaking-news";
+import { ResponsiveNewsImage } from "@/components/shared/ResponsiveNewsImage";
 import type { Locale } from "@/i18n/config";
 import {
-  BRAND_FALLBACK_LOGO_SRC,
   getCloudinaryVideoPosterUrl,
-  isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
@@ -34,28 +32,24 @@ function TickerItemNode({
   const inner = (
     <>
       {thumbSrc && !isFallbackThumb ? (
-        <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-zinc-100">
-          <Image
+        <span className="relative h-7 w-9 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-white">
+          <ResponsiveNewsImage
             src={thumbSrc}
             alt=""
-            fill
-            unoptimized={isExternalHttpUrl(thumbSrc)}
-            sizes="28px"
-            className="object-cover object-top"
+            sizes="36px"
+            paddedClassName="bg-white p-0.5"
+            imageClassName="object-cover object-top"
           />
         </span>
       ) : thumbSrc ? (
-        <span className="flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xs border border-zinc-200 bg-white p-0.5">
-          <span className="relative block h-full w-full">
-            <Image
-              src={BRAND_FALLBACK_LOGO_SRC}
-              alt=""
-              fill
-              unoptimized
-              sizes="40px"
-              className="object-contain"
-            />
-          </span>
+        <span className="relative h-7 w-10 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-white">
+          <ResponsiveNewsImage
+            src={thumbSrc}
+            alt=""
+            sizes="40px"
+            isFallback
+            paddedClassName="bg-white p-0.5"
+          />
         </span>
       ) : (
         <span

@@ -1,13 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { PublishedArticle } from "@/data/articles";
+import { ResponsiveNewsImage } from "@/components/shared/ResponsiveNewsImage";
 import { ShareButtons } from "@/components/shared/ShareButtons";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import {
-  BRAND_FALLBACK_LOGO_SRC,
   getCloudinaryVideoPosterUrl,
-  isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
@@ -74,17 +72,7 @@ export function ArticleCard({
                 : "bg-white"
             )}
           >
-            {hasRealPhoto && featureThumbUrl ? (
-              <Image
-                src={featureThumbUrl}
-                alt={article.title}
-                fill
-                unoptimized={isExternalHttpUrl(featureThumbUrl)}
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                priority
-              />
-            ) : isVideoFeature && rawMediaUrl ? (
+            {isVideoFeature && rawMediaUrl && !featureThumbUrl ? (
               <video
                 muted
                 playsInline
@@ -93,19 +81,15 @@ export function ArticleCard({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-white p-6 sm:p-10">
-                <div className="relative h-full w-full">
-                  <Image
-                    src={BRAND_FALLBACK_LOGO_SRC}
-                    alt={article.title}
-                    fill
-                    unoptimized
-                    sizes="(max-width: 1024px) 100vw, 66vw"
-                    className="object-contain"
-                    priority
-                  />
-                </div>
-              </div>
+              <ResponsiveNewsImage
+                src={featureThumbUrl}
+                alt={article.title}
+                sizes="(max-width: 1024px) 100vw, 66vw"
+                priority
+                isFallback={isFallback}
+                paddedClassName="bg-white p-4 sm:p-8"
+                imageClassName="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+              />
             )}
             {article.isBreaking && (
               <span className="absolute left-3 top-3 rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase text-tc-white">
@@ -187,16 +171,7 @@ export function ArticleCard({
                 : "bg-white"
             )}
           >
-            {hasRealPhoto && featureThumbUrl ? (
-              <Image
-                src={featureThumbUrl}
-                alt={article.title}
-                fill
-                unoptimized={isExternalHttpUrl(featureThumbUrl)}
-                sizes="80px"
-                className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
-              />
-            ) : isVideoFeature && rawMediaUrl ? (
+            {isVideoFeature && rawMediaUrl && !featureThumbUrl ? (
               <video
                 muted
                 playsInline
@@ -205,18 +180,14 @@ export function ArticleCard({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-white p-1.5">
-                <div className="relative h-full w-full">
-                  <Image
-                    src={BRAND_FALLBACK_LOGO_SRC}
-                    alt={article.title}
-                    fill
-                    unoptimized
-                    sizes="80px"
-                    className="object-contain"
-                  />
-                </div>
-              </div>
+              <ResponsiveNewsImage
+                src={featureThumbUrl}
+                alt={article.title}
+                sizes="80px"
+                isFallback={isFallback}
+                paddedClassName="bg-white p-1.5"
+                imageClassName="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+              />
             )}
           </Link>
         )}
@@ -262,16 +233,7 @@ export function ArticleCard({
               : "bg-white"
           )}
         >
-          {hasRealPhoto && featureThumbUrl ? (
-            <Image
-              src={featureThumbUrl}
-              alt={article.title}
-              fill
-              unoptimized={isExternalHttpUrl(featureThumbUrl)}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
-              className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : isVideoFeature && rawMediaUrl ? (
+          {isVideoFeature && rawMediaUrl && !featureThumbUrl ? (
             <video
               muted
               playsInline
@@ -280,18 +242,14 @@ export function ArticleCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-white p-3 sm:p-5">
-              <div className="relative h-full w-full">
-                <Image
-                  src={BRAND_FALLBACK_LOGO_SRC}
-                  alt={article.title}
-                  fill
-                  unoptimized
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
-                  className="object-contain"
-                />
-              </div>
-            </div>
+            <ResponsiveNewsImage
+              src={featureThumbUrl}
+              alt={article.title}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
+              isFallback={isFallback}
+              paddedClassName="bg-white p-2.5 sm:p-4"
+              imageClassName="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+            />
           )}
           {article.isBreaking && (
             <span className="absolute left-2 top-2 rounded bg-[#C8102E] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -353,16 +311,7 @@ export function ArticleCard({
             : "bg-white"
         )}
       >
-        {hasRealPhoto && featureThumbUrl ? (
-          <Image
-            src={featureThumbUrl}
-            alt={article.title}
-            fill
-            unoptimized={isExternalHttpUrl(featureThumbUrl)}
-            sizes="(max-width: 640px) 112px, 176px"
-            className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : isVideoFeature && rawMediaUrl ? (
+        {isVideoFeature && rawMediaUrl && !featureThumbUrl ? (
           <video
             muted
             playsInline
@@ -371,18 +320,15 @@ export function ArticleCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-white p-2.5 sm:p-4">
-            <div className="relative h-full w-full">
-              <Image
-                src={BRAND_FALLBACK_LOGO_SRC}
-                alt={article.title}
-                fill
-                unoptimized
-                sizes="(max-width: 640px) 112px, 176px"
-                className="object-contain"
-              />
-            </div>
-          </div>
+          <ResponsiveNewsImage
+            src={featureThumbUrl}
+            alt={article.title}
+            sizes="(max-width: 640px) 112px, 176px"
+            isFallback={isFallback}
+            paddedClassName="bg-white p-2 sm:p-4"
+            innerClassName="min-h-[64px] sm:min-h-[80px]"
+            imageClassName="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+          />
         )}
       </Link>
 

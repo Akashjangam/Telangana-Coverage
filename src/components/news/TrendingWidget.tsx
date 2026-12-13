@@ -1,13 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { PublishedArticle } from "@/data/articles";
+import { ResponsiveNewsImage } from "@/components/shared/ResponsiveNewsImage";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import {
-  BRAND_FALLBACK_LOGO_SRC,
   getCloudinaryVideoPosterUrl,
-  isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
@@ -89,19 +87,7 @@ export function TrendingWidget({
                     Boolean(article.isFallbackImage) ||
                     (!isVideo && (!displaySrc || isFallbackLogoUrl(displaySrc)));
 
-                  if (!isFallback && displaySrc) {
-                    return (
-                      <Image
-                        src={displaySrc}
-                        alt={article.title}
-                        fill
-                        unoptimized={isExternalHttpUrl(displaySrc)}
-                        sizes="72px"
-                        className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                      />
-                    );
-                  }
-                  if (isVideo && rawUrl) {
+                  if (isVideo && rawUrl && !displaySrc) {
                     return (
                       <video
                         muted
@@ -113,18 +99,14 @@ export function TrendingWidget({
                     );
                   }
                   return (
-                    <div className="flex h-full w-full items-center justify-center bg-white p-1.5">
-                      <div className="relative h-full w-full">
-                        <Image
-                          src={BRAND_FALLBACK_LOGO_SRC}
-                          alt={article.title}
-                          fill
-                          unoptimized
-                          sizes="72px"
-                          className="object-contain"
-                        />
-                      </div>
-                    </div>
+                    <ResponsiveNewsImage
+                      src={displaySrc}
+                      alt={article.title}
+                      sizes="72px"
+                      isFallback={isFallback}
+                      paddedClassName="bg-white p-1.5"
+                      imageClassName="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                    />
                   );
                 })()}
 
