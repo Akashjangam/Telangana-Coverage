@@ -460,23 +460,40 @@ export function AdvertisementsManager({
           <p className="text-xs font-bold uppercase tracking-wider text-zinc-600">
             Live Banner Preview ({AD_PLACEMENT_LABELS[placement]})
           </p>
-          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded border border-dashed border-zinc-200 bg-[#F4F4F5]">
-            {isRenderableImageSrc(bannerImageUrl) ? (
-              <Image
-                src={bannerImageUrl.trim()}
-                alt={title || "Advertisement preview"}
-                fill
-                unoptimized
-                className="object-contain"
-              />
-            ) : (
-              <span className="px-4 text-center text-xs text-zinc-500">
-                {bannerImageUrl.trim()
-                  ? "Enter a valid https://, http://, or /... image URL to preview"
-                  : "Upload or enter a banner image URL to preview"}
-              </span>
-            )}
-          </div>
+          {(() => {
+            const isSidebarPlacement =
+              placement === "homepage_sidebar" ||
+              placement === "article_sidebar";
+            return (
+              <div className="flex min-h-[140px] w-full items-center justify-center overflow-hidden rounded border border-dashed border-zinc-200 bg-[#FAFAFA] p-3">
+                {isRenderableImageSrc(bannerImageUrl) ? (
+                  <Image
+                    src={bannerImageUrl.trim()}
+                    alt={title || "Advertisement preview"}
+                    width={isSidebarPlacement ? 600 : 1200}
+                    height={isSidebarPlacement ? 500 : 300}
+                    unoptimized
+                    className={cn(
+                      "mx-auto h-auto object-contain",
+                      isSidebarPlacement
+                        ? "max-h-[280px] w-full"
+                        : "max-h-[180px] w-auto max-w-full"
+                    )}
+                  />
+                ) : (
+                  <span className="px-4 text-center text-xs text-zinc-500">
+                    {bannerImageUrl.trim()
+                      ? "Enter a valid https://, http://, or /... image URL to preview"
+                      : "Upload or enter a banner image URL to preview"}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+          <p className="text-[11px] leading-snug text-zinc-500">
+            Recommended: 970×250 or 728×90 for horizontal banners; 300×250 for
+            sidebar.
+          </p>
         </div>
       </form>
 
@@ -510,7 +527,7 @@ export function AdvertisementsManager({
                             alt={ad.title || "Advertisement banner"}
                             fill
                             unoptimized
-                            className="object-cover"
+                            className="object-contain p-0.5"
                           />
                         ) : (
                           <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">

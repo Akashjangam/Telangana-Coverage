@@ -119,13 +119,12 @@ export async function AdSlot({
   const ad = await getActiveAdByPlacement(placement);
   const isTelugu = locale === "te";
   const spec = PLACEMENT_DIMENSIONS[placement];
+  const isHorizontal = spec.layout === "horizontal";
 
-  if (!ad || !isSafeTargetUrl(ad.target_url)) {
+  if (!ad || !ad.image_url?.trim() || !isSafeTargetUrl(ad.target_url)) {
     if (hideWhenEmpty) {
       return null;
     }
-
-    const isHorizontal = spec.layout === "horizontal";
 
     return (
       <aside
@@ -191,17 +190,23 @@ export async function AdSlot({
         target="_blank"
         rel="noopener noreferrer sponsored"
         className={cn(
-          "relative block w-full overflow-hidden rounded border border-zinc-200 bg-white",
-          spec.container
+          "flex w-full items-center justify-center overflow-hidden rounded border border-zinc-200 bg-[#FAFAFA]",
+          isHorizontal ? "px-2 py-2" : "p-2",
+          placement === "header_banner" && "max-w-4xl"
         )}
       >
         <Image
           src={ad.image_url}
           alt={ad.alt_text || ad.title}
-          fill
+          width={isHorizontal ? 1200 : 600}
+          height={isHorizontal ? 300 : 500}
           unoptimized={isExternalHttpUrl(ad.image_url)}
           sizes={spec.sizes}
-          className="object-cover"
+          className={
+            isHorizontal
+              ? "mx-auto h-auto max-h-[110px] w-auto max-w-full object-contain sm:max-h-[150px] lg:max-h-[180px]"
+              : "mx-auto h-auto max-h-[320px] w-full object-contain"
+          }
         />
       </a>
     </div>
