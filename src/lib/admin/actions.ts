@@ -16,11 +16,18 @@ export interface AdminActionResult {
   articleId?: string;
 }
 
+const placementSchema = z.object({
+  isLead: z.boolean(),
+  isSupporting: z.boolean(),
+  isBreaking: z.boolean(),
+});
+
 const reviewArticleSchema = z
   .object({
     articleId: z.string().uuid("Invalid article ID."),
     decision: z.enum(["approved", "changes_requested", "rejected"]),
     feedback: z.string().trim().max(2000).optional().default(""),
+    placement: placementSchema.optional(),
   })
   .refine(
     (data) =>
@@ -36,6 +43,7 @@ const publishArticleSchema = z
     articleId: z.string().uuid("Invalid article ID."),
     mode: z.enum(["now", "schedule"]),
     scheduledFor: z.string().trim().optional().default(""),
+    placement: placementSchema.optional(),
   })
   .refine(
     (data) => {
@@ -180,6 +188,11 @@ export async function reviewArticleAction(input: {
   articleId: string;
   decision: ReviewDecision;
   feedback?: string;
+  placement?: {
+    isLead: boolean;
+    isSupporting: boolean;
+    isBreaking: boolean;
+  };
 }): Promise<AdminActionResult> {
   const { profile } = await requireOwner();
 
@@ -193,7 +206,7 @@ export async function reviewArticleAction(input: {
     };
   }
 
-  const { articleId, decision, feedback } = parsed.data;
+  const { articleId, decision, feedback, placement } = parsed.data;
   const nowIso = new Date().toISOString();
 
   try {
@@ -224,12 +237,23 @@ export async function reviewArticleAction(input: {
       return { status: "error", message: "Article not found." };
     }
 
+    const approvalPlacementPatch =
+      decision === "approved" && placement
+        ? {
+            is_lead: placement.isLead,
+            is_supporting: placement.isSupporting,
+            is_breaking: placement.isBreaking,
+            is_featured: placement.isLead || placement.isSupporting,
+          }
+        : {};
+
     const { error: updateError } = await supabase
       .from("articles")
       .update({
         status: decision,
         reviewed_by: profile.id,
         reviewed_at: nowIso,
+        ...approvalPlacementPatch,
       })
       .eq("id", articleId);
 
@@ -294,16 +318,26 @@ export async function reviewArticleAction(input: {
     await insertAdminAuditLog(profile.id, "article.reviewed", "article", articleId, {
       decision,
       feedback: feedback || null,
+      ...(decision === "approved" && placement ? { placement } : {}),
     });
 
     revalidateEditorialPaths(articleId);
+
+    const confirmedTags: string[] = [];
+    if (decision === "approved" && placement) {
+      if (placement.isLead) confirmedTags.push("Lead Story");
+      if (placement.isSupporting) confirmedTags.push("Supporting Story");
+      if (placement.isBreaking) confirmedTags.push("Breaking News");
+    }
 
     return {
       status: "success",
       articleId,
       message:
         decision === "approved"
-          ? "Article approved (ready for explicit publication)."
+          ? confirmedTags.length > 0
+            ? `Article approved with ${confirmedTags.join(" + ")} placement (ready for explicit publication).`
+            : "Article approved (ready for explicit publication)."
           : decision === "changes_requested"
             ? "Changes requested and reporter notified."
             : "Article marked as rejected.",
@@ -321,6 +355,11 @@ export async function publishArticleAction(input: {
   articleId: string;
   mode: "now" | "schedule";
   scheduledFor?: string;
+  placement?: {
+    isLead: boolean;
+    isSupporting: boolean;
+    isBreaking: boolean;
+  };
 }): Promise<AdminActionResult> {
   const { profile } = await requireOwner();
 
@@ -333,7 +372,7 @@ export async function publishArticleAction(input: {
     };
   }
 
-  const { articleId, mode, scheduledFor } = parsed.data;
+  const { articleId, mode, scheduledFor, placement } = parsed.data;
   const nowIso = new Date().toISOString();
 
   try {
@@ -399,6 +438,14 @@ export async function publishArticleAction(input: {
           published_by: profile.id,
           published_at: nowIso,
           scheduled_for: null,
+          ...(placement
+            ? {
+                is_lead: placement.isLead,
+                is_supporting: placement.isSupporting,
+                is_breaking: placement.isBreaking,
+                is_featured: placement.isLead || placement.isSupporting,
+              }
+            : {}),
         })
         .eq("id", articleId);
 
@@ -550,13 +597,19 @@ export async function updateArticleLifecycleAction(input: {
       successMessage = "Article archived.";
     } else if (action === "toggle_lead") {
       const nextValue = !Boolean(existing.is_lead);
-      updatePatch = { is_lead: nextValue };
+      updatePatch = {
+        is_lead: nextValue,
+        is_featured: nextValue || Boolean(existing.is_supporting),
+      };
       successMessage = nextValue
         ? "Marked as Lead Story."
         : "Removed from Lead Story slot.";
     } else if (action === "toggle_supporting") {
       const nextValue = !Boolean(existing.is_supporting);
-      updatePatch = { is_supporting: nextValue };
+      updatePatch = {
+        is_supporting: nextValue,
+        is_featured: Boolean(existing.is_lead) || nextValue,
+      };
       successMessage = nextValue
         ? "Marked as Supporting Story."
         : "Removed from Supporting Story slot.";
@@ -672,6 +725,7 @@ export async function saveOwnerArticleAction(
           is_breaking: data.isBreaking,
           is_lead: data.isLead,
           is_supporting: data.isSupporting,
+          is_featured: data.isLead || data.isSupporting,
           reviewed_by:
             targetStatus === "approved" || targetStatus === "published"
               ? profile.id
@@ -720,6 +774,7 @@ export async function saveOwnerArticleAction(
           is_breaking: data.isBreaking,
           is_lead: data.isLead,
           is_supporting: data.isSupporting,
+          is_featured: data.isLead || data.isSupporting,
           ...(targetStatus === "approved" || targetStatus === "published"
             ? { reviewed_by: profile.id, reviewed_at: nowIso }
             : {}),

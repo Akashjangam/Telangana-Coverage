@@ -41,13 +41,21 @@ export function NewsroomShell({
   const normalizedEn = brandNameEn.trim() || "TELANGANA COVERAGE";
   const isDefaultSplit = normalizedEn.toUpperCase() === "TELANGANA COVERAGE";
 
+  const activeHref = navItems.reduce<string | null>((best, item) => {
+    const matches =
+      pathname === item.href ||
+      (item.href !== dashboardHref &&
+        item.href !== "/admin/dashboard" &&
+        item.href !== "/reporter/dashboard" &&
+        pathname.startsWith(`${item.href}/`));
+
+    if (!matches) return best;
+    if (!best || item.href.length > best.length) return item.href;
+    return best;
+  }, null);
+
   function isItemActive(href: string) {
-    return (
-      pathname === href ||
-      (href !== "/admin/dashboard" &&
-        href !== "/reporter/dashboard" &&
-        pathname.startsWith(`${href}/`))
-    );
+    return activeHref === href;
   }
 
   return (

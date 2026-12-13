@@ -6,6 +6,7 @@ import {
 } from "@/components/reporter/ArticleEditorForm";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { requireActiveReporter } from "@/lib/auth/guards";
+import { deriveSuggestedPriorityFromFlags } from "@/lib/editorial/priority";
 import { createClient } from "@/lib/supabase/server";
 import type { ArticleStatus, MediaItem } from "@/types/database";
 
@@ -30,7 +31,11 @@ export default async function EditReporterArticlePage({
       featured_media_id,
       featured_image_url,
       youtube_video_id,
-      status
+      status,
+      is_breaking,
+      is_featured,
+      is_lead,
+      is_supporting
     `
     )
     .eq("id", id)
@@ -82,6 +87,12 @@ export default async function EditReporterArticlePage({
     featuredMediaId: (article.featured_media_id as string | null) ?? "",
     galleryMedia,
     youtubeUrl: (article.youtube_video_id as string | null) ?? "",
+    suggestedPriority: deriveSuggestedPriorityFromFlags({
+      isBreaking: Boolean(article.is_breaking),
+      isFeatured: Boolean(article.is_featured),
+      isLead: Boolean(article.is_lead),
+      isSupporting: Boolean(article.is_supporting),
+    }),
     te: {
       title: (teRow?.title as string | undefined) ?? "",
       subtitle: (teRow?.subtitle as string | null | undefined) ?? "",

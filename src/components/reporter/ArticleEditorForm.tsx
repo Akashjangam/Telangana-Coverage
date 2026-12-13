@@ -3,6 +3,11 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
+import {
+  EDITORIAL_PRIORITY_OPTIONS,
+  getEditorialPriorityMeta,
+  type SuggestedEditorialPriority,
+} from "@/lib/editorial/priority";
 import { saveReporterArticleAction } from "@/lib/reporter/actions";
 import { cn } from "@/lib/utils/cn";
 import { isVideoMediaUrl } from "@/lib/utils/media";
@@ -31,6 +36,7 @@ export interface ArticleEditorInitialData {
   featuredMediaId: string;
   galleryMedia: EditorGalleryItem[];
   youtubeUrl: string;
+  suggestedPriority?: SuggestedEditorialPriority;
   te: {
     title: string;
     subtitle: string;
@@ -103,6 +109,10 @@ export function ArticleEditorForm({
     initialData?.galleryMedia || []
   );
   const [youtubeUrl, setYoutubeUrl] = useState(initialData?.youtubeUrl || "");
+  const [suggestedPriority, setSuggestedPriority] =
+    useState<SuggestedEditorialPriority>(
+      initialData?.suggestedPriority ?? "standard"
+    );
 
   const [te, setTe] = useState<LanguageDraft>(
     initialData?.te ?? { title: "", subtitle: "", summary: "", content: "" }
@@ -196,6 +206,7 @@ export function ArticleEditorForm({
         featuredMediaId,
         galleryMediaIds: galleryMedia.map((item) => item.id),
         youtubeUrl,
+        suggestedPriority,
         te,
         en,
       });
@@ -353,6 +364,7 @@ export function ArticleEditorForm({
   const previewData = previewLocale === "te" ? te : en;
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const selectedDistrict = districts.find((d) => d.id === districtId);
+  const selectedPriorityMeta = getEditorialPriorityMeta(suggestedPriority);
 
   return (
     <div className="space-y-6">
@@ -454,6 +466,63 @@ export function ArticleEditorForm({
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Suggested Placement / Editorial Priority */}
+          <div className="space-y-2.5 lg:col-span-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <label
+                id="suggested-priority-label"
+                className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
+              >
+                Suggested Placement / Editorial Priority
+              </label>
+              <span className="text-[11px] text-zinc-500">
+                Advisory tag for the Owner desk — confirmed upon editorial approval
+              </span>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-labelledby="suggested-priority-label"
+              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              {EDITORIAL_PRIORITY_OPTIONS.map((option) => {
+                const isSelected = suggestedPriority === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={cn(
+                      "flex cursor-pointer flex-col justify-between rounded border p-3 transition-colors",
+                      isReadOnly && "cursor-not-allowed opacity-70",
+                      isSelected
+                        ? "border-[#C8102E] bg-[#C8102E]/5 ring-1 ring-[#C8102E]"
+                        : "border-zinc-200 bg-[#F4F4F5]/60 hover:border-zinc-400"
+                    )}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="radio"
+                        name="suggestedPriority"
+                        value={option.value}
+                        disabled={isReadOnly}
+                        checked={isSelected}
+                        onChange={() => setSuggestedPriority(option.value)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#C8102E]"
+                      />
+                      <div className="min-w-0">
+                        <span className="block text-xs font-bold uppercase tracking-wide text-[#121212]">
+                          {option.label}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-600">
+                          {option.description}
+                        </span>
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
           </div>
 
           {/* Featured Media Uploader (Image or Short Video) */}
@@ -809,6 +878,16 @@ export function ArticleEditorForm({
                     {previewLocale === "te"
                       ? selectedDistrict.name_te
                       : selectedDistrict.name_en}
+                  </span>
+                )}
+                {suggestedPriority !== "standard" && (
+                  <span
+                    className={cn(
+                      "rounded px-2.5 py-0.5 uppercase tracking-wide",
+                      selectedPriorityMeta.badgeClassName
+                    )}
+                  >
+                    {selectedPriorityMeta.label}
                   </span>
                 )}
               </div>

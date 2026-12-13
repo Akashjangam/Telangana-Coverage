@@ -83,6 +83,12 @@ export default async function AdminApprovalReviewPage({
       <ApprovalReviewPanel
         articleId={detail.id}
         currentStatus={detail.status}
+        suggestedPriority={detail.suggestedPriority}
+        initialPlacement={{
+          isLead: detail.isLead,
+          isSupporting: detail.isSupporting,
+          isBreaking: detail.isBreaking,
+        }}
       />
 
       {/* Media Assets (Featured Image + YouTube + Gallery) */}

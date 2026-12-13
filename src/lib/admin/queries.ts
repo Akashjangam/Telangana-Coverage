@@ -1,3 +1,8 @@
+import {
+  deriveSuggestedPriorityFromFlags,
+  isSuggestedEditorialPriority,
+  type SuggestedEditorialPriority,
+} from "@/lib/editorial/priority";
 import { createClient } from "@/lib/supabase/server";
 import type { ArticleStatus, MediaItem } from "@/types/database";
 
@@ -18,6 +23,8 @@ export interface AdminArticleSummary {
   isLead: boolean;
   isSupporting: boolean;
   isBreaking: boolean;
+  isFeatured: boolean;
+  suggestedPriority: SuggestedEditorialPriority;
   viewCount: number;
   submittedAt: string | null;
   publishedAt: string | null;
@@ -46,6 +53,11 @@ export interface AdminApprovalDetail {
   id: string;
   slug: string;
   status: ArticleStatus;
+  isLead: boolean;
+  isSupporting: boolean;
+  isBreaking: boolean;
+  isFeatured: boolean;
+  suggestedPriority: SuggestedEditorialPriority;
   featuredImageUrl: string | null;
   youtubeVideoId: string | null;
   submittedAt: string | null;
@@ -88,6 +100,7 @@ interface RawAdminArticleRow {
   is_lead: boolean;
   is_supporting: boolean;
   is_breaking: boolean;
+  is_featured: boolean;
   view_count: number;
   submitted_at: string | null;
   published_at: string | null;
@@ -146,6 +159,13 @@ function mapAdminArticleSummary(row: RawAdminArticleRow): AdminArticleSummary {
     isLead: row.is_lead,
     isSupporting: row.is_supporting,
     isBreaking: row.is_breaking,
+    isFeatured: row.is_featured,
+    suggestedPriority: deriveSuggestedPriorityFromFlags({
+      isBreaking: row.is_breaking,
+      isFeatured: row.is_featured,
+      isLead: row.is_lead,
+      isSupporting: row.is_supporting,
+    }),
     viewCount: row.view_count,
     submittedAt: row.submitted_at,
     publishedAt: row.published_at,
@@ -169,6 +189,7 @@ const ADMIN_SUMMARY_SELECT = `
   is_lead,
   is_supporting,
   is_breaking,
+  is_featured,
   view_count,
   submitted_at,
   published_at,
@@ -383,6 +404,10 @@ export async function getAdminApprovalDetail(
         id,
         slug,
         status,
+        is_lead,
+        is_supporting,
+        is_breaking,
+        is_featured,
         featured_media_id,
         featured_image_url,
         youtube_video_id,
@@ -402,7 +427,7 @@ export async function getAdminApprovalDetail(
       return null;
     }
 
-    const [mediaRes, reviewsRes] = await Promise.all([
+    const [mediaRes, reviewsRes, auditRes] = await Promise.all([
       supabase
         .from("media")
         .select("*")
@@ -421,6 +446,15 @@ export async function getAdminApprovalDetail(
         )
         .eq("article_id", articleId)
         .order("created_at", { ascending: false }),
+      supabase
+        .from("audit_logs")
+        .select("metadata")
+        .eq("entity_type", "article")
+        .eq("entity_id", articleId)
+        .eq("action", "article.submitted")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
 
     const category = pickSingle(
@@ -479,10 +513,30 @@ export async function getAdminApprovalDetail(
       reviewerName: pickSingle(r.reviewer)?.full_name ?? "Editorial Owner",
     }));
 
+    const submittedMetadata = auditRes.data?.metadata as
+      | Record<string, unknown>
+      | null
+      | undefined;
+    const rawAuditPriority = submittedMetadata?.suggested_priority;
+    const suggestedPriority: SuggestedEditorialPriority =
+      isSuggestedEditorialPriority(rawAuditPriority)
+        ? rawAuditPriority
+        : deriveSuggestedPriorityFromFlags({
+            isBreaking: Boolean(article.is_breaking),
+            isFeatured: Boolean(article.is_featured),
+            isLead: Boolean(article.is_lead),
+            isSupporting: Boolean(article.is_supporting),
+          });
+
     return {
       id: article.id as string,
       slug: article.slug as string,
       status: article.status as ArticleStatus,
+      isLead: Boolean(article.is_lead),
+      isSupporting: Boolean(article.is_supporting),
+      isBreaking: Boolean(article.is_breaking),
+      isFeatured: Boolean(article.is_featured),
+      suggestedPriority,
       featuredImageUrl: (article.featured_image_url as string | null) ?? null,
       youtubeVideoId: (article.youtube_video_id as string | null) ?? null,
       submittedAt: (article.submitted_at as string | null) ?? null,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAdminApprovalQueue } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/guards";
+import { getEditorialPriorityMeta } from "@/lib/editorial/priority";
 import { STATUS_BADGE_STYLES } from "@/lib/reporter/queries";
 import { cn } from "@/lib/utils/cn";
 import { formatIstDateTime } from "@/lib/utils/date";
@@ -42,6 +43,9 @@ export default async function AdminApprovalsPage() {
               <tbody className="divide-y divide-zinc-200">
                 {queue.map((item) => {
                   const badge = STATUS_BADGE_STYLES[item.status];
+                  const priorityMeta = getEditorialPriorityMeta(
+                    item.suggestedPriority
+                  );
                   return (
                     <tr key={item.id} className="hover:bg-zinc-50">
                       <td className="px-4 py-3">
@@ -52,6 +56,16 @@ export default async function AdminApprovalsPage() {
                           <p className="mt-0.5 text-xs text-zinc-600" lang="te">
                             {item.titleTe}
                           </p>
+                        )}
+                        {item.suggestedPriority !== "standard" && (
+                          <span
+                            className={cn(
+                              "mt-1.5 inline-block rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                              priorityMeta.badgeClassName
+                            )}
+                          >
+                            Suggested: {priorityMeta.shortLabel}
+                          </span>
                         )}
                       </td>
                       <td className="px-4 py-3">

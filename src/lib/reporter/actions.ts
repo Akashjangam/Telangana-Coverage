@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { requireActiveReporter } from "@/lib/auth/guards";
 import {
+  getEditorialPriorityMeta,
+  priorityToArticleFlags,
+  type SuggestedEditorialPriority,
+} from "@/lib/editorial/priority";
+import {
   generateArticleSlug,
   reporterDraftSchema,
   reporterProfileSchema,
@@ -31,17 +36,22 @@ async function notifyOwnersAndLogSubmission(
   articleId: string,
   reporterId: string,
   reporterName: string,
-  headline: string
+  headline: string,
+  suggestedPriority: SuggestedEditorialPriority
 ): Promise<void> {
   try {
     const admin = createAdminClient();
+    const priorityMeta = getEditorialPriorityMeta(suggestedPriority);
 
     await admin.from("audit_logs").insert({
       actor_id: reporterId,
       action: "article.submitted",
       entity_type: "article",
       entity_id: articleId,
-      metadata: { headline },
+      metadata: {
+        headline,
+        suggested_priority: suggestedPriority,
+      },
     });
 
     const { data: owners } = await admin
@@ -51,10 +61,12 @@ async function notifyOwnersAndLogSubmission(
       .eq("is_active", true);
 
     if (owners && owners.length > 0) {
+      const prioritySuffix =
+        suggestedPriority !== "standard" ? ` [${priorityMeta.label}]` : "";
       const notifications = owners.map((owner) => ({
         recipient_id: owner.id as string,
         title: "New Article Pending Review",
-        message: `${reporterName} submitted "${headline}" for editorial review.`,
+        message: `${reporterName} submitted "${headline}"${prioritySuffix} for editorial review.`,
         article_id: articleId,
         is_read: false,
       }));
@@ -95,6 +107,7 @@ export async function saveReporterArticleAction(
   const data = parsed.data;
   const targetStatus: ArticleStatus =
     data.intent === "submit" ? "pending_review" : "draft";
+  const priorityFlags = priorityToArticleFlags(data.suggestedPriority);
   const youtubeVideoId = data.youtubeUrl
     ? extractYouTubeId(data.youtubeUrl)
     : null;
@@ -119,6 +132,7 @@ export async function saveReporterArticleAction(
           featured_image_url: data.featuredImageUrl || null,
           youtube_video_id: youtubeVideoId,
           status: targetStatus,
+          ...priorityFlags,
           submitted_at: data.intent === "submit" ? nowIso : null,
         })
         .select("id, slug")
@@ -178,6 +192,7 @@ export async function saveReporterArticleAction(
           featured_image_url: data.featuredImageUrl || null,
           youtube_video_id: youtubeVideoId,
           status: targetStatus,
+          ...priorityFlags,
           ...(data.intent === "submit" ? { submitted_at: nowIso } : {}),
         })
         .eq("id", articleId)
@@ -271,7 +286,8 @@ export async function saveReporterArticleAction(
         articleId,
         profile.id,
         profile.full_name,
-        data.en.title || data.te.title
+        data.en.title || data.te.title,
+        data.suggestedPriority
       );
     }
 

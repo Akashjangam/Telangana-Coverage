@@ -68,12 +68,18 @@ const submitTranslationSchema = z.object({
     .max(50000),
 });
 
+export const suggestedPrioritySchema = z
+  .enum(["standard", "supporting", "lead", "breaking"])
+  .optional()
+  .default("standard");
+
 export const reporterDraftSchema = z
   .object({
     articleId: optionalUuid.optional().default(""),
     intent: z.literal("draft"),
     categoryId: z.string().uuid("Please select a valid category."),
     districtId: optionalUuid.optional().default(""),
+    suggestedPriority: suggestedPrioritySchema,
     featuredImageUrl: optionalUrlOrPath.optional().default(""),
     featuredMediaId: optionalUuid.optional().default(""),
     galleryMediaIds: z.array(z.string().uuid()).max(12).default([]),
@@ -95,6 +101,7 @@ export const reporterSubmitSchema = z.object({
   intent: z.literal("submit"),
   categoryId: z.string().uuid("Please select a valid category."),
   districtId: optionalUuid.optional().default(""),
+  suggestedPriority: suggestedPrioritySchema,
   featuredImageUrl: optionalUrlOrPath.optional().default(""),
   featuredMediaId: optionalUuid.optional().default(""),
   galleryMediaIds: z.array(z.string().uuid()).max(12).default([]),
