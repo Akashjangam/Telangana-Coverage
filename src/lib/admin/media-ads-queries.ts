@@ -1,11 +1,84 @@
+import { formatAdminError } from "@/lib/admin/error-utils";
+import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type {
+  AdPlacement,
   Advertisement,
   BreakingNewsItem,
   Category,
   LiveStream,
   Video,
 } from "@/types/database";
+
+const ADVERTISEMENT_SELECT_COLUMNS =
+  "id, title, sponsor_name, placement, image_url, target_url, alt_text, is_active, starts_at, ends_at, impression_count, click_count, created_by, created_at, updated_at";
+
+const VALID_AD_PLACEMENTS: ReadonlySet<string> = new Set<AdPlacement>([
+  "header_banner",
+  "homepage_hero_top",
+  "homepage_sidebar",
+  "homepage_in_feed",
+  "article_sidebar",
+  "article_in_content",
+  "footer",
+  "sidebar_top",
+  "sidebar_bottom",
+  "in_article",
+  "footer_banner",
+]);
+
+async function getAdminMediaAdsClient() {
+  if (isServiceRoleConfigured()) {
+    try {
+      return createAdminClient();
+    } catch (err) {
+      console.warn(
+        "[admin/media-ads-queries] Service-role client unavailable, falling back to session client:",
+        err
+      );
+    }
+  }
+  return await createClient();
+}
+
+function sanitizeIsoTimestamp(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+function sanitizeAdvertisementRow(raw: Record<string, unknown>): Advertisement {
+  const rawPlacement =
+    typeof raw.placement === "string" ? raw.placement : "header_banner";
+  const placement: AdPlacement = VALID_AD_PLACEMENTS.has(rawPlacement)
+    ? (rawPlacement as AdPlacement)
+    : "header_banner";
+
+  const nowIso = new Date().toISOString();
+
+  return {
+    id: typeof raw.id === "string" ? raw.id : "",
+    title:
+      typeof raw.title === "string" && raw.title.trim()
+        ? raw.title
+        : "Untitled Campaign",
+    sponsor_name:
+      typeof raw.sponsor_name === "string" ? raw.sponsor_name : "",
+    placement,
+    image_url: typeof raw.image_url === "string" ? raw.image_url.trim() : "",
+    target_url: typeof raw.target_url === "string" ? raw.target_url.trim() : "",
+    alt_text: typeof raw.alt_text === "string" ? raw.alt_text : null,
+    is_active: Boolean(raw.is_active),
+    starts_at: sanitizeIsoTimestamp(raw.starts_at),
+    ends_at: sanitizeIsoTimestamp(raw.ends_at),
+    impression_count:
+      typeof raw.impression_count === "number" ? raw.impression_count : 0,
+    click_count: typeof raw.click_count === "number" ? raw.click_count : 0,
+    created_by: typeof raw.created_by === "string" ? raw.created_by : null,
+    created_at: sanitizeIsoTimestamp(raw.created_at) ?? nowIso,
+    updated_at: sanitizeIsoTimestamp(raw.updated_at) ?? nowIso,
+  };
+}
 
 export async function getAdminVideosData(): Promise<{
   videos: Video[];
@@ -104,18 +177,48 @@ export async function getAdminBreakingNewsData(): Promise<{
   }
 }
 
-export async function getAdminAdvertisements(): Promise<Advertisement[]> {
+export interface AdminAdvertisementsResult {
+  ads: Advertisement[];
+  errorMessage: string | null;
+}
+
+export async function getAdminAdvertisements(): Promise<AdminAdvertisementsResult> {
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminMediaAdsClient();
     const { data, error } = await supabase
       .from("advertisements")
-      .select("*")
+      .select(ADVERTISEMENT_SELECT_COLUMNS)
       .order("created_at", { ascending: false });
 
-    if (error) console.error("[admin/getAdminAdvertisements] Query error:", error);
-    return (data as Advertisement[] | null) ?? [];
+    if (error) {
+      console.error("[admin/getAdminAdvertisements] Query error:", error);
+      return {
+        ads: [],
+        errorMessage: formatAdminError(
+          error,
+          "Unable to load advertisement campaigns from the database."
+        ),
+      };
+    }
+
+    const rows = Array.isArray(data)
+      ? data.map((row) =>
+          sanitizeAdvertisementRow(row as unknown as Record<string, unknown>)
+        )
+      : [];
+
+    return {
+      ads: rows,
+      errorMessage: null,
+    };
   } catch (err) {
     console.error("[admin/getAdminAdvertisements] Unexpected error:", err);
-    return [];
+    return {
+      ads: [],
+      errorMessage: formatAdminError(
+        err,
+        "Unexpected error loading advertisement campaigns."
+      ),
+    };
   }
 }

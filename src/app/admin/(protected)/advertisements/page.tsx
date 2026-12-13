@@ -4,7 +4,7 @@ import { requireOwner } from "@/lib/auth/guards";
 
 export default async function AdminAdvertisementsPage() {
   await requireOwner();
-  const ads = await getAdminAdvertisements();
+  const { ads, errorMessage } = await getAdminAdvertisements();
 
-  return <AdvertisementsManager ads={ads} />;
+  return <AdvertisementsManager ads={ads} initialError={errorMessage} />;
 }

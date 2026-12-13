@@ -7,6 +7,7 @@ import { formatAdminError } from "@/lib/admin/error-utils";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { deleteCloudinaryAsset } from "@/lib/cloudinary/server";
+import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
   extractYouTubeId,
@@ -92,6 +93,20 @@ function toNullableIso(value: string | undefined): string | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
 }
 
+async function getAdminMediaAdsWriteClient() {
+  if (isServiceRoleConfigured()) {
+    try {
+      return createAdminClient();
+    } catch (err) {
+      console.warn(
+        "[admin/media-ads-actions] Service-role client unavailable, falling back to session client:",
+        err
+      );
+    }
+  }
+  return await createClient();
+}
+
 async function logMediaAdAudit(
   actorId: string,
   action: string,
@@ -100,7 +115,7 @@ async function logMediaAdAudit(
   metadata: Record<string, unknown> = {}
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminMediaAdsWriteClient();
     await supabase.from("audit_logs").insert({
       actor_id: actorId,
       action,
@@ -161,7 +176,7 @@ export async function saveVideoAction(input: {
   const thumbnailUrl = getYouTubeThumbnailUrl(videoId, "hqdefault");
 
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminMediaAdsWriteClient();
     const rowPayload = {
       youtube_url: canonicalUrl,
       youtube_video_id: videoId,
@@ -573,7 +588,7 @@ export async function saveAdvertisementAction(input: {
   }
 
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminMediaAdsWriteClient();
     const rowPayload = {
       title: parsed.data.title,
       sponsor_name: parsed.data.sponsorName || parsed.data.title,
@@ -662,7 +677,7 @@ export async function deleteAdvertisementAction(
   }
 
   try {
-    const supabase = await createClient();
+    const supabase = await getAdminMediaAdsWriteClient();
     const { data: adRow } = await supabase
       .from("advertisements")
       .select("image_url")

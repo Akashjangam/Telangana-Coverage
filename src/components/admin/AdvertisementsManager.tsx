@@ -16,6 +16,7 @@ import type { Advertisement } from "@/types/database";
 
 interface AdvertisementsManagerProps {
   ads: Advertisement[];
+  initialError?: string | null;
 }
 
 type AdminPlacement = (typeof ADMIN_AD_PLACEMENTS)[number];
@@ -29,15 +30,49 @@ const PLACEMENT_LABELS: Record<AdminPlacement, string> = {
   footer: "Footer Banner",
 };
 
-function toDateInputValue(iso: string | null): string {
-  if (!iso) return "";
+function toDateInputValue(iso: string | null | undefined): string {
+  if (!iso || typeof iso !== "string" || !iso.trim()) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toISOString().slice(0, 16);
+  try {
+    return d.toISOString().slice(0, 16);
+  } catch {
+    return "";
+  }
 }
 
-function normalizePlacement(raw: string): AdminPlacement {
-  if ((ADMIN_AD_PLACEMENTS as readonly string[]).includes(raw)) {
+function formatScheduleDate(
+  iso: string | null | undefined,
+  fallback: string
+): string {
+  if (!iso || typeof iso !== "string" || !iso.trim()) return fallback;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return fallback;
+  try {
+    return formatIstDateTime(d, "en") || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function isRenderableImageSrc(src: string | null | undefined): boolean {
+  if (!src || typeof src !== "string") return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/")) return !trimmed.startsWith("//");
+  if (trimmed.startsWith("data:image/") || trimmed.startsWith("blob:")) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function normalizePlacement(raw: string | null | undefined): AdminPlacement {
+  if (raw && (ADMIN_AD_PLACEMENTS as readonly string[]).includes(raw)) {
     return raw as AdminPlacement;
   }
   if (raw === "sidebar_top") return "homepage_sidebar";
@@ -47,7 +82,10 @@ function normalizePlacement(raw: string): AdminPlacement {
   return "header_banner";
 }
 
-export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
+export function AdvertisementsManager({
+  ads,
+  initialError = null,
+}: AdvertisementsManagerProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -65,7 +103,7 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
-  } | null>(null);
+  } | null>(initialError ? { type: "error", text: initialError } : null);
 
   function resetForm() {
     setEditingId("");
@@ -81,14 +119,14 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
 
   function startEdit(ad: Advertisement) {
     setEditingId(ad.id);
-    setTitle(ad.title);
-    setSponsorName(ad.sponsor_name);
-    setBannerImageUrl(ad.image_url);
-    setTargetUrl(ad.target_url);
+    setTitle(ad.title ?? "");
+    setSponsorName(ad.sponsor_name ?? "");
+    setBannerImageUrl(ad.image_url ?? "");
+    setTargetUrl(ad.target_url ?? "");
     setPlacement(normalizePlacement(ad.placement));
     setStartDate(toDateInputValue(ad.starts_at));
     setEndDate(toDateInputValue(ad.ends_at));
-    setIsActive(ad.is_active);
+    setIsActive(Boolean(ad.is_active));
     setBanner(null);
   }
 
@@ -152,10 +190,10 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
       try {
         const result = await saveAdvertisementAction({
           id: ad.id,
-          title: ad.title,
-          sponsorName: ad.sponsor_name,
-          bannerImageUrl: ad.image_url,
-          targetUrl: ad.target_url,
+          title: ad.title ?? "",
+          sponsorName: ad.sponsor_name ?? "",
+          bannerImageUrl: ad.image_url ?? "",
+          targetUrl: ad.target_url ?? "",
           placement: normalizePlacement(ad.placement),
           startDate: ad.starts_at ?? "",
           endDate: ad.ends_at ?? "",
@@ -402,9 +440,9 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
             Live Banner Preview ({PLACEMENT_LABELS[placement]})
           </p>
           <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded border border-dashed border-zinc-200 bg-[#F4F4F5]">
-            {bannerImageUrl ? (
+            {isRenderableImageSrc(bannerImageUrl) ? (
               <Image
-                src={bannerImageUrl}
+                src={bannerImageUrl.trim()}
                 alt={title || "Advertisement preview"}
                 fill
                 unoptimized
@@ -412,7 +450,9 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
               />
             ) : (
               <span className="px-4 text-center text-xs text-zinc-500">
-                Upload or enter a banner image URL to preview
+                {bannerImageUrl.trim()
+                  ? "Enter a valid https://, http://, or /... image URL to preview"
+                  : "Upload or enter a banner image URL to preview"}
               </span>
             )}
           </div>
@@ -434,37 +474,45 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200">
-                {ads.map((ad) => (
+                {ads.map((ad) => {
+                  const normalizedSlot = normalizePlacement(ad.placement);
+                  const safeImage = isRenderableImageSrc(ad.image_url)
+                    ? (ad.image_url ?? "").trim()
+                    : null;
+                  return (
                   <tr key={ad.id} className="hover:bg-zinc-50">
                     <td className="px-4 py-3">
-                      <div className="relative h-14 w-28 overflow-hidden rounded border border-zinc-200 bg-[#F4F4F5]">
-                        <Image
-                          src={ad.image_url}
-                          alt={ad.title}
-                          fill
-                          unoptimized
-                          className="object-cover"
-                        />
+                      <div className="relative flex h-14 w-28 items-center justify-center overflow-hidden rounded border border-zinc-200 bg-[#F4F4F5]">
+                        {safeImage ? (
+                          <Image
+                            src={safeImage}
+                            alt={ad.title || "Advertisement banner"}
+                            fill
+                            unoptimized
+                            className="object-cover"
+                          />
+                        ) : (
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+                            No image
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[#121212]">{ad.title}</p>
+                      <p className="font-semibold text-[#121212]">
+                        {ad.title || "Untitled Campaign"}
+                      </p>
                       <p className="text-xs text-zinc-500">
-                        {ad.placement} • {ad.sponsor_name}
+                        {PLACEMENT_LABELS[normalizedSlot]}
+                        {ad.sponsor_name ? ` • ${ad.sponsor_name}` : ""}
                       </p>
                     </td>
                     <td className="px-4 py-3 text-xs tabular-nums text-zinc-500">
                       <p>
-                        Start:{" "}
-                        {ad.starts_at
-                          ? formatIstDateTime(ad.starts_at, "en")
-                          : "Always"}
+                        Start: {formatScheduleDate(ad.starts_at, "Always")}
                       </p>
                       <p>
-                        End:{" "}
-                        {ad.ends_at
-                          ? formatIstDateTime(ad.ends_at, "en")
-                          : "No end"}
+                        End: {formatScheduleDate(ad.ends_at, "No end")}
                       </p>
                     </td>
                     <td className="px-4 py-3">
@@ -500,7 +548,8 @@ export function AdvertisementsManager({ ads }: AdvertisementsManagerProps) {
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
