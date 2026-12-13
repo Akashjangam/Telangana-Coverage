@@ -8,6 +8,8 @@ export function formatAdminError(err: unknown, fallback: string): string {
 
   if (typeof err === "object" && err !== null) {
     const obj = err as Record<string, unknown>;
+    const code =
+      typeof obj.code === "string" && obj.code.trim() ? obj.code.trim() : "";
     const msg =
       typeof obj.message === "string" && obj.message.trim()
         ? obj.message.trim()
@@ -20,7 +22,13 @@ export function formatAdminError(err: unknown, fallback: string): string {
       typeof obj.hint === "string" && obj.hint.trim() ? obj.hint.trim() : "";
 
     if (msg) {
-      const extra = [details, hint].filter(Boolean).join(" — ");
+      const extra = [
+        code ? `Code ${code}` : "",
+        details,
+        hint,
+      ]
+        .filter(Boolean)
+        .join(" — ");
       return extra ? `${msg} (${extra})` : msg;
     }
   }

@@ -715,56 +715,123 @@ export async function updateArticleLifecycleAction(input: {
   }
 }
 
+function isNextRedirectError(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const digest = (err as { digest?: unknown }).digest;
+  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
+}
+
+async function resolveUniqueArticleSlug(
+  supabase: Awaited<ReturnType<typeof getAdminDbClient>>,
+  baseCandidate: string,
+  excludeArticleId?: string
+): Promise<string> {
+  const cleanBase = baseCandidate.trim() || `news-${Date.now().toString(36)}`;
+  let candidate = cleanBase;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let query = supabase
+      .from("articles")
+      .select("id")
+      .eq("slug", candidate);
+    if (excludeArticleId) {
+      query = query.neq("id", excludeArticleId);
+    }
+    const { data: clash } = await query.limit(1).maybeSingle();
+    if (!clash) {
+      return candidate;
+    }
+    const suffix = Math.random().toString(36).slice(2, 6);
+    candidate = `${cleanBase}-${suffix}`;
+  }
+
+  return `${cleanBase}-${Date.now().toString(36)}`;
+}
+
+async function resolveUniqueTranslationSlug(
+  supabase: Awaited<ReturnType<typeof getAdminDbClient>>,
+  locale: "te" | "en",
+  baseCandidate: string,
+  articleId: string
+): Promise<string> {
+  const cleanBase =
+    baseCandidate.trim() || `news-${articleId.slice(0, 8)}-${locale}`;
+  let candidate = cleanBase;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data: clash } = await supabase
+      .from("article_translations")
+      .select("id")
+      .eq("locale", locale)
+      .eq("slug", candidate)
+      .neq("article_id", articleId)
+      .limit(1)
+      .maybeSingle();
+
+    if (!clash) {
+      return candidate;
+    }
+
+    const suffix =
+      attempt === 0
+        ? articleId.slice(0, 6)
+        : Math.random().toString(36).slice(2, 6);
+    candidate = `${cleanBase}-${suffix}`;
+  }
+
+  return `${cleanBase}-${Date.now().toString(36)}`;
+}
+
 export async function saveOwnerArticleAction(
   payload: OwnerArticlePayload
 ): Promise<AdminActionResult> {
-  const { profile } = await requireOwner();
-
-  const parsedBase = ownerArticleBaseSchema.safeParse(payload);
-  if (!parsedBase.success) {
-    return {
-      status: "error",
-      message:
-        parsedBase.error.issues[0]?.message ||
-        "Please check the article fields.",
-    };
-  }
-
-  const data = parsedBase.data;
-
-  if (data.intent === "published") {
-    const teCheck = ownerTranslationStrict.safeParse(data.te);
-    const enCheck = ownerTranslationStrict.safeParse(data.en);
-    if (!teCheck.success) {
-      return {
-        status: "error",
-        message: `Telugu edition: ${teCheck.error.issues[0]?.message}`,
-      };
-    }
-    if (!enCheck.success) {
-      return {
-        status: "error",
-        message: `English edition: ${enCheck.error.issues[0]?.message}`,
-      };
-    }
-  } else if (
-    data.te.title.trim().length < 2 &&
-    data.en.title.trim().length < 2
-  ) {
-    return {
-      status: "error",
-      message:
-        "Provide at least a Telugu or English headline (minimum 2 characters).",
-    };
-  }
-
-  const targetStatus: ArticleStatus = data.intent;
-  const youtubeVideoId = data.youtubeUrl
-    ? extractYouTubeId(data.youtubeUrl)
-    : null;
-  const nowIso = new Date().toISOString();
-
   try {
+    const { profile } = await requireOwner();
+
+    const parsedBase = ownerArticleBaseSchema.safeParse(payload);
+    if (!parsedBase.success) {
+      return {
+        status: "error",
+        message:
+          parsedBase.error.issues[0]?.message ||
+          "Please check the article fields.",
+      };
+    }
+
+    const data = parsedBase.data;
+
+    if (data.intent === "published") {
+      const teCheck = ownerTranslationStrict.safeParse(data.te);
+      const enCheck = ownerTranslationStrict.safeParse(data.en);
+      if (!teCheck.success) {
+        return {
+          status: "error",
+          message: `Telugu edition: ${teCheck.error.issues[0]?.message}`,
+        };
+      }
+      if (!enCheck.success) {
+        return {
+          status: "error",
+          message: `English edition: ${enCheck.error.issues[0]?.message}`,
+        };
+      }
+    } else if (
+      data.te.title.trim().length < 2 &&
+      data.en.title.trim().length < 2
+    ) {
+      return {
+        status: "error",
+        message:
+          "Provide at least a Telugu or English headline (minimum 2 characters).",
+      };
+    }
+
+    const targetStatus: ArticleStatus = data.intent;
+    const youtubeVideoId = data.youtubeUrl
+      ? extractYouTubeId(data.youtubeUrl)
+      : null;
+    const nowIso = new Date().toISOString();
+
     const supabase = await getAdminDbClient();
     let articleId = data.articleId || "";
     let baseSlug = "";
@@ -789,7 +856,8 @@ export async function saveOwnerArticleAction(
     }
 
     if (!articleId) {
-      baseSlug = generateArticleSlug(data.en.title || data.te.title);
+      const generatedSlug = generateArticleSlug(data.en.title || data.te.title);
+      baseSlug = await resolveUniqueArticleSlug(supabase, generatedSlug);
 
       const { data: inserted, error: insertError } = await supabase
         .from("articles")
@@ -823,7 +891,7 @@ export async function saveOwnerArticleAction(
       if (insertError || !inserted) {
         return {
           status: "error",
-          message: insertError?.message || "Unable to create article.",
+          message: formatAdminError(insertError, "Unable to create article."),
         };
       }
 
@@ -846,7 +914,7 @@ export async function saveOwnerArticleAction(
       if (fetchError || !existing) {
         return {
           status: "error",
-          message: fetchError?.message || "Article not found.",
+          message: formatAdminError(fetchError, "Article not found."),
         };
       }
 
@@ -900,9 +968,10 @@ export async function saveOwnerArticleAction(
       if (updateError || !updatedArticle) {
         return {
           status: "error",
-          message:
-            updateError?.message ||
-            "Unable to update article. Zero records were modified.",
+          message: formatAdminError(
+            updateError,
+            "Unable to update article. Zero records were modified."
+          ),
         };
       }
 
@@ -925,10 +994,16 @@ export async function saveOwnerArticleAction(
       data.te.summary ||
       data.te.content
     ) {
+      const safeTeSlug = await resolveUniqueTranslationSlug(
+        supabase,
+        "te",
+        existingTeSlug || `${baseSlug}-te`,
+        articleId
+      );
       translationsToUpsert.push({
         article_id: articleId,
         locale: "te",
-        slug: existingTeSlug || `${baseSlug}-te`,
+        slug: safeTeSlug,
         title: data.te.title || data.en.title,
         subtitle: data.te.subtitle || null,
         summary: data.te.summary || null,
@@ -942,10 +1017,16 @@ export async function saveOwnerArticleAction(
       data.en.summary ||
       data.en.content
     ) {
+      const safeEnSlug = await resolveUniqueTranslationSlug(
+        supabase,
+        "en",
+        existingEnSlug || `${baseSlug}-en`,
+        articleId
+      );
       translationsToUpsert.push({
         article_id: articleId,
         locale: "en",
-        slug: existingEnSlug || `${baseSlug}-en`,
+        slug: safeEnSlug,
         title: data.en.title || data.te.title,
         subtitle: data.en.subtitle || null,
         summary: data.en.summary || null,
@@ -962,9 +1043,10 @@ export async function saveOwnerArticleAction(
       if (transError || !savedTranslations || savedTranslations.length === 0) {
         return {
           status: "error",
-          message:
-            transError?.message ||
-            "Unable to save article translations.",
+          message: formatAdminError(
+            transError,
+            "Unable to save article translations."
+          ),
         };
       }
     }
@@ -1038,6 +1120,9 @@ export async function saveOwnerArticleAction(
             : "Article draft saved.",
     };
   } catch (err) {
+    if (isNextRedirectError(err)) {
+      throw err;
+    }
     console.error("[admin/saveOwnerArticleAction] Unexpected error:", err);
     return {
       status: "error",

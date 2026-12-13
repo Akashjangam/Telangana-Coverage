@@ -246,16 +246,19 @@ export async function POST(request: NextRequest) {
 
       const { data: mediaRow, error: mediaInsertError } = await supabase
         .from("media")
-        .insert({
-          uploader_id: user.id,
-          file_name: fileName,
-          storage_path: publicId,
-          public_url: url,
-          mime_type: mimeType,
-          size_bytes: sizeBytes,
-          width,
-          height,
-        })
+        .upsert(
+          {
+            uploader_id: user.id,
+            file_name: fileName,
+            storage_path: publicId,
+            public_url: url,
+            mime_type: mimeType,
+            size_bytes: sizeBytes,
+            width,
+            height,
+          },
+          { onConflict: "storage_path" }
+        )
         .select("id")
         .single();
 
@@ -392,16 +395,19 @@ export async function POST(request: NextRequest) {
 
     const { data: mediaRow, error: mediaInsertError } = await supabase
       .from("media")
-      .insert({
-        uploader_id: user.id,
-        file_name: fileEntry.name,
-        storage_path: storagePath,
-        public_url: publicUrl,
-        mime_type: resolvedMimeType,
-        size_bytes: fileEntry.size,
-        width,
-        height,
-      })
+      .upsert(
+        {
+          uploader_id: user.id,
+          file_name: fileEntry.name,
+          storage_path: storagePath,
+          public_url: publicUrl,
+          mime_type: resolvedMimeType,
+          size_bytes: fileEntry.size,
+          width,
+          height,
+        },
+        { onConflict: "storage_path" }
+      )
       .select("id")
       .single();
 

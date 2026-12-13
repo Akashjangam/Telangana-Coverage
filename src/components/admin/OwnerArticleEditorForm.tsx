@@ -103,9 +103,36 @@ export function OwnerArticleEditorForm({
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
+    needsRefresh?: boolean;
   } | null>(null);
 
   const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeUrl);
+
+  function renderBanner() {
+    if (!banner) return null;
+    return (
+      <div
+        role="status"
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3 rounded border px-4 py-3 text-sm font-medium",
+          banner.type === "success"
+            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+            : "border-[#C8102E]/40 bg-[#C8102E]/10 text-[#C8102E]"
+        )}
+      >
+        <span>{banner.text}</span>
+        {banner.needsRefresh && (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="shrink-0 rounded bg-[#121212] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C8102E]"
+          >
+            Refresh Page
+          </button>
+        )}
+      </div>
+    );
+  }
 
   async function handleFeaturedUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -214,9 +241,21 @@ export function OwnerArticleEditorForm({
           router.refresh();
         }
       } catch (err) {
+        const rawMessage = formatAdminError(err, "Unable to save article.");
+        const lower = rawMessage.toLowerCase();
+        const isDeploymentSkew =
+          lower.includes("failed to find server action") ||
+          lower.includes("unexpected response") ||
+          lower.includes("server action") ||
+          lower.includes("chunkloaderror") ||
+          lower.includes("409");
+
         setBanner({
           type: "error",
-          text: formatAdminError(err, "Unable to save article."),
+          text: isDeploymentSkew
+            ? "A new version was deployed or the request conflicted—please copy any unsaved text and click Refresh Page before saving again."
+            : rawMessage,
+          needsRefresh: isDeploymentSkew,
         });
       }
     });
@@ -296,19 +335,7 @@ export function OwnerArticleEditorForm({
 
   return (
     <div className="space-y-6">
-      {banner && (
-        <div
-          role="status"
-          className={cn(
-            "rounded border px-4 py-3 text-sm font-medium",
-            banner.type === "success"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-              : "border-[#C8102E]/40 bg-[#C8102E]/10 text-[#C8102E]"
-          )}
-        >
-          {banner.text}
-        </div>
-      )}
+      {renderBanner()}
 
       <div className="space-y-5 rounded border border-zinc-200 bg-white p-5">
         <h2 className="border-b border-zinc-200 pb-3">
@@ -544,19 +571,7 @@ export function OwnerArticleEditorForm({
       </div>
 
       {/* Bottom Status Feedback */}
-      {banner && (
-        <div
-          role="status"
-          className={cn(
-            "rounded border px-4 py-3 text-sm font-medium",
-            banner.type === "success"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-              : "border-[#C8102E]/40 bg-[#C8102E]/10 text-[#C8102E]"
-          )}
-        >
-          {banner.text}
-        </div>
-      )}
+      {renderBanner()}
 
       {/* Owner Save & Publish Controls */}
       <div className="flex flex-wrap items-center justify-end gap-3 rounded border border-zinc-200 bg-white p-4">
