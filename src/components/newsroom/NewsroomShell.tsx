@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -28,7 +29,6 @@ export function NewsroomShell({
   portalTitle,
   roleLabel,
   sidebarLabel,
-  brandNameEn = "TELANGANA COVERAGE",
   brandNameTe = "తెలంగాణ కవరేజ్",
   dashboardHref,
   profile,
@@ -37,9 +37,6 @@ export function NewsroomShell({
   children,
 }: NewsroomShellProps) {
   const pathname = usePathname();
-
-  const normalizedEn = brandNameEn.trim() || "TELANGANA COVERAGE";
-  const isDefaultSplit = normalizedEn.toUpperCase() === "TELANGANA COVERAGE";
 
   const activeHref = navItems.reduce<string | null>((best, item) => {
     const matches =
@@ -66,24 +63,27 @@ export function NewsroomShell({
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <Link
               href={dashboardHref}
-              className="flex min-w-0 items-center gap-2.5 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
+              className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
             >
-              <span className="inline-block h-7 w-1 shrink-0 bg-[#C8102E]" />
-              <div className="min-w-0">
-                <span className="block truncate text-sm font-extrabold tracking-tight sm:text-base">
-                  {isDefaultSplit ? (
-                    <>
-                      <span className="text-[#C8102E]">TELANGANA</span> COVERAGE
-                    </>
-                  ) : (
-                    normalizedEn
-                  )}
+              <div className="shrink-0 rounded-sm bg-white px-2.5 py-1">
+                <Image
+                  src="/images/telangana-coverage-logo.png"
+                  alt="Telangana Coverage - తెలంగాణ కవరేజ్"
+                  width={220}
+                  height={68}
+                  priority
+                  className="h-8 w-auto object-contain sm:h-9"
+                />
+              </div>
+              <div className="hidden min-w-0 sm:block">
+                <span className="block truncate text-xs font-extrabold uppercase tracking-wider text-white">
+                  {portalTitle}
                 </span>
                 <span
                   lang="te"
                   className="block truncate text-[11px] font-medium text-zinc-300"
                 >
-                  {brandNameTe} • {portalTitle}
+                  {brandNameTe}
                 </span>
               </div>
             </Link>

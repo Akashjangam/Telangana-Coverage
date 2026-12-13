@@ -1,6 +1,6 @@
 import { Mail, MapPin } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { MastheadLogo } from "@/components/layout/MastheadLogo";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { ScrollToTopButton } from "@/components/shared/ScrollToTopButton";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
@@ -64,14 +64,16 @@ export async function Footer({ locale, categories }: FooterProps) {
       <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         {/* Column 1: Brand Identity, Mission, Contact & Advertise With Us CTA */}
         <div className="space-y-4">
-          <Link href={`/${locale}`} className="inline-block">
-            <MastheadLogo
-              logoUrl={siteSettings.logoUrl}
-              brandNameEn={siteSettings.brandNameEn}
-              brandNameTe={siteSettings.brandNameTe}
-              locale={locale}
-              align="left"
-              theme="dark"
+          <Link
+            href={`/${locale}`}
+            className="inline-flex items-center rounded-sm bg-white px-3 py-1.5 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
+          >
+            <Image
+              src="/images/telangana-coverage-logo.png"
+              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
+              width={280}
+              height={86}
+              className="h-11 w-auto object-contain sm:h-12"
             />
           </Link>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu, Search, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
@@ -108,20 +109,17 @@ export function MobileNavDrawer({
           {/* Slide-out Panel */}
           <div className="relative z-10 flex h-full w-[86vw] max-w-sm flex-col overflow-x-hidden overflow-y-auto bg-tc-white text-tc-black shadow-xl">
             {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-tc-border bg-tc-black px-4 py-3.5 text-tc-white">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold tracking-tight">
-                  {brandNameEn.toUpperCase() === "TELANGANA COVERAGE" ? (
-                    <>
-                      <span className="text-tc-red">TELANGANA</span> COVERAGE
-                    </>
-                  ) : (
-                    brandNameEn
-                  )}
-                </p>
-                <p className="truncate text-[11px] text-zinc-300">
-                  {brandNameTe}
-                </p>
+            <div className="flex items-center justify-between border-b border-tc-border bg-tc-black px-4 py-3 text-tc-white">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="shrink-0 rounded-sm bg-white px-2 py-1">
+                  <Image
+                    src="/images/telangana-coverage-logo.png"
+                    alt={`${brandNameEn} - ${brandNameTe}`}
+                    width={180}
+                    height={55}
+                    className="h-7 w-auto object-contain"
+                  />
+                </div>
               </div>
               <button
                 ref={closeButtonRef}

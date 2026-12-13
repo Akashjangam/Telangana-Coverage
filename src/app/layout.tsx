@@ -16,10 +16,37 @@ const notoSansTelugu = Noto_Sans_Telugu({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+  "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Telangana Coverage | తెలంగాణ కవరేజ్",
   description:
     "Bilingual news portal and editorial newsroom covering all 33 districts of Telangana.",
+  icons: {
+    icon: "/images/telangana-coverage-logo.png",
+    shortcut: "/images/telangana-coverage-logo.png",
+    apple: "/images/telangana-coverage-logo.png",
+  },
+  openGraph: {
+    title: "Telangana Coverage | తెలంగాణ కవరేజ్",
+    description:
+      "Bilingual news portal and editorial newsroom covering all 33 districts of Telangana.",
+    images: [
+      {
+        url: "/images/telangana-coverage-logo.png",
+        width: 1200,
+        height: 630,
+        alt: "Telangana Coverage - తెలంగాణ కవరేజ్",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/images/telangana-coverage-logo.png"],
+  },
 };
 
 export default async function RootLayout({

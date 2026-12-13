@@ -1,8 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { DistrictBar } from "@/components/layout/DistrictBar";
 import { HeaderCategoryNav } from "@/components/layout/HeaderCategoryNav";
 import { HeaderSearchBar } from "@/components/layout/HeaderSearchBar";
-import { MastheadLogo } from "@/components/layout/MastheadLogo";
 import { MobileNavDrawer } from "@/components/layout/MobileNavDrawer";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
@@ -85,13 +85,13 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
             href={`/${locale}`}
             className="flex min-w-0 flex-1 items-center rounded md:flex-initial focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
-            <MastheadLogo
-              logoUrl={siteSettings.logoUrl}
-              brandNameEn={siteSettings.brandNameEn}
-              brandNameTe={siteSettings.brandNameTe}
-              locale={locale}
-              align="left"
-              theme="light"
+            <Image
+              src="/images/telangana-coverage-logo.png"
+              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
+              width={360}
+              height={110}
+              priority
+              className="h-12 w-auto object-contain sm:h-14 md:h-16"
             />
           </Link>
 

@@ -83,7 +83,9 @@ export async function generateMetadata({
     openGraph: {
       title: article.seoTitle || article.title,
       description: article.seoDescription || article.summary || undefined,
-      images: article.featuredImageUrl ? [article.featuredImageUrl] : undefined,
+      images: article.featuredImageUrl
+        ? [article.featuredImageUrl]
+        : ["/images/telangana-coverage-logo.png"],
       type: "article",
     },
   };

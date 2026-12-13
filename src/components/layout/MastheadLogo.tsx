@@ -57,8 +57,11 @@ export function MastheadLogo({
   const [imageError, setImageError] = useState(false);
   const isTelugu = locale === "te";
   const isDarkTheme = theme === "dark";
-  const canRenderLogoImage = isValidLogoImageUrl(logoUrl);
-  const showLogoImage = Boolean(canRenderLogoImage && logoUrl && !imageError);
+  const effectiveLogoUrl = logoUrl || "/images/telangana-coverage-logo.png";
+  const canRenderLogoImage = isValidLogoImageUrl(effectiveLogoUrl);
+  const showLogoImage = Boolean(
+    canRenderLogoImage && effectiveLogoUrl && !imageError
+  );
 
   const normalizedEn = brandNameEn.trim() || "TELANGANA COVERAGE";
   const isDefaultSplit = normalizedEn.toUpperCase() === "TELANGANA COVERAGE";
@@ -73,14 +76,17 @@ export function MastheadLogo({
     >
       {showLogoImage ? (
         <Image
-          src={logoUrl!}
+          src={effectiveLogoUrl}
           alt={`${normalizedEn} (${brandNameTe})`}
           width={240}
           height={64}
           unoptimized
           priority
           onError={() => setImageError(true)}
-          className="h-9 w-auto max-w-[180px] object-contain sm:h-12 sm:max-w-[240px]"
+          className={cn(
+            "h-10 w-auto max-w-[200px] object-contain sm:h-12 sm:max-w-[240px]",
+            isDarkTheme && "rounded-sm bg-white px-2 py-1"
+          )}
         />
       ) : isDefaultSplit ? (
         <span

@@ -26,7 +26,7 @@ export function PortalStructuredData({
     ? siteSettings.logoUrl.startsWith("http")
       ? siteSettings.logoUrl
       : `${siteUrl}${siteSettings.logoUrl}`
-    : null;
+    : `${siteUrl}/images/telangana-coverage-logo.png`;
 
   const sameAs = Array.from(
     new Set(

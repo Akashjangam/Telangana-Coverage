@@ -1,9 +1,9 @@
 "use client";
 
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
-import { MastheadLogo } from "@/components/layout/MastheadLogo";
 import {
   ownerLoginFormAction,
   reporterLoginFormAction,
@@ -32,8 +32,6 @@ export function LoginForm({
   title,
   subtitle,
   notice,
-  logoUrl = null,
-  brandNameEn = "TELANGANA COVERAGE",
   brandNameTe = "తెలంగాణ కవరేజ్",
 }: LoginFormProps) {
   const action =
@@ -127,15 +125,18 @@ export function LoginForm({
         {/* Editorial Masthead Header */}
         <div className="border-b border-zinc-200 bg-white px-6 py-5 text-center">
           <Link href="/te" className="inline-flex justify-center">
-            <MastheadLogo
-              logoUrl={logoUrl}
-              brandNameEn={brandNameEn}
-              brandNameTe={brandNameTe}
-              locale="en"
-              align="center"
-              theme="light"
+            <Image
+              src="/images/telangana-coverage-logo.png"
+              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
+              width={260}
+              height={80}
+              priority
+              className="mx-auto h-14 w-auto object-contain"
             />
           </Link>
+          <p className="mt-1.5 text-[11px] font-semibold text-zinc-600">
+            {brandNameTe} • Independent Digital News
+          </p>
           <div className="mt-3">
             <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-[#F4F4F5] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#121212]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#C8102E]" />
