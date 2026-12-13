@@ -101,13 +101,13 @@ export default async function AdminApprovalReviewPage({
               <h2 className="mb-3 border-l-4 border-[#C8102E] pl-3 text-xs font-bold uppercase tracking-wide text-[#121212]">
                 Featured Image
               </h2>
-              <div className="relative aspect-video overflow-hidden rounded border border-zinc-200 bg-[#F4F4F5]">
+              <div className="relative aspect-video overflow-hidden rounded border border-zinc-200 bg-[#F8F9FA]">
                 <Image
                   src={detail.featuredImageUrl}
                   alt={detail.en?.title || detail.te?.title || "Featured image"}
                   fill
                   unoptimized
-                  className="object-cover"
+                  className="object-contain p-1"
                 />
               </div>
             </div>
@@ -138,14 +138,14 @@ export default async function AdminApprovalReviewPage({
                 {detail.galleryMedia.map((media) => (
                   <div
                     key={media.id}
-                    className="relative aspect-video overflow-hidden rounded border border-zinc-200 bg-[#F4F4F5]"
+                    className="relative aspect-video overflow-hidden rounded border border-zinc-200 bg-[#F8F9FA]"
                   >
                     <Image
                       src={media.public_url}
                       alt={media.file_name}
                       fill
                       unoptimized
-                      className="object-cover"
+                      className="object-contain p-1"
                     />
                   </div>
                 ))}

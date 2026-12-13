@@ -32,7 +32,12 @@ import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
 import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { formatIstDateTime } from "@/lib/utils/date";
-import { isExternalHttpUrl, isVideoMediaUrl } from "@/lib/utils/media";
+import {
+  BRAND_FALLBACK_LOGO_SRC,
+  isExternalHttpUrl,
+  isFallbackLogoUrl,
+  isVideoMediaUrl,
+} from "@/lib/utils/media";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
@@ -332,15 +337,28 @@ export default async function ArticleDetailPage({
                   className="aspect-video w-full"
                 />
               </div>
+            ) : isFallbackLogoUrl(article.featuredImageUrl) ? (
+              <div className="mt-4 flex items-center justify-center overflow-hidden rounded-md border border-tc-border bg-white p-6 sm:p-10">
+                <Image
+                  src={BRAND_FALLBACK_LOGO_SRC}
+                  alt={article.title}
+                  width={480}
+                  height={160}
+                  unoptimized
+                  className="mx-auto h-auto max-h-[180px] w-auto max-w-full object-contain"
+                  priority
+                />
+              </div>
             ) : (
-              <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-md border border-tc-border bg-tc-surface">
+              <div className="mt-4 overflow-hidden rounded-md border border-tc-border bg-[#F8F9FA]">
                 <Image
                   src={article.featuredImageUrl}
                   alt={article.title}
-                  fill
+                  width={1200}
+                  height={800}
                   unoptimized={isExternalHttpUrl(article.featuredImageUrl)}
                   sizes="(max-width: 1024px) 100vw, 66vw"
-                  className="object-cover"
+                  className="mx-auto h-auto max-h-[580px] w-full bg-[#F8F9FA] object-contain"
                   priority
                 />
               </div>

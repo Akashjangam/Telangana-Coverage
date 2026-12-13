@@ -547,7 +547,7 @@ export function ArticleEditorForm({
                     alt="Featured preview"
                     fill
                     unoptimized
-                    className="object-cover"
+                    className="object-contain p-1"
                   />
                 )}
                 {!isReadOnly && (
@@ -663,7 +663,7 @@ export function ArticleEditorForm({
                         alt={item.fileName}
                         fill
                         unoptimized
-                        className="object-cover"
+                        className="object-contain p-1"
                       />
                     )}
                     {!isReadOnly && (
@@ -903,22 +903,23 @@ export function ArticleEditorForm({
               )}
 
               {featuredImageUrl && (
-                <div className="relative aspect-video w-full overflow-hidden rounded border border-zinc-200 bg-[#F4F4F5]">
+                <div className="overflow-hidden rounded border border-zinc-200 bg-[#F8F9FA]">
                   {isVideoMediaUrl(featuredImageUrl) ? (
                     <video
                       controls
                       playsInline
                       preload="metadata"
                       src={featuredImageUrl}
-                      className="h-full w-full bg-black object-cover"
+                      className="aspect-video w-full bg-black object-contain"
                     />
                   ) : (
                     <Image
                       src={featuredImageUrl}
                       alt={previewData.title || "Featured"}
-                      fill
+                      width={1200}
+                      height={800}
                       unoptimized
-                      className="object-cover"
+                      className="mx-auto h-auto max-h-[420px] w-full bg-[#F8F9FA] object-contain"
                     />
                   )}
                 </div>

@@ -9,8 +9,10 @@ import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import {
+  BRAND_FALLBACK_LOGO_SRC,
   getCloudinaryVideoPosterUrl,
   isExternalHttpUrl,
+  isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
 
@@ -110,44 +112,65 @@ export function MainNewsCarousel({
                 const displaySrc = isVideo
                   ? getCloudinaryVideoPosterUrl(rawUrl)
                   : rawUrl;
-                if (displaySrc) {
+                const hasRealPhoto =
+                  Boolean(displaySrc) && !isFallbackLogoUrl(displaySrc);
+
+                if (hasRealPhoto && displaySrc) {
                   return (
-                    <Image
-                      src={displaySrc}
-                      alt={activeSlide.title}
-                      fill
-                      unoptimized={isExternalHttpUrl(displaySrc)}
-                      sizes="(max-width: 1024px) 100vw, 66vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      priority={safeIndex === 0}
-                    />
+                    <>
+                      <Image
+                        src={displaySrc}
+                        alt={activeSlide.title}
+                        fill
+                        unoptimized={isExternalHttpUrl(displaySrc)}
+                        sizes="(max-width: 1024px) 100vw, 66vw"
+                        className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                        priority={safeIndex === 0}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10"
+                      />
+                    </>
                   );
                 }
                 if (isVideo && rawUrl) {
                   return (
-                    <video
-                      muted
-                      playsInline
-                      preload="metadata"
-                      src={rawUrl}
-                      className="h-full w-full object-cover"
-                    />
+                    <>
+                      <video
+                        muted
+                        playsInline
+                        preload="metadata"
+                        src={rawUrl}
+                        className="h-full w-full object-cover"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10"
+                      />
+                    </>
                   );
                 }
                 return (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 via-[#121212] to-black">
-                    <span className="text-lg font-extrabold tracking-wide text-white/40 sm:text-2xl">
-                      {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
-                    </span>
-                  </div>
+                  <>
+                    <div className="flex h-full w-full items-center justify-center bg-[#FFFFFF] px-6 pt-5 pb-24 sm:px-10 sm:pt-7 sm:pb-28">
+                      <Image
+                        src={BRAND_FALLBACK_LOGO_SRC}
+                        alt={activeSlide.title}
+                        width={420}
+                        height={130}
+                        unoptimized
+                        priority={safeIndex === 0}
+                        className="h-auto max-h-full w-auto max-w-[85%] object-contain"
+                      />
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/95 via-black/75 to-transparent sm:h-40"
+                    />
+                  </>
                 );
               })()}
-
-              {/* Bottom Dark Gradient Overlay */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/10"
-              />
 
               {/* Overlaid Meta + Headline + 2-Line Summary */}
               <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5">

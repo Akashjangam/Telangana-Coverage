@@ -1,5 +1,18 @@
 const VIDEO_EXTENSION_RE = /\.(mp4|webm|mov|m4v)(\?.*|#.*)?$/i;
 
+export const BRAND_FALLBACK_LOGO_SRC = "/images/telangana-coverage-logo.png";
+
+export function isFallbackLogoUrl(url: string | null | undefined): boolean {
+  const trimmed = url?.trim();
+  if (!trimmed) return true;
+  const lower = trimmed.toLowerCase();
+  return (
+    lower === BRAND_FALLBACK_LOGO_SRC ||
+    lower.includes("telangana-coverage-logo") ||
+    lower.includes("placeholder")
+  );
+}
+
 export function isExternalHttpUrl(url: string | null | undefined): boolean {
   const trimmed = url?.trim();
   if (!trimmed) return false;

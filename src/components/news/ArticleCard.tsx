@@ -5,8 +5,10 @@ import { ShareButtons } from "@/components/shared/ShareButtons";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import {
+  BRAND_FALLBACK_LOGO_SRC,
   getCloudinaryVideoPosterUrl,
   isExternalHttpUrl,
+  isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
 
@@ -47,6 +49,8 @@ export function ArticleCard({
   const featureThumbUrl = isVideoFeature
     ? getCloudinaryVideoPosterUrl(rawMediaUrl)
     : rawMediaUrl;
+  const hasRealPhoto =
+    Boolean(featureThumbUrl) && !isFallbackLogoUrl(featureThumbUrl);
 
   const timestamp = formatRelativeIstTime(article.publishedAt, article.locale);
 
@@ -59,15 +63,22 @@ export function ArticleCard({
         )}
       >
         <Link href={href} className="block">
-          <div className="relative aspect-video w-full overflow-hidden border-b border-tc-border bg-tc-surface">
-            {featureThumbUrl ? (
+          <div
+            className={cn(
+              "relative aspect-video w-full overflow-hidden border-b border-tc-border",
+              hasRealPhoto || (isVideoFeature && rawMediaUrl)
+                ? "bg-tc-surface"
+                : "bg-white"
+            )}
+          >
+            {hasRealPhoto && featureThumbUrl ? (
               <Image
                 src={featureThumbUrl}
                 alt={article.title}
                 fill
                 unoptimized={isExternalHttpUrl(featureThumbUrl)}
                 sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
                 priority
               />
             ) : isVideoFeature && rawMediaUrl ? (
@@ -79,9 +90,15 @@ export function ArticleCard({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-sm font-medium text-tc-ink-muted">
-                {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
-              </div>
+              <Image
+                src={BRAND_FALLBACK_LOGO_SRC}
+                alt={article.title}
+                fill
+                unoptimized
+                sizes="(max-width: 1024px) 100vw, 66vw"
+                className="object-contain p-6 sm:p-10"
+                priority
+              />
             )}
             {article.isBreaking && (
               <span className="absolute left-3 top-3 rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase text-tc-white">
@@ -156,24 +173,38 @@ export function ArticleCard({
         {(featureThumbUrl || (isVideoFeature && rawMediaUrl)) && (
           <Link
             href={href}
-            className="relative h-14 w-20 shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface"
+            className={cn(
+              "relative h-14 w-20 shrink-0 overflow-hidden rounded border border-tc-border",
+              hasRealPhoto || (isVideoFeature && rawMediaUrl)
+                ? "bg-tc-surface"
+                : "bg-white"
+            )}
           >
-            {featureThumbUrl ? (
+            {hasRealPhoto && featureThumbUrl ? (
               <Image
                 src={featureThumbUrl}
                 alt={article.title}
                 fill
                 unoptimized={isExternalHttpUrl(featureThumbUrl)}
                 sizes="80px"
-                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
               />
-            ) : (
+            ) : isVideoFeature && rawMediaUrl ? (
               <video
                 muted
                 playsInline
                 preload="metadata"
-                src={rawMediaUrl!}
+                src={rawMediaUrl}
                 className="h-full w-full object-cover"
+              />
+            ) : (
+              <Image
+                src={BRAND_FALLBACK_LOGO_SRC}
+                alt={article.title}
+                fill
+                unoptimized
+                sizes="80px"
+                className="object-contain p-1.5"
               />
             )}
           </Link>
@@ -213,16 +244,21 @@ export function ArticleCard({
       >
         <Link
           href={href}
-          className="relative aspect-video w-full overflow-hidden border-b border-zinc-200 bg-[#F4F4F5]"
+          className={cn(
+            "relative aspect-video w-full overflow-hidden border-b border-zinc-200",
+            hasRealPhoto || (isVideoFeature && rawMediaUrl)
+              ? "bg-[#F4F4F5]"
+              : "bg-white"
+          )}
         >
-          {featureThumbUrl ? (
+          {hasRealPhoto && featureThumbUrl ? (
             <Image
               src={featureThumbUrl}
               alt={article.title}
               fill
               unoptimized={isExternalHttpUrl(featureThumbUrl)}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
             />
           ) : isVideoFeature && rawMediaUrl ? (
             <video
@@ -233,9 +269,14 @@ export function ArticleCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-bold text-zinc-600">
-              {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
-            </div>
+            <Image
+              src={BRAND_FALLBACK_LOGO_SRC}
+              alt={article.title}
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
+              className="object-contain p-6"
+            />
           )}
           {article.isBreaking && (
             <span className="absolute left-2 top-2 rounded bg-[#C8102E] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -290,16 +331,21 @@ export function ArticleCard({
     >
       <Link
         href={href}
-        className="relative m-2 h-20 w-28 shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface sm:m-0 sm:h-auto sm:min-h-[112px] sm:w-44 sm:rounded-none sm:border-0 sm:border-r"
+        className={cn(
+          "relative m-2 h-20 w-28 shrink-0 overflow-hidden rounded border border-tc-border sm:m-0 sm:h-auto sm:min-h-[112px] sm:w-44 sm:rounded-none sm:border-0 sm:border-r",
+          hasRealPhoto || (isVideoFeature && rawMediaUrl)
+            ? "bg-tc-surface"
+            : "bg-white"
+        )}
       >
-        {featureThumbUrl ? (
+        {hasRealPhoto && featureThumbUrl ? (
           <Image
             src={featureThumbUrl}
             alt={article.title}
             fill
             unoptimized={isExternalHttpUrl(featureThumbUrl)}
             sizes="(max-width: 640px) 112px, 176px"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
           />
         ) : isVideoFeature && rawMediaUrl ? (
           <video
@@ -310,9 +356,14 @@ export function ArticleCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center px-2 text-center text-[10px] font-bold text-tc-ink-muted">
-            {isTelugu ? "తెలంగాణ కవరేజ్" : "TELANGANA COVERAGE"}
-          </div>
+          <Image
+            src={BRAND_FALLBACK_LOGO_SRC}
+            alt={article.title}
+            fill
+            unoptimized
+            sizes="(max-width: 640px) 112px, 176px"
+            className="object-contain p-2.5 sm:p-4"
+          />
         )}
       </Link>
 

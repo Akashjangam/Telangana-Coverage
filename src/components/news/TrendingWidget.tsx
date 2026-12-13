@@ -5,8 +5,10 @@ import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import {
+  BRAND_FALLBACK_LOGO_SRC,
   getCloudinaryVideoPosterUrl,
   isExternalHttpUrl,
+  isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
 
@@ -75,7 +77,7 @@ export function TrendingWidget({
             <li key={article.id} className="group flex items-start gap-3 p-3">
               <Link
                 href={href}
-                className="relative h-[54px] w-[72px] shrink-0 overflow-hidden rounded border border-tc-border bg-tc-surface"
+                className="relative h-[54px] w-[72px] shrink-0 overflow-hidden rounded border border-tc-border bg-white"
               >
                 {(() => {
                   const rawUrl = article.featuredImageUrl;
@@ -83,7 +85,7 @@ export function TrendingWidget({
                   const displaySrc = isVideo
                     ? getCloudinaryVideoPosterUrl(rawUrl)
                     : rawUrl;
-                  if (displaySrc) {
+                  if (displaySrc && !isFallbackLogoUrl(displaySrc)) {
                     return (
                       <Image
                         src={displaySrc}
@@ -91,7 +93,7 @@ export function TrendingWidget({
                         fill
                         unoptimized={isExternalHttpUrl(displaySrc)}
                         sizes="72px"
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
                       />
                     );
                   }
@@ -107,9 +109,14 @@ export function TrendingWidget({
                     );
                   }
                   return (
-                    <div className="flex h-full w-full items-center justify-center bg-tc-surface px-1 text-center text-[9px] font-bold text-tc-ink-muted">
-                      {isTelugu ? "వార్త" : "NEWS"}
-                    </div>
+                    <Image
+                      src={BRAND_FALLBACK_LOGO_SRC}
+                      alt={article.title}
+                      fill
+                      unoptimized
+                      sizes="72px"
+                      className="object-contain p-1.5"
+                    />
                   );
                 })()}
 

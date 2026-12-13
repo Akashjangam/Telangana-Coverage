@@ -4,7 +4,12 @@ import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { Locale } from "@/i18n/config";
-import { isExternalHttpUrl, isVideoMediaUrl } from "@/lib/utils/media";
+import {
+  BRAND_FALLBACK_LOGO_SRC,
+  isExternalHttpUrl,
+  isFallbackLogoUrl,
+  isVideoMediaUrl,
+} from "@/lib/utils/media";
 
 export interface GalleryLightboxItem {
   id: string;
@@ -90,15 +95,27 @@ export function ArticleGalleryLightbox({
                     ? `ఫోటో పెద్దదిగా చూడండి: ${resolvedAlt}`
                     : `View photo full screen: ${resolvedAlt}`
                 }
-                className="group relative block aspect-video w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
+                className={
+                  isFallbackLogoUrl(item.publicUrl)
+                    ? "group relative block aspect-video w-full overflow-hidden bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
+                    : "group relative block aspect-video w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
+                }
               >
                 <Image
-                  src={item.publicUrl}
+                  src={
+                    isFallbackLogoUrl(item.publicUrl)
+                      ? BRAND_FALLBACK_LOGO_SRC
+                      : item.publicUrl
+                  }
                   alt={resolvedAlt}
                   fill
                   unoptimized={isExternalHttpUrl(item.publicUrl)}
                   sizes="(max-width: 640px) 100vw, 33vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  className={
+                    isFallbackLogoUrl(item.publicUrl)
+                      ? "object-contain p-4"
+                      : "object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                  }
                 />
                 <span
                   aria-hidden="true"

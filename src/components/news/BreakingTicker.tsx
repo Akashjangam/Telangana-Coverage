@@ -9,6 +9,7 @@ import type { Locale } from "@/i18n/config";
 import {
   getCloudinaryVideoPosterUrl,
   isExternalHttpUrl,
+  isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
 
@@ -27,10 +28,11 @@ function TickerItemNode({
   const thumbSrc = isVideoMediaUrl(item.thumbnailUrl)
     ? getCloudinaryVideoPosterUrl(item.thumbnailUrl)
     : item.thumbnailUrl;
+  const isFallbackThumb = isFallbackLogoUrl(thumbSrc);
 
   const inner = (
     <>
-      {thumbSrc ? (
+      {thumbSrc && !isFallbackThumb ? (
         <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-zinc-100">
           <Image
             src={thumbSrc}
@@ -38,7 +40,18 @@ function TickerItemNode({
             fill
             unoptimized={isExternalHttpUrl(thumbSrc)}
             sizes="28px"
-            className="object-cover"
+            className="object-cover object-top"
+          />
+        </span>
+      ) : thumbSrc ? (
+        <span className="relative h-7 w-10 shrink-0 overflow-hidden rounded-xs border border-zinc-200 bg-white">
+          <Image
+            src={thumbSrc}
+            alt=""
+            fill
+            unoptimized
+            sizes="40px"
+            className="object-contain p-0.5"
           />
         </span>
       ) : (

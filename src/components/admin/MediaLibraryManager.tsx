@@ -181,7 +181,7 @@ export function MediaLibraryManager({
                     alt={item.alt_text_en || item.file_name}
                     fill
                     unoptimized
-                    className="object-cover"
+                    className="object-contain p-1"
                   />
                 )}
               </div>

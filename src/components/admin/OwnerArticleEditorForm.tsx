@@ -385,7 +385,7 @@ export function OwnerArticleEditorForm({
                     alt="Featured preview"
                     fill
                     unoptimized
-                    className="object-cover"
+                    className="object-contain p-1"
                   />
                 )}
                 <button
@@ -480,7 +480,7 @@ export function OwnerArticleEditorForm({
                         alt={item.fileName}
                         fill
                         unoptimized
-                        className="object-cover"
+                        className="object-contain p-1"
                       />
                     )}
                     <button
