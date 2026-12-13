@@ -362,7 +362,9 @@ export async function POST(request: NextRequest) {
 
     const folder = isAdBanner
       ? "telangana-coverage/ad-banners"
-      : `telangana-coverage/news-media/${user.id}`;
+      : requestedFolder === "avatars"
+        ? `telangana-coverage/avatars/${user.id}`
+        : `telangana-coverage/news-media/${user.id}`;
     try {
       const uploadResult = await uploadMediaBufferToCloudinary(fileBuffer, {
         folder,

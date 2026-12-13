@@ -151,7 +151,7 @@ type DirectUploadOutcome =
 
 async function tryDirectCloudinaryUpload(
   file: File,
-  folder?: "news-media" | "ad-banners"
+  folder?: "news-media" | "ad-banners" | "avatars"
 ): Promise<DirectUploadOutcome> {
   const isVideo = detectIsVideoFile(file);
   const resourceType: "image" | "video" = isVideo ? "video" : "image";
@@ -291,7 +291,10 @@ async function tryDirectCloudinaryUpload(
  */
 export async function uploadMediaViaApi(
   file: File,
-  options?: { folder?: "news-media" | "ad-banners"; allowVideo?: boolean }
+  options?: {
+    folder?: "news-media" | "ad-banners" | "avatars";
+    allowVideo?: boolean;
+  }
 ): Promise<UploadClientResult> {
   const allowVideo = options?.allowVideo ?? options?.folder !== "ad-banners";
   const validationError = validateClientMediaFile(file, { allowVideo });

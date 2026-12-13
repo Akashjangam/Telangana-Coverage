@@ -14,14 +14,15 @@ import {
 import { ArticleReaderControls } from "@/components/news/ArticleReaderControls";
 import { AuthorAttributionCard } from "@/components/news/AuthorAttributionCard";
 import { TrendingWidget } from "@/components/news/TrendingWidget";
-import { ShareButtons } from "@/components/shared/ShareButtons";
-import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import { AdSlot } from "@/components/shared/AdSlot";
+import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import {
   LanguageSwitcher,
   RegisterAlternateRoute,
 } from "@/components/shared/LanguageSwitcher";
+import { ShareButtons } from "@/components/shared/ShareButtons";
+import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import {
   getArticleBySlug,
   getHomepageData,
@@ -31,6 +32,7 @@ import {
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
 import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
+import { resolveArticleByline } from "@/lib/utils/author";
 import { formatIstDateTime } from "@/lib/utils/date";
 import {
   BRAND_FALLBACK_LOGO_SRC,
@@ -146,13 +148,12 @@ export default async function ArticleDetailPage({
       ? article.district.name_te
       : article.district.name_en
     : null;
-  const reporterName = article.author
-    ? isTelugu && article.author.full_name_te
-      ? article.author.full_name_te
-      : article.author.full_name
-    : isTelugu
-      ? "తెలంగాణ కవరేజ్ డెస్క్"
-      : "Telangana Coverage Desk";
+  const byline = resolveArticleByline(
+    article.author,
+    article.district,
+    locale
+  );
+  const reporterName = byline.displayName;
 
   const alternateHref = alternateSlug
     ? `/${alternateLocale}/news/${alternateSlug}`
@@ -310,7 +311,15 @@ export default async function ArticleDetailPage({
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-            <span className="font-semibold text-tc-black">{reporterName}</span>
+            <span className="inline-flex items-center gap-2 font-semibold text-tc-black">
+              <AuthorAvatar
+                name={reporterName}
+                avatarUrl={byline.avatarUrl}
+                initials={byline.initials}
+                size="sm"
+              />
+              <span>{reporterName}</span>
+            </span>
             <span>•</span>
             <time dateTime={article.publishedAt}>
               {formatIstDateTime(article.publishedAt, locale)}
@@ -427,9 +436,10 @@ export default async function ArticleDetailPage({
           {/* Author / Reporter Attribution Card */}
           <AuthorAttributionCard
             name={reporterName}
-            avatarUrl={article.author?.avatar_url ?? null}
-            hasCustomAuthor={Boolean(article.author)}
-            districtName={districtName}
+            avatarUrl={byline.avatarUrl}
+            initials={byline.initials}
+            roleLine={byline.roleLine}
+            bio={article.author?.bio ?? null}
             locale={locale}
           />
 

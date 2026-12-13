@@ -120,6 +120,13 @@ export const reporterProfileSchema = z.object({
     .trim()
     .min(2, "Full name must be at least 2 characters.")
     .max(120, "Full name must be 120 characters or fewer."),
+  full_name_te: z
+    .string()
+    .trim()
+    .max(120, "Telugu name must be 120 characters or fewer.")
+    .optional()
+    .or(z.literal("")),
+  avatar_url: optionalUrlOrPath.optional().default(""),
   phone: z
     .string()
     .trim()

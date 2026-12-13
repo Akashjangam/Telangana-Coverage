@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { PublishedArticle } from "@/data/articles";
+import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
 import { ResponsiveNewsImage } from "@/components/shared/ResponsiveNewsImage";
 import { ShareButtons } from "@/components/shared/ShareButtons";
+import { resolveArticleByline } from "@/lib/utils/author";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import {
@@ -35,13 +37,12 @@ export function ArticleCard({
       ? article.district.name_te
       : article.district.name_en
     : null;
-  const reporterName = article.author
-    ? isTelugu && article.author.full_name_te
-      ? article.author.full_name_te
-      : article.author.full_name
-    : isTelugu
-      ? "తెలంగాణ కవరేజ్ డెస్క్"
-      : "Telangana Coverage Desk";
+  const byline = resolveArticleByline(
+    article.author,
+    article.district,
+    article.locale
+  );
+  const reporterName = byline.displayName;
   const rawMediaUrl = article.featuredImageUrl;
   const isVideoFeature = isVideoMediaUrl(rawMediaUrl);
   const featureThumbUrl = isVideoFeature
@@ -131,8 +132,14 @@ export function ArticleCard({
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-tc-border/70 pt-2.5 text-xs text-zinc-600">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="truncate font-semibold text-tc-ink-muted">
-                {reporterName}
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-tc-ink-muted">
+                <AuthorAvatar
+                  name={reporterName}
+                  avatarUrl={byline.avatarUrl}
+                  initials={byline.initials}
+                  size="xs"
+                />
+                <span className="truncate">{reporterName}</span>
               </span>
               <span>•</span>
               <time dateTime={article.publishedAt} className="shrink-0">
@@ -289,6 +296,19 @@ export function ArticleCard({
               {timestamp}
             </time>
           </div>
+
+          <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <AuthorAvatar
+              name={reporterName}
+              avatarUrl={byline.avatarUrl}
+              initials={byline.initials}
+              size="xs"
+              className="h-4 w-4 text-[8px]"
+            />
+            <span className="truncate font-medium text-tc-ink-muted">
+              {reporterName}
+            </span>
+          </div>
         </div>
       </article>
     );
@@ -369,8 +389,14 @@ export function ArticleCard({
 
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="truncate font-medium text-tc-ink-muted">
-              {reporterName}
+            <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-tc-ink-muted">
+              <AuthorAvatar
+                name={reporterName}
+                avatarUrl={byline.avatarUrl}
+                initials={byline.initials}
+                size="xs"
+              />
+              <span className="truncate">{reporterName}</span>
             </span>
             <span>•</span>
             <time dateTime={article.publishedAt} className="shrink-0">

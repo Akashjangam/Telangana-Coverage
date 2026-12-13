@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireActiveReporter } from "@/lib/auth/guards";
+import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import {
   getEditorialPriorityMeta,
   priorityToArticleFlags,
@@ -357,6 +358,8 @@ export async function updateReporterProfileAction(
 
   const parsed = reporterProfileSchema.safeParse({
     full_name: String(formData.get("full_name") ?? ""),
+    full_name_te: String(formData.get("full_name_te") ?? ""),
+    avatar_url: String(formData.get("avatar_url") ?? ""),
     phone: String(formData.get("phone") ?? ""),
     bio: String(formData.get("bio") ?? ""),
   });
@@ -372,24 +375,35 @@ export async function updateReporterProfileAction(
 
   try {
     const supabase = await createClient();
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("profiles")
       .update({
         full_name: parsed.data.full_name,
+        full_name_te: parsed.data.full_name_te || null,
+        avatar_url: parsed.data.avatar_url || null,
         phone: parsed.data.phone || null,
         bio: parsed.data.bio || null,
       })
-      .eq("id", profile.id);
+      .eq("id", profile.id)
+      .select("id")
+      .single();
 
-    if (error) {
+    if (error || !updated) {
       return {
         status: "error",
-        message: error.message || "Unable to update profile.",
+        message: error?.message || "Unable to update profile.",
       };
     }
 
+    invalidatePublicTag(CACHE_TAGS.articles);
     revalidatePath("/reporter/profile");
     revalidatePath("/reporter/dashboard");
+    revalidatePath("/admin/reporters");
+    revalidatePath("/te", "layout");
+    revalidatePath("/en", "layout");
+    revalidatePath("/te");
+    revalidatePath("/en");
+    revalidatePath("/[locale]/news/[slug]", "page");
 
     return {
       status: "success",

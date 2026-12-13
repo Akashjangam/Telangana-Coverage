@@ -2,7 +2,14 @@
 
 import { Check, Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   createReporterAccountAction,
@@ -11,6 +18,7 @@ import {
 } from "@/lib/admin/governance-actions";
 import type { AdminReporterSummary } from "@/lib/admin/governance-queries";
 import { cn } from "@/lib/utils/cn";
+import { uploadMediaViaApi } from "@/lib/utils/upload-client";
 import type { District } from "@/types/database";
 
 interface ReportersManagerProps {
@@ -43,6 +51,9 @@ export function ReportersManager({
 
   // Inline edit state
   const [editName, setEditName] = useState("");
+  const [editNameTe, setEditNameTe] = useState("");
+  const [editAvatarUrl, setEditAvatarUrl] = useState("");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [editPhone, setEditPhone] = useState("");
   const [editDistrictId, setEditDistrictId] = useState("");
   const [editActive, setEditActive] = useState(true);
@@ -185,19 +196,58 @@ export function ReportersManager({
   function startEditing(item: AdminReporterSummary) {
     setEditingReporterId(item.profile.id);
     setEditName(item.profile.full_name);
+    setEditNameTe(item.profile.full_name_te ?? "");
+    setEditAvatarUrl(item.profile.avatar_url ?? "");
     setEditPhone(item.profile.phone ?? "");
     setEditDistrictId(item.profile.assigned_district_id ?? "");
     setEditActive(item.profile.is_active);
     setBanner(null);
   }
 
+  async function handleEditAvatarUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setBanner(null);
+    setUploadingAvatar(true);
+    try {
+      const uploaded = await uploadMediaViaApi(file, {
+        folder: "avatars",
+        allowVideo: false,
+      });
+      if (!uploaded.ok) {
+        setBanner({ type: "error", text: uploaded.error });
+        return;
+      }
+      setEditAvatarUrl(uploaded.url);
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: formatAdminError(err, "Unable to upload reporter photo."),
+      });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
   function handleSaveEdit(reporterId: string) {
+    if (uploadingAvatar) {
+      setBanner({
+        type: "error",
+        text: "Please wait for photo upload to finish before saving.",
+      });
+      return;
+    }
+
     setBanner(null);
     startTransition(async () => {
       try {
         const result = await updateReporterAccountAction({
           reporterId,
           fullName: editName,
+          fullNameTe: editNameTe,
+          avatarUrl: editAvatarUrl,
           assignedDistrictId: editDistrictId,
           phone: editPhone,
           isActive: editActive,
@@ -302,13 +352,55 @@ export function ReportersManager({
                     <tr key={item.profile.id} className="hover:bg-zinc-50">
                       <td className="px-4 py-3">
                         {isEditing ? (
-                          <div className="space-y-1.5">
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2.5">
+                              <AuthorAvatar
+                                name={editName || item.profile.full_name}
+                                avatarUrl={editAvatarUrl}
+                                size="sm"
+                                className="h-9 w-9 text-xs"
+                              />
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <label className="cursor-pointer rounded bg-[#121212] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#C8102E]">
+                                  {uploadingAvatar
+                                    ? "Uploading..."
+                                    : editAvatarUrl
+                                      ? "Replace Photo"
+                                      : "Upload Photo"}
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                                    disabled={uploadingAvatar || isPending}
+                                    onChange={handleEditAvatarUpload}
+                                    className="hidden"
+                                  />
+                                </label>
+                                {editAvatarUrl && (
+                                  <button
+                                    type="button"
+                                    disabled={uploadingAvatar || isPending}
+                                    onClick={() => setEditAvatarUrl("")}
+                                    className="rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-bold text-[#121212] hover:border-[#C8102E] hover:text-[#C8102E]"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                             <input
                               type="text"
                               value={editName}
                               onChange={(e) => setEditName(e.target.value)}
                               className="w-full rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
-                              placeholder="Full name"
+                              placeholder="Full name (English)"
+                            />
+                            <input
+                              type="text"
+                              lang="te"
+                              value={editNameTe}
+                              onChange={(e) => setEditNameTe(e.target.value)}
+                              className="w-full rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
+                              placeholder="Telugu name (తెలుగు పేరు)"
                             />
                             <input
                               type="tel"
@@ -319,17 +411,28 @@ export function ReportersManager({
                             />
                           </div>
                         ) : (
-                          <>
-                            <p className="font-semibold text-[#121212]">
-                              {item.profile.full_name}
-                            </p>
-                            <p className="text-xs text-zinc-500">
-                              {item.profile.email}
-                              {item.profile.phone
-                                ? ` • ${item.profile.phone}`
-                                : ""}
-                            </p>
-                          </>
+                          <div className="flex items-center gap-3">
+                            <AuthorAvatar
+                              name={item.profile.full_name}
+                              avatarUrl={item.profile.avatar_url}
+                              size="sm"
+                              className="h-9 w-9 text-xs"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[#121212]">
+                                {item.profile.full_name}
+                                {item.profile.full_name_te
+                                  ? ` (${item.profile.full_name_te})`
+                                  : ""}
+                              </p>
+                              <p className="text-xs text-zinc-500">
+                                {item.profile.email}
+                                {item.profile.phone
+                                  ? ` • ${item.profile.phone}`
+                                  : ""}
+                              </p>
+                            </div>
+                          </div>
                         )}
                       </td>
 
@@ -392,11 +495,11 @@ export function ReportersManager({
                           <div className="flex justify-end gap-2">
                             <button
                               type="button"
-                              disabled={isPending}
+                              disabled={isPending || uploadingAvatar}
                               onClick={() => handleSaveEdit(item.profile.id)}
                               className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white disabled:opacity-50"
                             >
-                              Save
+                              {uploadingAvatar ? "Uploading..." : "Save"}
                             </button>
                             <button
                               type="button"

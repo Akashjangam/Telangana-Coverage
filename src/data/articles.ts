@@ -8,9 +8,10 @@ import {
 } from "@/data/taxonomy";
 import type { Locale } from "@/i18n/config";
 import { CACHE_TAGS } from "@/lib/cache/tags";
+import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isFallbackLogoUrl } from "@/lib/utils/media";
-import type { MediaItem } from "@/types/database";
+import type { MediaItem, UserRole } from "@/types/database";
 
 export interface ArticleCategoryInfo {
   id: string;
@@ -31,6 +32,9 @@ export interface ArticleAuthorInfo {
   full_name: string;
   full_name_te: string | null;
   avatar_url: string | null;
+  role?: UserRole | null;
+  bio?: string | null;
+  assigned_district?: ArticleDistrictInfo | null;
 }
 
 export interface PublishedArticle {
@@ -123,6 +127,7 @@ interface RawTranslationRow {
 interface RawArticleRow {
   id: string;
   slug: string;
+  author_id?: string | null;
   featured_image_url: string | null;
   youtube_video_id?: string | null;
   is_breaking: boolean;
@@ -138,9 +143,20 @@ interface RawArticleRow {
   article_translations: RawTranslationRow[] | null;
 }
 
+interface RawPublicAuthorRow {
+  id: string;
+  full_name: string;
+  full_name_te: string | null;
+  avatar_url: string | null;
+  role: UserRole | null;
+  bio: string | null;
+  assigned_district_id: string | null;
+}
+
 const ARTICLE_SELECT = `
   id,
   slug,
+  author_id,
   featured_image_url,
   youtube_video_id,
   is_breaking,
@@ -166,7 +182,9 @@ const ARTICLE_SELECT = `
     id,
     full_name,
     full_name_te,
-    avatar_url
+    avatar_url,
+    role,
+    bio
   ),
   article_translations!inner (
     locale,
@@ -185,9 +203,83 @@ function pickSingle<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
+async function fetchPublicAuthorsMap(
+  rows: RawArticleRow[]
+): Promise<Map<string, ArticleAuthorInfo>> {
+  const map = new Map<string, ArticleAuthorInfo>();
+  const authorIds = Array.from(
+    new Set(
+      rows
+        .map((r) => r.author_id?.trim() || pickSingle(r.author)?.id || "")
+        .filter((id) => id.length > 0)
+    )
+  );
+
+  if (authorIds.length === 0) {
+    return map;
+  }
+
+  let rawProfiles: RawPublicAuthorRow[] = [];
+
+  try {
+    if (isServiceRoleConfigured()) {
+      const adminClient = createAdminClient();
+      const { data } = await adminClient
+        .from("profiles")
+        .select(
+          "id, full_name, full_name_te, avatar_url, role, bio, assigned_district_id"
+        )
+        .in("id", authorIds);
+      if (data) {
+        rawProfiles = data as RawPublicAuthorRow[];
+      }
+    } else {
+      const publicClient = createPublicClient();
+      const { data, error } = await publicClient.rpc(
+        "get_public_author_bylines",
+        { p_author_ids: authorIds }
+      );
+      if (!error && data) {
+        rawProfiles = data as RawPublicAuthorRow[];
+      }
+    }
+  } catch {
+    // Non-blocking fallback to row.author
+  }
+
+  if (rawProfiles.length === 0) {
+    return map;
+  }
+
+  const districts = await getActiveDistricts();
+  const districtById = new Map<string, ArticleDistrictInfo>(
+    districts.map((d) => [
+      d.id,
+      { id: d.id, slug: d.slug, name_en: d.name_en, name_te: d.name_te },
+    ])
+  );
+
+  for (const p of rawProfiles) {
+    map.set(p.id, {
+      id: p.id,
+      full_name: p.full_name,
+      full_name_te: p.full_name_te,
+      avatar_url: p.avatar_url,
+      role: p.role,
+      bio: p.bio,
+      assigned_district: p.assigned_district_id
+        ? (districtById.get(p.assigned_district_id) ?? null)
+        : null,
+    });
+  }
+
+  return map;
+}
+
 function mapRawArticle(
   row: RawArticleRow,
-  locale: Locale
+  locale: Locale,
+  authorsMap?: Map<string, ArticleAuthorInfo>
 ): PublishedArticle | null {
   const category = pickSingle(row.category);
   const translation = row.article_translations?.find(
@@ -199,6 +291,10 @@ function mapRawArticle(
   }
 
   const rawFeaturedImage = row.featured_image_url?.trim() || null;
+  const resolvedAuthorId = row.author_id?.trim() || pickSingle(row.author)?.id;
+  const author =
+    (resolvedAuthorId && authorsMap?.get(resolvedAuthorId)) ||
+    pickSingle(row.author);
 
   return {
     id: row.id,
@@ -222,7 +318,7 @@ function mapRawArticle(
     publishedAt: row.published_at ?? row.created_at,
     category,
     district: pickSingle(row.district),
-    author: pickSingle(row.author),
+    author,
   };
 }
 
@@ -271,8 +367,10 @@ const fetchHomepageDataCached = unstable_cache(
         return emptyResult;
       }
 
-      const mapped = (data as unknown as RawArticleRow[])
-        .map((row) => mapRawArticle(row, locale))
+      const rawRows = data as unknown as RawArticleRow[];
+      const authorsMap = await fetchPublicAuthorsMap(rawRows);
+      const mapped = rawRows
+        .map((row) => mapRawArticle(row, locale, authorsMap))
         .filter((item): item is PublishedArticle => item !== null);
 
       if (mapped.length === 0) {
@@ -380,8 +478,10 @@ const fetchTrendingArticlesCached = unstable_cache(
         return [];
       }
 
-      return (data as unknown as RawArticleRow[])
-        .map((row) => mapRawArticle(row, locale))
+      const rawRows = data as unknown as RawArticleRow[];
+      const authorsMap = await fetchPublicAuthorsMap(rawRows);
+      return rawRows
+        .map((row) => mapRawArticle(row, locale, authorsMap))
         .filter((item): item is PublishedArticle => item !== null);
     } catch {
       return [];
@@ -494,8 +594,10 @@ async function queryPaginatedArticles({
       return emptyResult;
     }
 
-    const articles = (data as unknown as RawArticleRow[])
-      .map((row) => mapRawArticle(row, locale))
+    const rawRows = data as unknown as RawArticleRow[];
+    const authorsMap = await fetchPublicAuthorsMap(rawRows);
+    const articles = rawRows
+      .map((row) => mapRawArticle(row, locale, authorsMap))
       .filter((item): item is PublishedArticle => item !== null);
 
     const totalCount = count ?? articles.length;
@@ -572,6 +674,7 @@ const fetchArticleBySlugCached = unstable_cache(
           `
           id,
           slug,
+          author_id,
           featured_image_url,
           youtube_video_id,
           is_breaking,
@@ -597,7 +700,9 @@ const fetchArticleBySlugCached = unstable_cache(
             id,
             full_name,
             full_name_te,
-            avatar_url
+            avatar_url,
+            role,
+            bio
           ),
           article_translations (
             locale,
@@ -627,7 +732,8 @@ const fetchArticleBySlugCached = unstable_cache(
       }
 
       const raw = data as unknown as RawArticleRow;
-      const article = mapRawArticle(raw, locale);
+      const singleAuthorsMap = await fetchPublicAuthorsMap([raw]);
+      const article = mapRawArticle(raw, locale, singleAuthorsMap);
 
       if (!article) {
         return null;
@@ -675,16 +781,21 @@ const fetchArticleBySlugCached = unstable_cache(
         (item) => item.public_url !== article.featuredImageUrl
       );
 
-      const relatedArticles = (
-        (relatedRes.data as unknown as RawArticleRow[] | null) ?? []
-      )
-        .map((row) => mapRawArticle(row, locale))
+      const relatedRaw =
+        (relatedRes.data as unknown as RawArticleRow[] | null) ?? [];
+      const districtRaw =
+        (districtRes.data as unknown as RawArticleRow[] | null) ?? [];
+      const secondaryAuthorsMap = await fetchPublicAuthorsMap([
+        ...relatedRaw,
+        ...districtRaw,
+      ]);
+
+      const relatedArticles = relatedRaw
+        .map((row) => mapRawArticle(row, locale, secondaryAuthorsMap))
         .filter((item): item is PublishedArticle => item !== null);
 
-      const districtArticles = (
-        (districtRes.data as unknown as RawArticleRow[] | null) ?? []
-      )
-        .map((row) => mapRawArticle(row, locale))
+      const districtArticles = districtRaw
+        .map((row) => mapRawArticle(row, locale, secondaryAuthorsMap))
         .filter((item): item is PublishedArticle => item !== null);
 
       return {

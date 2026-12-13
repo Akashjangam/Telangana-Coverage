@@ -57,6 +57,20 @@ const updateReporterSchema = z.object({
     .trim()
     .min(2, "Full name must be at least 2 characters.")
     .max(120),
+  fullNameTe: z.string().trim().max(120).optional().default(""),
+  avatarUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) =>
+        val === "" ||
+        val.startsWith("https://") ||
+        val.startsWith("http://") ||
+        val.startsWith("/"),
+      "Avatar must be a valid http(s) URL or relative path."
+    )
+    .optional()
+    .default(""),
   assignedDistrictId: optionalUuid.optional().default(""),
   phone: z.string().trim().max(20).optional().default(""),
   isActive: z.boolean(),
@@ -133,9 +147,17 @@ function revalidateGovernancePaths() {
 }
 
 function revalidateReporterPaths() {
+  invalidatePublicTag(CACHE_TAGS.articles);
   revalidatePath("/admin/dashboard");
   revalidatePath("/admin/reporters");
   revalidatePath("/admin/audit-logs");
+  revalidatePath("/reporter/profile");
+  revalidatePath("/reporter/dashboard");
+  revalidatePath("/te", "layout");
+  revalidatePath("/en", "layout");
+  revalidatePath("/te");
+  revalidatePath("/en");
+  revalidatePath("/[locale]/news/[slug]", "page");
 }
 
 function isEmailAlreadyExistsError(
@@ -503,6 +525,8 @@ export async function createReporterAccountAction(input: {
 export async function updateReporterAccountAction(input: {
   reporterId: string;
   fullName: string;
+  fullNameTe?: string;
+  avatarUrl?: string;
   assignedDistrictId?: string;
   phone?: string;
   isActive: boolean;
@@ -518,10 +542,19 @@ export async function updateReporterAccountAction(input: {
     };
   }
 
-  const { reporterId, fullName, assignedDistrictId, phone, isActive } =
-    parsed.data;
+  const {
+    reporterId,
+    fullName,
+    fullNameTe,
+    avatarUrl,
+    assignedDistrictId,
+    phone,
+    isActive,
+  } = parsed.data;
   const resolvedDistrictId = assignedDistrictId ? assignedDistrictId : null;
   const resolvedPhone = phone ? phone : null;
+  const resolvedFullNameTe = fullNameTe ? fullNameTe : null;
+  const resolvedAvatarUrl = avatarUrl ? avatarUrl : null;
 
   if (!isServiceRoleConfigured()) {
     return {
@@ -589,25 +622,29 @@ export async function updateReporterAccountAction(input: {
       };
     }
 
-    const { error: updateError } = await adminClient
+    const { data: updatedProfile, error: updateError } = await adminClient
       .from("profiles")
       .update({
         full_name: fullName,
+        full_name_te: resolvedFullNameTe,
+        avatar_url: resolvedAvatarUrl,
         assigned_district_id: resolvedDistrictId,
         phone: resolvedPhone,
         is_active: isActive,
       })
       .eq("id", reporterId)
-      .eq("role", "reporter");
+      .eq("role", "reporter")
+      .select("id")
+      .single();
 
-    if (updateError) {
+    if (updateError || !updatedProfile) {
       console.error(
         "[admin/updateReporterAccountAction] Profile update failed:",
         updateError
       );
       return {
         status: "error",
-        message: updateError.message || "Unable to update reporter profile.",
+        message: updateError?.message || "Unable to update reporter profile.",
       };
     }
 

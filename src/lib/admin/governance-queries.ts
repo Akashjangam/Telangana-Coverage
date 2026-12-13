@@ -1,3 +1,4 @@
+import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, District, MediaItem, Profile } from "@/types/database";
 
@@ -42,7 +43,9 @@ export async function getAdminReportersData(): Promise<{
   districts: District[];
 }> {
   try {
-    const supabase = await createClient();
+    const supabase = isServiceRoleConfigured()
+      ? createAdminClient()
+      : await createClient();
     const [profilesRes, districtsRes, articlesRes] = await Promise.all([
       supabase
         .from("profiles")
@@ -114,7 +117,9 @@ export async function getAdminCategoriesData(): Promise<
   AdminCategoryWithCount[]
 > {
   try {
-    const supabase = await createClient();
+    const supabase = isServiceRoleConfigured()
+      ? createAdminClient()
+      : await createClient();
     const [categoriesRes, articlesRes] = await Promise.all([
       supabase
         .from("categories")
@@ -145,7 +150,9 @@ export async function getAdminCategoriesData(): Promise<
 
 export async function getAdminDistrictsData(): Promise<AdminDistrictWithCount[]> {
   try {
-    const supabase = await createClient();
+    const supabase = isServiceRoleConfigured()
+      ? createAdminClient()
+      : await createClient();
     const [districtsRes, articlesRes] = await Promise.all([
       supabase
         .from("districts")
@@ -180,7 +187,9 @@ export async function getAdminMediaLibrary(
   searchQuery?: string
 ): Promise<AdminMediaListItem[]> {
   try {
-    const supabase = await createClient();
+    const supabase = isServiceRoleConfigured()
+      ? createAdminClient()
+      : await createClient();
     let query = supabase
       .from("media")
       .select(
@@ -229,7 +238,9 @@ export async function getAdminAuditLogs(
   limit = 100
 ): Promise<AdminAuditLogRow[]> {
   try {
-    const supabase = await createClient();
+    const supabase = isServiceRoleConfigured()
+      ? createAdminClient()
+      : await createClient();
     const { data, error } = await supabase
       .from("audit_logs")
       .select(

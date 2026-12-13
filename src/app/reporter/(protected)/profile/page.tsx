@@ -57,6 +57,8 @@ export default async function ReporterProfilePage() {
 
       <ProfileEditForm
         initialFullName={profile.full_name}
+        initialFullNameTe={profile.full_name_te ?? ""}
+        initialAvatarUrl={profile.avatar_url ?? ""}
         initialPhone={profile.phone ?? ""}
         initialBio={profile.bio ?? ""}
       />

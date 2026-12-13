@@ -101,7 +101,9 @@ export async function POST(request: NextRequest) {
     const folder =
       requestedFolder === "ad-banners" && profile.role === "owner"
         ? "telangana-coverage/ad-banners"
-        : `telangana-coverage/news-media/${user.id}`;
+        : requestedFolder === "avatars"
+          ? `telangana-coverage/avatars/${user.id}`
+          : `telangana-coverage/news-media/${user.id}`;
 
     const payload = createCloudinaryUploadConfig(folder, resourceType);
     return NextResponse.json(payload);
