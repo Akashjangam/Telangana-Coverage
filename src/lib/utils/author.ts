@@ -5,6 +5,7 @@ export interface PublicBylineAuthor {
   id: string;
   full_name: string;
   full_name_te: string | null;
+  designation?: string | null;
   avatar_url: string | null;
   role?: UserRole | null;
   bio?: string | null;
@@ -77,11 +78,21 @@ export function resolveArticleByline(
       : effectiveDistrict.name_en
     : null;
 
+  const customDesignation = author?.designation?.trim() || "";
+
   let roleLine: string;
   if (!hasCustomAuthor) {
     roleLine = isTelugu
       ? "ఎడిటోరియల్ డెస్క్ • తెలంగాణ కవరేజ్"
       : "Editorial Desk • Telangana Coverage";
+  } else if (customDesignation) {
+    const scopeLabel =
+      author?.role === "owner" || !districtLabel
+        ? isTelugu
+          ? "తెలంగాణ కవరేజ్"
+          : "Telangana Coverage"
+        : districtLabel;
+    roleLine = `${customDesignation} • ${scopeLabel}`;
   } else if (author?.role === "owner") {
     roleLine = isTelugu
       ? "ఎడిటర్ • తెలంగాణ కవరేజ్"

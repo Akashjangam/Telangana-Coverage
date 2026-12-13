@@ -31,6 +31,7 @@ export interface ArticleAuthorInfo {
   id: string;
   full_name: string;
   full_name_te: string | null;
+  designation?: string | null;
   avatar_url: string | null;
   role?: UserRole | null;
   bio?: string | null;
@@ -147,6 +148,7 @@ interface RawPublicAuthorRow {
   id: string;
   full_name: string;
   full_name_te: string | null;
+  designation?: string | null;
   avatar_url: string | null;
   role: UserRole | null;
   bio: string | null;
@@ -224,14 +226,25 @@ async function fetchPublicAuthorsMap(
   try {
     if (isServiceRoleConfigured()) {
       const adminClient = createAdminClient();
-      const { data } = await adminClient
+      const { data, error } = await adminClient
         .from("profiles")
         .select(
-          "id, full_name, full_name_te, avatar_url, role, bio, assigned_district_id"
+          "id, full_name, full_name_te, designation, avatar_url, role, bio, assigned_district_id"
         )
         .in("id", authorIds);
-      if (data) {
+      if (!error && data) {
         rawProfiles = data as RawPublicAuthorRow[];
+      } else if (error) {
+        // Fallback when profiles.designation migration has not run yet
+        const { data: fallbackData } = await adminClient
+          .from("profiles")
+          .select(
+            "id, full_name, full_name_te, avatar_url, role, bio, assigned_district_id"
+          )
+          .in("id", authorIds);
+        if (fallbackData) {
+          rawProfiles = fallbackData as RawPublicAuthorRow[];
+        }
       }
     } else {
       const publicClient = createPublicClient();
@@ -264,6 +277,7 @@ async function fetchPublicAuthorsMap(
       id: p.id,
       full_name: p.full_name,
       full_name_te: p.full_name_te,
+      designation: p.designation ?? null,
       avatar_url: p.avatar_url,
       role: p.role,
       bio: p.bio,

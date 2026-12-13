@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
 import { cn } from "@/lib/utils/cn";
 import type { Profile } from "@/types/database";
 
@@ -95,11 +96,21 @@ export function NewsroomShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <div className="hidden text-right lg:block">
-              <p className="text-xs font-semibold text-white">
-                {profile.full_name}
-              </p>
-              <p className="text-[11px] text-zinc-400">{profile.email}</p>
+            <div className="hidden items-center gap-2.5 lg:flex">
+              <div className="text-right">
+                <p className="text-xs font-semibold text-white">
+                  {profile.full_name}
+                </p>
+                <p className="text-[11px] text-zinc-400">
+                  {profile.designation?.trim() || profile.email}
+                </p>
+              </div>
+              <AuthorAvatar
+                name={profile.full_name}
+                avatarUrl={profile.avatar_url}
+                size="sm"
+                className="h-8 w-8 border-zinc-700 bg-zinc-800 text-xs text-white"
+              />
             </div>
 
             <Link
@@ -191,14 +202,24 @@ export function NewsroomShell({
             })}
           </nav>
 
-          <div className="border-t border-zinc-200 bg-[#F4F4F5] p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              Signed In As
-            </p>
-            <p className="mt-1 truncate text-sm font-bold text-[#121212]">
-              {profile.full_name}
-            </p>
-            <p className="truncate text-xs text-zinc-600">{profile.email}</p>
+          <div className="flex items-center gap-2.5 border-t border-zinc-200 bg-[#F4F4F5] p-4">
+            <AuthorAvatar
+              name={profile.full_name}
+              avatarUrl={profile.avatar_url}
+              size="sm"
+              className="h-9 w-9 border-zinc-300 bg-white text-xs text-[#C8102E]"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                Signed In As
+              </p>
+              <p className="truncate text-sm font-bold text-[#121212]">
+                {profile.full_name}
+              </p>
+              <p className="truncate text-xs text-zinc-600">
+                {profile.designation?.trim() || profile.email}
+              </p>
+            </div>
           </div>
         </aside>
 

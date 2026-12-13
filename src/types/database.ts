@@ -33,6 +33,7 @@ export interface Profile {
   email: string;
   full_name: string;
   full_name_te: string | null;
+  designation?: string | null;
   role: UserRole;
   avatar_url: string | null;
   bio: string | null;
