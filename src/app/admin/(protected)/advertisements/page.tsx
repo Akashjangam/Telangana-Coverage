@@ -6,5 +6,10 @@ export default async function AdminAdvertisementsPage() {
   await requireOwner();
   const { ads, errorMessage } = await getAdminAdvertisements();
 
-  return <AdvertisementsManager initialAds={ads} initialError={errorMessage} />;
+  return (
+    <AdvertisementsManager
+      initialAds={Array.isArray(ads) ? ads : []}
+      initialError={errorMessage}
+    />
+  );
 }

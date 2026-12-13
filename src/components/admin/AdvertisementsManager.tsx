@@ -2,7 +2,12 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import {
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   ADMIN_AD_PLACEMENTS,
@@ -16,7 +21,6 @@ import type { Advertisement } from "@/types/database";
 
 interface AdvertisementsManagerProps {
   initialAds?: Advertisement[];
-  ads?: Advertisement[];
   initialError?: string | null;
 }
 
@@ -85,14 +89,19 @@ function normalizePlacement(raw: string | null | undefined): AdminPlacement {
 
 export function AdvertisementsManager({
   initialAds,
-  ads,
   initialError = null,
 }: AdvertisementsManagerProps) {
-  const safeAds = Array.isArray(initialAds)
-    ? initialAds
-    : Array.isArray(ads)
-      ? ads
-      : [];
+  const safeInitialAds = Array.isArray(initialAds) ? initialAds : [];
+  const [ads, setAds] = useState<Advertisement[]>(safeInitialAds);
+  const [prevInitialAds, setPrevInitialAds] = useState<
+    Advertisement[] | undefined
+  >(initialAds);
+
+  if (initialAds !== prevInitialAds) {
+    setPrevInitialAds(initialAds);
+    setAds(safeInitialAds);
+  }
+
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -212,6 +221,15 @@ export function AdvertisementsManager({
           text: result.message,
         });
         if (result.status === "success") {
+          setAds((prev) =>
+            Array.isArray(prev)
+              ? prev.map((item) =>
+                  item.id === ad.id
+                    ? { ...item, is_active: !item.is_active }
+                    : item
+                )
+              : []
+          );
           router.refresh();
         }
       } catch (err) {
@@ -240,6 +258,9 @@ export function AdvertisementsManager({
           text: result.message,
         });
         if (result.status === "success") {
+          setAds((prev) =>
+            Array.isArray(prev) ? prev.filter((item) => item.id !== ad.id) : []
+          );
           if (editingId === ad.id) resetForm();
           router.refresh();
         }
@@ -341,9 +362,12 @@ export function AdvertisementsManager({
                 }
                 className="mt-1.5 w-full rounded border border-zinc-200 bg-white px-3 py-2 text-sm text-[#121212] focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
               >
-                {ADMIN_AD_PLACEMENTS.map((slot) => (
+                {(Array.isArray(ADMIN_AD_PLACEMENTS)
+                  ? ADMIN_AD_PLACEMENTS
+                  : []
+                ).map((slot) => (
                   <option key={slot} value={slot}>
-                    {PLACEMENT_LABELS[slot]}
+                    {PLACEMENT_LABELS[slot] ?? slot}
                   </option>
                 ))}
               </select>
@@ -444,7 +468,7 @@ export function AdvertisementsManager({
         {/* Live Banner Preview */}
         <div className="min-w-0 space-y-2 lg:col-span-5">
           <p className="text-xs font-bold uppercase tracking-wider text-zinc-600">
-            Live Banner Preview ({PLACEMENT_LABELS[placement]})
+            Live Banner Preview ({PLACEMENT_LABELS[placement] ?? placement})
           </p>
           <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded border border-dashed border-zinc-200 bg-[#F4F4F5]">
             {isRenderableImageSrc(bannerImageUrl) ? (
@@ -468,7 +492,7 @@ export function AdvertisementsManager({
 
       {/* Campaigns List */}
       <div className="overflow-hidden rounded border border-zinc-200 bg-white">
-        {safeAds.length > 0 ? (
+        {Array.isArray(ads) && ads.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-200 bg-[#F4F4F5] text-[11px] font-bold uppercase tracking-wider text-zinc-600">
@@ -481,7 +505,7 @@ export function AdvertisementsManager({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200">
-                {safeAds.map((ad) => {
+                {(Array.isArray(ads) ? ads : []).map((ad) => {
                   const normalizedSlot = normalizePlacement(ad.placement);
                   const safeImage = isRenderableImageSrc(ad.image_url)
                     ? (ad.image_url ?? "").trim()
