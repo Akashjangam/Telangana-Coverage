@@ -6,24 +6,27 @@ export function isFallbackLogoUrl(url: string | null | undefined): boolean {
   const trimmed = url?.trim();
   if (!trimmed) return true;
 
-  let target = trimmed.toLowerCase();
-  if (target.startsWith("http://") || target.startsWith("https://")) {
+  let pathname = trimmed.toLowerCase().split(/[?#]/)[0] || "";
+  if (pathname.startsWith("http://") || pathname.startsWith("https://")) {
     try {
-      const parsed = new URL(trimmed);
-      target = `${parsed.pathname}${parsed.search}`.toLowerCase();
+      pathname = new URL(trimmed).pathname.toLowerCase();
     } catch {
-      // Keep full lowercase string if URL parsing fails
+      // Keep stripped lowercase path if URL parsing fails
     }
   }
 
+  const filename = pathname.split("/").pop() || "";
+
   return (
-    target === BRAND_FALLBACK_LOGO_SRC ||
-    target.includes("telangana-coverage") ||
-    target.includes("telangana%20coverage") ||
-    target.includes("telangana coverage") ||
-    target.includes("telangana_coverage") ||
-    target.includes("logo") ||
-    target.includes("placeholder")
+    pathname === BRAND_FALLBACK_LOGO_SRC ||
+    pathname === "/images/telangana%20coverage.png" ||
+    pathname === "/images/telangana coverage.png" ||
+    pathname.endsWith("/telangana-coverage-logo.png") ||
+    filename === "telangana-coverage-logo.png" ||
+    filename === "telangana%20coverage.png" ||
+    filename === "telangana coverage.png" ||
+    filename.startsWith("placeholder") ||
+    pathname.includes("/placeholder.")
   );
 }
 
