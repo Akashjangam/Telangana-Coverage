@@ -112,3 +112,12 @@ body {
 [lang="te"] .font-extrabold {
   font-weight: 700;
 }
+
+/* Prevent text highlighting and mobile callout on protected public article content */
+.tc-article-protected,
+.tc-article-protected *:not(input):not(textarea):not(select):not([contenteditable="true"]):not([contenteditable=""]) {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

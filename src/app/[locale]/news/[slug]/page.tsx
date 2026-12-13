@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { SectionHeader } from "@/components/home/SectionHeader";
 import { ArticleBodyRenderer } from "@/components/news/ArticleBodyRenderer";
 import { ArticleCard } from "@/components/news/ArticleCard";
+import { ArticleCopyProtection } from "@/components/news/ArticleCopyProtection";
 import {
   ArticleGalleryLightbox,
   type GalleryLightboxItem,
@@ -300,15 +301,17 @@ export default async function ArticleDetailPage({
             )}
           </div>
 
-          <h1 className="mt-3 break-words text-2xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-3xl lg:text-4xl">
-            {article.title}
-          </h1>
+          <ArticleCopyProtection>
+            <h1 className="mt-3 break-words text-2xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-3xl lg:text-4xl">
+              {article.title}
+            </h1>
 
-          {article.subtitle && (
-            <p className="mt-2.5 text-base font-medium leading-relaxed text-tc-ink-muted sm:text-lg">
-              {article.subtitle}
-            </p>
-          )}
+            {article.subtitle && (
+              <p className="mt-2.5 text-base font-medium leading-relaxed text-tc-ink-muted sm:text-lg">
+                {article.subtitle}
+              </p>
+            )}
+          </ArticleCopyProtection>
 
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600">
             <span className="inline-flex items-center gap-2 font-semibold text-tc-black">
@@ -410,18 +413,20 @@ export default async function ArticleDetailPage({
             </div>
           )}
 
-          {article.summary && (
-            <div className="mt-5 rounded-r-md border-l-4 border-tc-red bg-tc-surface p-3.5 text-sm font-semibold text-tc-black sm:text-base">
-              {article.summary}
-            </div>
-          )}
+          <ArticleCopyProtection>
+            {article.summary && (
+              <div className="mt-5 rounded-r-md border-l-4 border-tc-red bg-tc-surface p-3.5 text-sm font-semibold text-tc-black sm:text-base">
+                {article.summary}
+              </div>
+            )}
 
-          <ArticleBodyRenderer
-            content={article.content}
-            locale={locale}
-            bodyId="article-body-content"
-            inArticleAd={<AdSlot placement="in_article" locale={locale} />}
-          />
+            <ArticleBodyRenderer
+              content={article.content}
+              locale={locale}
+              bodyId="article-body-content"
+              inArticleAd={<AdSlot placement="in_article" locale={locale} />}
+            />
+          </ArticleCopyProtection>
 
           {/* Article Media Gallery with Accessible Lightbox */}
           {lightboxItems.length > 0 && (
