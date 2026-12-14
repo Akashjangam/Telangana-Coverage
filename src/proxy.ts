@@ -23,6 +23,20 @@ function redirectWithCookies(
 }
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/manifest.json" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/icon" ||
+    pathname === "/apple-icon" ||
+    pathname === "/favicon.ico"
+  ) {
+    return NextResponse.next();
+  }
+
   const requestHeaders = new Headers(request.headers);
   const firstPathSegment = request.nextUrl.pathname.split("/")[1] ?? "";
   const isBackofficePath =
@@ -70,8 +84,6 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const { pathname } = request.nextUrl;
-
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     if (!user && pathname !== "/admin/login") {
       return redirectWithCookies(request, "/admin/login", supabaseResponse);
@@ -89,6 +101,11 @@ export async function proxy(request: NextRequest) {
   if (
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/manifest.json" ||
+    pathname === "/icon" ||
+    pathname === "/apple-icon" ||
+    pathname === "/favicon.ico" ||
     pathname === "/auth" ||
     pathname.startsWith("/auth/") ||
     pathname === "/api" ||
@@ -127,6 +144,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)",
   ],
 };

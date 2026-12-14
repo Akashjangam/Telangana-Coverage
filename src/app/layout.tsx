@@ -29,6 +29,7 @@ const defaultOgImage = buildSocialOpenGraphImage(
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  manifest: "/manifest.webmanifest",
   title: "Telangana Coverage | Latest News, 33 Districts & Live TV",
   description:
     "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Crime, Agriculture, Education, Jobs, and Live TV.",

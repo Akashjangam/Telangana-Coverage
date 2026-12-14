@@ -39,6 +39,7 @@ export async function generateMetadata({
 
   return {
     metadataBase: new URL(siteUrl),
+    manifest: "/manifest.webmanifest",
     alternates: {
       canonical: `/${locale}`,
       languages: {
