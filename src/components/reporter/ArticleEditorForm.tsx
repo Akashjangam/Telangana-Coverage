@@ -989,11 +989,17 @@ export function ArticleEditorForm({
                 </div>
               )}
 
-              {previewData.content.trim() ? (
+              {previewData.content.trim() || galleryMedia.length > 0 ? (
                 <ArticleBodyRenderer
                   content={previewData.content}
                   locale={previewLocale}
                   bodyId="reporter-preview-body"
+                  additionalMedia={galleryMedia.map((item) => ({
+                    id: item.id,
+                    publicUrl: item.url,
+                    alt: item.fileName,
+                    caption: null,
+                  }))}
                   className="mt-0 text-sm sm:text-base"
                 />
               ) : (

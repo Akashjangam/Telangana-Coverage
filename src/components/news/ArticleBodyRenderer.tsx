@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
 import {
+  extractEmbeddedMediaUrls,
   parseInlineMediaLine,
   type InlineMediaBlock,
 } from "@/lib/utils/article-media";
@@ -11,7 +12,16 @@ import {
   getCloudinaryVideoPosterUrl,
   isExternalHttpUrl,
   isFallbackLogoUrl,
+  isVideoMediaUrl,
 } from "@/lib/utils/media";
+import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
+
+export interface InArticleMediaItem {
+  id: string;
+  publicUrl: string;
+  alt?: string | null;
+  caption?: string | null;
+}
 
 type RichBlock =
   | { type: "heading"; level: 2 | 3; text: string }
@@ -27,6 +37,7 @@ interface ArticleBodyRendererProps {
   locale: Locale;
   bodyId?: string;
   inArticleAd?: ReactNode;
+  additionalMedia?: InArticleMediaItem[];
   className?: string;
 }
 
@@ -269,17 +280,209 @@ function parseRichBlocks(rawContent: string): RichBlock[] {
   return blocks;
 }
 
+function toInlineMediaBlock(item: InArticleMediaItem): InlineMediaBlock {
+  const url = item.publicUrl.trim();
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(url);
+  const isVideo = Boolean(youtubeEmbedUrl) || isVideoMediaUrl(url);
+  const caption = item.caption?.trim() || "";
+
+  if (isVideo) {
+    return {
+      type: "video",
+      url,
+      caption,
+      youtubeEmbedUrl,
+    };
+  }
+
+  return {
+    type: "image",
+    url,
+    caption,
+  };
+}
+
+function renderMediaFigure(
+  media: InlineMediaBlock,
+  isTelugu: boolean,
+  altOverride?: string | null
+): ReactNode {
+  if (media.type === "video") {
+    return (
+      <figure className="my-5 overflow-hidden rounded-lg border border-tc-border bg-tc-surface">
+        {media.youtubeEmbedUrl ? (
+          <div className="aspect-video w-full bg-tc-black">
+            <iframe
+              src={media.youtubeEmbedUrl}
+              title={
+                media.caption ||
+                altOverride?.trim() ||
+                (isTelugu ? "అంతర్నిర్మిత వీడియో" : "Embedded video")
+              }
+              className="h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <div className="aspect-video w-full bg-black">
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster={getCloudinaryVideoPosterUrl(media.url) ?? undefined}
+              src={media.url}
+              className="h-full w-full object-contain"
+            />
+          </div>
+        )}
+        {media.caption && (
+          <figcaption className="border-t border-tc-border bg-tc-surface px-3.5 py-2 text-xs font-medium text-tc-ink-muted">
+            {media.caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+
+  const resolvedAlt =
+    media.caption ||
+    altOverride?.trim() ||
+    (isTelugu ? "వార్తా చిత్రం" : "Article image");
+  const isFallback = isFallbackLogoUrl(media.url);
+
+  return (
+    <figure className="my-5 overflow-hidden rounded-lg border border-tc-border bg-[#F8F9FA]">
+      {isFallback ? (
+        <div className="flex items-center justify-center bg-white p-6">
+          <Image
+            src={BRAND_FALLBACK_LOGO_SRC}
+            alt={resolvedAlt}
+            width={480}
+            height={160}
+            unoptimized
+            className="mx-auto h-auto max-h-[180px] w-auto max-w-full object-contain"
+          />
+        </div>
+      ) : (
+        <Image
+          src={media.url}
+          alt={resolvedAlt}
+          width={1200}
+          height={800}
+          unoptimized={isExternalHttpUrl(media.url)}
+          sizes="(max-width: 1024px) 100vw, 66vw"
+          className="mx-auto h-auto max-h-[540px] w-full bg-[#F8F9FA] object-contain"
+        />
+      )}
+      {media.caption && (
+        <figcaption className="border-t border-tc-border bg-tc-surface px-3.5 py-2 text-xs font-medium text-tc-ink-muted">
+          {media.caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+/**
+ * Compute where to interleave remaining non-embedded additional media items
+ * cleanly between paragraphs/content blocks (never splitting a heading from its paragraph).
+ */
+function distributeAdditionalMedia(
+  blocks: RichBlock[],
+  mediaItems: InArticleMediaItem[]
+): {
+  afterBlockMap: Map<number, InArticleMediaItem[]>;
+  trailingItems: InArticleMediaItem[];
+} {
+  const afterBlockMap = new Map<number, InArticleMediaItem[]>();
+  if (mediaItems.length === 0) {
+    return { afterBlockMap, trailingItems: [] };
+  }
+
+  if (blocks.length === 0) {
+    return { afterBlockMap, trailingItems: mediaItems };
+  }
+
+  if (blocks.length === 1) {
+    afterBlockMap.set(0, mediaItems);
+    return { afterBlockMap, trailingItems: [] };
+  }
+
+  const eligibleMidSlots = blocks
+    .map((b, idx) => ({ b, idx }))
+    .filter(
+      ({ b, idx }) =>
+        idx < blocks.length - 1 &&
+        b.type !== "heading" &&
+        b.type !== "media"
+    )
+    .map(({ idx }) => idx);
+
+  if (eligibleMidSlots.length === 0) {
+    afterBlockMap.set(blocks.length - 1, mediaItems);
+    return { afterBlockMap, trailingItems: [] };
+  }
+
+  const L = eligibleMidSlots.length;
+  const k = Math.min(mediaItems.length, L);
+  const chosenSlots: number[] = [];
+
+  if (k === 1) {
+    chosenSlots.push(eligibleMidSlots[Math.min(1, L - 1)]);
+  } else {
+    for (let j = 0; j < k; j++) {
+      const slotPos = Math.floor(((j + 0.5) * L) / k);
+      chosenSlots.push(eligibleMidSlots[slotPos]);
+    }
+  }
+
+  for (let j = 0; j < k; j++) {
+    const slotIdx = chosenSlots[j];
+    const existing = afterBlockMap.get(slotIdx) ?? [];
+    existing.push(mediaItems[j]);
+    afterBlockMap.set(slotIdx, existing);
+  }
+
+  const overflow = mediaItems.slice(k);
+  if (overflow.length > 0) {
+    const lastSlot = eligibleMidSlots[L - 1];
+    const existing = afterBlockMap.get(lastSlot) ?? [];
+    existing.push(...overflow);
+    afterBlockMap.set(lastSlot, existing);
+  }
+
+  return { afterBlockMap, trailingItems: [] };
+}
+
 export function ArticleBodyRenderer({
   content,
   locale,
   bodyId = "article-body-content",
   inArticleAd,
+  additionalMedia = [],
   className,
 }: ArticleBodyRendererProps) {
   const blocks = parseRichBlocks(content);
   const isTelugu = locale === "te";
   const bodyLineHeight = isTelugu ? "leading-[1.85]" : "leading-[1.75]";
   const adAfterIndex = blocks.length > 1 ? 1 : 0;
+
+  const embeddedUrls = extractEmbeddedMediaUrls(content);
+  const seenAdditional = new Set<string>();
+  const filteredAdditionalMedia = additionalMedia.filter((item) => {
+    const cleanUrl = item.publicUrl?.trim();
+    if (!cleanUrl || embeddedUrls.has(cleanUrl) || seenAdditional.has(cleanUrl)) {
+      return false;
+    }
+    seenAdditional.add(cleanUrl);
+    return true;
+  });
+
+  const { afterBlockMap, trailingItems } = distributeAdditionalMedia(
+    blocks,
+    filteredAdditionalMedia
+  );
 
   return (
     <div
@@ -298,82 +501,7 @@ export function ArticleBodyRenderer({
         if (block.type === "hr") {
           node = <hr className="my-5 border-t-2 border-tc-border" />;
         } else if (block.type === "media") {
-          const { media } = block;
-          if (media.type === "video") {
-            node = (
-              <figure className="my-5 overflow-hidden rounded-lg border border-tc-border bg-tc-surface">
-                {media.youtubeEmbedUrl ? (
-                  <div className="aspect-video w-full bg-tc-black">
-                    <iframe
-                      src={media.youtubeEmbedUrl}
-                      title={
-                        media.caption ||
-                        (isTelugu ? "అంతర్నిర్మిత వీడియో" : "Embedded video")
-                      }
-                      className="h-full w-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
-                ) : (
-                  <div className="aspect-video w-full bg-black">
-                    <video
-                      controls
-                      playsInline
-                      preload="metadata"
-                      poster={getCloudinaryVideoPosterUrl(media.url) ?? undefined}
-                      src={media.url}
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                )}
-                {media.caption && (
-                  <figcaption className="border-t border-tc-border bg-tc-surface px-3.5 py-2 text-xs font-medium text-tc-ink-muted">
-                    {media.caption}
-                  </figcaption>
-                )}
-              </figure>
-            );
-          } else {
-            const isFallback = isFallbackLogoUrl(media.url);
-            node = (
-              <figure className="my-5 overflow-hidden rounded-lg border border-tc-border bg-[#F8F9FA]">
-                {isFallback ? (
-                  <div className="flex items-center justify-center bg-white p-6">
-                    <Image
-                      src={BRAND_FALLBACK_LOGO_SRC}
-                      alt={
-                        media.caption ||
-                        (isTelugu ? "వార్తా చిత్రం" : "Article image")
-                      }
-                      width={480}
-                      height={160}
-                      unoptimized
-                      className="mx-auto h-auto max-h-[180px] w-auto max-w-full object-contain"
-                    />
-                  </div>
-                ) : (
-                  <Image
-                    src={media.url}
-                    alt={
-                      media.caption ||
-                      (isTelugu ? "వార్తా చిత్రం" : "Article image")
-                    }
-                    width={1200}
-                    height={800}
-                    unoptimized={isExternalHttpUrl(media.url)}
-                    sizes="(max-width: 1024px) 100vw, 66vw"
-                    className="mx-auto h-auto max-h-[540px] w-full bg-[#F8F9FA] object-contain"
-                  />
-                )}
-                {media.caption && (
-                  <figcaption className="border-t border-tc-border bg-tc-surface px-3.5 py-2 text-xs font-medium text-tc-ink-muted">
-                    {media.caption}
-                  </figcaption>
-                )}
-              </figure>
-            );
-          }
+          node = renderMediaFigure(block.media, isTelugu);
         } else if (block.type === "heading") {
           node =
             block.level === 2 ? (
@@ -423,15 +551,32 @@ export function ArticleBodyRenderer({
           );
         }
 
+        const interleavedMedia = afterBlockMap.get(idx) ?? [];
+
         return (
           <Fragment key={key}>
             {node}
+            {interleavedMedia.map((item) => (
+              <Fragment key={`${key}-extra-${item.id}`}>
+                {renderMediaFigure(
+                  toInlineMediaBlock(item),
+                  isTelugu,
+                  item.alt
+                )}
+              </Fragment>
+            ))}
             {inArticleAd && idx === adAfterIndex && (
               <div className="py-1">{inArticleAd}</div>
             )}
           </Fragment>
         );
       })}
+
+      {trailingItems.map((item) => (
+        <Fragment key={`trailing-extra-${item.id}`}>
+          {renderMediaFigure(toInlineMediaBlock(item), isTelugu, item.alt)}
+        </Fragment>
+      ))}
 
       {blocks.length === 0 && inArticleAd && (
         <div className="py-1">{inArticleAd}</div>

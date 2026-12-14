@@ -1162,11 +1162,17 @@ export function RichArticleEditor({
                 {previewSummary}
               </div>
             )}
-            {value.trim() ? (
+            {value.trim() || galleryItems.length > 0 ? (
               <ArticleBodyRenderer
                 content={value}
                 locale={lang}
                 bodyId={id ? `${id}-preview` : undefined}
+                additionalMedia={galleryItems.map((item) => ({
+                  id: item.id,
+                  publicUrl: item.url,
+                  alt: item.fileName,
+                  caption: null,
+                }))}
                 className="mt-0 text-sm sm:text-base"
               />
             ) : (

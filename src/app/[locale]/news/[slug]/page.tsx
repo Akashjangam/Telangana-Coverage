@@ -5,13 +5,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { SectionHeader } from "@/components/home/SectionHeader";
-import { ArticleBodyRenderer } from "@/components/news/ArticleBodyRenderer";
+import {
+  ArticleBodyRenderer,
+  type InArticleMediaItem,
+} from "@/components/news/ArticleBodyRenderer";
 import { ArticleCard } from "@/components/news/ArticleCard";
 import { ArticleCopyProtection } from "@/components/news/ArticleCopyProtection";
-import {
-  ArticleGalleryLightbox,
-  type GalleryLightboxItem,
-} from "@/components/news/ArticleGalleryLightbox";
 import { ArticleReaderControls } from "@/components/news/ArticleReaderControls";
 import { AuthorAttributionCard } from "@/components/news/AuthorAttributionCard";
 import { TrendingWidget } from "@/components/news/TrendingWidget";
@@ -34,7 +33,6 @@ import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
 import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { resolveArticleByline } from "@/lib/utils/author";
-import { extractEmbeddedMediaUrls } from "@/lib/utils/article-media";
 import { formatIstDateTime } from "@/lib/utils/date";
 import {
   BRAND_FALLBACK_LOGO_SRC,
@@ -170,18 +168,15 @@ export default async function ArticleDetailPage({
   const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeVideoId);
   const readingMinutes = estimateReadingTimeMinutes(article.content, locale);
 
-  const embeddedMediaUrls = extractEmbeddedMediaUrls(article.content);
-  const lightboxItems: GalleryLightboxItem[] = galleryMedia
-    .filter((media) => !embeddedMediaUrls.has(media.public_url.trim()))
-    .map((media) => ({
-      id: media.id,
-      publicUrl: media.public_url,
-      alt:
-        (isTelugu ? media.alt_text_te : media.alt_text_en) || media.file_name,
-      caption: isTelugu
-        ? media.caption_te || media.caption_en
-        : media.caption_en || media.caption_te,
-    }));
+  const inArticleMediaItems: InArticleMediaItem[] = galleryMedia.map((media) => ({
+    id: media.id,
+    publicUrl: media.public_url,
+    alt:
+      (isTelugu ? media.alt_text_te : media.alt_text_en) || media.file_name,
+    caption: isTelugu
+      ? media.caption_te || media.caption_en
+      : media.caption_en || media.caption_te,
+  }));
 
   const continuousLatestPool = [
     ...(homepageData.leadStory ? [homepageData.leadStory] : []),
@@ -429,18 +424,9 @@ export default async function ArticleDetailPage({
               locale={locale}
               bodyId="article-body-content"
               inArticleAd={<AdSlot placement="in_article" locale={locale} />}
+              additionalMedia={inArticleMediaItems}
             />
           </ArticleCopyProtection>
-
-          {/* Article Media Gallery with Accessible Lightbox */}
-          {lightboxItems.length > 0 && (
-            <section className="mt-6 space-y-3 border-t border-tc-border pt-5">
-              <SectionHeader
-                title={isTelugu ? "ఫోటో గ్యాలరీ" : "Photo Gallery"}
-              />
-              <ArticleGalleryLightbox items={lightboxItems} locale={locale} />
-            </section>
-          )}
 
           {/* Author / Reporter Attribution Card */}
           <AuthorAttributionCard
