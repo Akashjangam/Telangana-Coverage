@@ -21,11 +21,11 @@ export default async function AdminCreateNewsPage() {
         </Link>
         <div className="mt-2 border-l-4 border-[#C8102E] pl-3">
           <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
-            Create Bilingual Article (Owner)
+            Create Telugu Article (Owner)
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Author a story directly in Telugu and English and save as Draft,
-            Approved, or Publish Live.
+            Author a Telugu news story and save as Draft, Approved, or Publish
+            Live.
           </p>
         </div>
       </div>

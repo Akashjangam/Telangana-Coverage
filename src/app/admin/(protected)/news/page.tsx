@@ -36,7 +36,7 @@ export default async function AdminNewsManagementPage({
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
             Publish, schedule, unpublish, feature as Lead/Supporting, archive,
-            or edit bilingual articles.
+            or edit Telugu articles.
           </p>
         </div>
 
@@ -93,14 +93,9 @@ export default async function AdminNewsManagementPage({
                   return (
                     <tr key={article.id} className="hover:bg-zinc-50">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-[#121212]">
-                          {article.titleEn || article.titleTe || article.slug}
+                        <p className="font-semibold text-[#121212]" lang="te">
+                          {article.titleTe || article.titleEn || article.slug}
                         </p>
-                        {article.titleTe && article.titleEn && (
-                          <p className="mt-0.5 text-xs text-zinc-600" lang="te">
-                            {article.titleTe}
-                          </p>
-                        )}
                         <p className="mt-1 text-xs text-zinc-500">
                           {article.categoryName}
                           {article.districtName

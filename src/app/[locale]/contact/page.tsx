@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import { ContactForm } from "@/components/shared/ContactForm";
-import { RegisterAlternateRoute } from "@/components/shared/LanguageSwitcher";
 import {
   getPublicSiteSettings,
   type PublicSiteSettings,
@@ -37,7 +36,6 @@ export async function generateMetadata({
       canonical: `/${locale}/contact`,
       languages: {
         "te-IN": "/te/contact",
-        "en-IN": "/en/contact",
       },
     },
   };
@@ -55,7 +53,6 @@ export default async function ContactPage({
   }
 
   const isTelugu = locale === "te";
-  const alternateLocale = isTelugu ? "en" : "te";
   const pageTitle = isTelugu
     ? "సంప్రదించండి & ఫీడ్‌బ్యాక్"
     : "Contact & Reader Feedback";
@@ -87,10 +84,6 @@ export default async function ContactPage({
             { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
             { name: pageTitle, path: `/${locale}/contact` },
           ]}
-        />
-        <RegisterAlternateRoute
-          alternateLocale={alternateLocale}
-          alternateHref={`/${alternateLocale}/contact`}
         />
 
         <div className="border-b-2 border-tc-red pb-4">

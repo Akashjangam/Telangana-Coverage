@@ -12,11 +12,12 @@ function copyResponseCookies(source: NextResponse, target: NextResponse): void {
 function redirectWithCookies(
   request: NextRequest,
   destinationPath: string,
-  sourceResponse: NextResponse
+  sourceResponse: NextResponse,
+  status: 307 | 308 = 307
 ): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = destinationPath;
-  const redirectResponse = NextResponse.redirect(url);
+  const redirectResponse = NextResponse.redirect(url, { status });
   copyResponseCookies(sourceResponse, redirectResponse);
   return redirectResponse;
 }
@@ -24,14 +25,11 @@ function redirectWithCookies(
 export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   const firstPathSegment = request.nextUrl.pathname.split("/")[1] ?? "";
-  const resolvedHtmlLang =
-    firstPathSegment === "te"
-      ? "te"
-      : firstPathSegment === "en"
-        ? "en"
-        : request.nextUrl.pathname === "/"
-          ? DEFAULT_LOCALE
-          : "en";
+  const isBackofficePath =
+    firstPathSegment === "admin" ||
+    firstPathSegment === "reporter" ||
+    firstPathSegment === "auth";
+  const resolvedHtmlLang = isBackofficePath ? "en" : DEFAULT_LOCALE;
   requestHeaders.set("x-tc-locale", resolvedHtmlLang);
 
   let supabaseResponse = NextResponse.next({
@@ -100,7 +98,17 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname === "/") {
-    return redirectWithCookies(request, `/${DEFAULT_LOCALE}`, supabaseResponse);
+    return redirectWithCookies(request, `/${DEFAULT_LOCALE}`, supabaseResponse, 308);
+  }
+
+  if (pathname === "/en" || pathname.startsWith("/en/")) {
+    const rest = pathname.slice(3);
+    return redirectWithCookies(
+      request,
+      `/${DEFAULT_LOCALE}${rest}`,
+      supabaseResponse,
+      308
+    );
   }
 
   const firstSegment = pathname.split("/")[1] ?? "";
@@ -109,7 +117,8 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(
       request,
       `/${DEFAULT_LOCALE}${normalizedPath}`,
-      supabaseResponse
+      supabaseResponse,
+      308
     );
   }
 

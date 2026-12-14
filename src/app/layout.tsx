@@ -22,24 +22,24 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Telangana Coverage | తెలంగాణ కవరేజ్",
+  title: "తెలంగాణ కవరేజ్ | Telangana Coverage",
   description:
-    "Bilingual news portal and editorial newsroom covering all 33 districts of Telangana.",
+    "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
   icons: {
     icon: "/images/telangana-coverage-logo.png",
     shortcut: "/images/telangana-coverage-logo.png",
     apple: "/images/telangana-coverage-logo.png",
   },
   openGraph: {
-    title: "Telangana Coverage | తెలంగాణ కవరేజ్",
+    title: "తెలంగాణ కవరేజ్ | Telangana Coverage",
     description:
-      "Bilingual news portal and editorial newsroom covering all 33 districts of Telangana.",
+      "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
     images: [
       {
         url: "/images/telangana-coverage-logo.png",
         width: 1200,
         height: 630,
-        alt: "Telangana Coverage - తెలంగాణ కవరేజ్",
+        alt: "తెలంగాణ కవరేజ్ - Telangana Coverage",
       },
     ],
   },
@@ -55,7 +55,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const headerStore = await headers();
-  const htmlLang = headerStore.get("x-tc-locale") === "te" ? "te" : "en";
+  const htmlLang = headerStore.get("x-tc-locale") === "en" ? "en" : "te";
 
   return (
     <html

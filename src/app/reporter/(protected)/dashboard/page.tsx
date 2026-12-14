@@ -180,8 +180,8 @@ export default async function ReporterDashboardPage() {
                     return (
                       <tr key={item.id} className="hover:bg-zinc-50">
                         <td className="px-3 py-3">
-                          <p className="line-clamp-1 font-semibold text-[#121212]">
-                            {item.headlineEn || item.headlineTe || item.slug}
+                          <p className="line-clamp-1 font-semibold text-[#121212]" lang="te">
+                            {item.headlineTe || item.headlineEn || item.slug}
                           </p>
                           <p className="text-xs tabular-nums text-zinc-500">
                             {formatIstDateTime(item.updated_at, "en")}
@@ -219,7 +219,7 @@ export default async function ReporterDashboardPage() {
             </div>
           ) : (
             <div className="rounded border border-dashed border-zinc-200 bg-[#F4F4F5] p-6 text-center text-sm text-zinc-600">
-              No submissions yet. Create your first bilingual dispatch using the{" "}
+              No submissions yet. Create your first Telugu dispatch using the{" "}
               <Link
                 href="/reporter/articles/new"
                 className="font-bold text-[#C8102E] hover:underline"

@@ -249,8 +249,8 @@ export async function getAdminAnalyticsData(): Promise<AdminAnalyticsData> {
       if (art.status === "published") {
         publishedArticles += 1;
         const title =
-          art.article_translations?.find((t) => t.locale === "en")?.title ||
           art.article_translations?.find((t) => t.locale === "te")?.title ||
+          art.article_translations?.find((t) => t.locale === "en")?.title ||
           art.slug;
 
         publishedList.push({

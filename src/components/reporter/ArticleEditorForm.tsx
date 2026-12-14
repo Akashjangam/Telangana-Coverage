@@ -49,7 +49,7 @@ export interface ArticleEditorInitialData {
     summary: string;
     content: string;
   };
-  en: {
+  en?: {
     title: string;
     subtitle: string;
     summary: string;
@@ -123,20 +123,12 @@ export function ArticleEditorForm({
   const [te, setTe] = useState<LanguageDraft>(
     initialData?.te ?? { title: "", subtitle: "", summary: "", content: "" }
   );
-  const [en, setEn] = useState<LanguageDraft>(
-    initialData?.en ?? { title: "", subtitle: "", summary: "", content: "" }
-  );
 
-  const [layoutMode, setLayoutMode] = useState<"split" | "tabs">("split");
-  const [activeTab, setActiveTab] = useState<"te" | "en">("te");
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewLocale, setPreviewLocale] = useState<"te" | "en">("te");
 
   const [uploadingFeatured, setUploadingFeatured] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
-  const [activeEditorLang, setActiveEditorLang] = useState<"te" | "en">("te");
   const teEditorRef = useRef<RichArticleEditorHandle | null>(null);
-  const enEditorRef = useRef<RichArticleEditorHandle | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<{
     type: "success" | "error";
     text: string;
@@ -144,7 +136,6 @@ export function ArticleEditorForm({
 
   const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeUrl);
   const teReady = isTranslationComplete(te);
-  const enReady = isTranslationComplete(en);
 
   function handleInlineMediaUploaded(item: RichEditorGalleryItem) {
     setGalleryMedia((prev) =>
@@ -153,10 +144,7 @@ export function ArticleEditorForm({
   }
 
   function handleInsertGalleryItem(item: EditorGalleryItem) {
-    const targetLang = layoutMode === "tabs" ? activeTab : activeEditorLang;
-    const targetRef =
-      targetLang === "en" ? enEditorRef.current : teEditorRef.current;
-    targetRef?.insertMedia({
+    teEditorRef.current?.insertMedia({
       url: item.url,
       kind: isVideoMediaUrl(item.url) ? "video" : "image",
     });
@@ -233,7 +221,6 @@ export function ArticleEditorForm({
         youtubeUrl,
         suggestedPriority,
         te,
-        en,
       });
 
       if (result.status === "error") {
@@ -254,107 +241,50 @@ export function ArticleEditorForm({
   const inputClass =
     "mt-1.5 w-full rounded border border-zinc-200 bg-white px-3 py-2 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20 disabled:bg-[#F4F4F5]";
 
-  function renderLanguagePanel(
-    lang: "te" | "en",
-    draft: LanguageDraft,
-    setDraft: (next: LanguageDraft) => void
-  ) {
-    const isTelugu = lang === "te";
-    const complete = isTranslationComplete(draft);
-
+  function renderTeluguPanel() {
     return (
       <div className="space-y-5 rounded border border-zinc-200 bg-white p-5">
         <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
           <div>
             <h3 className="border-l-4 border-[#C8102E] pl-3 text-sm font-bold uppercase tracking-wide text-[#121212]">
-              {isTelugu ? "తెలుగు ఎడిషన్ (Telugu)" : "English Edition"}
+              తెలుగు ఎడిషన్ (Telugu Edition)
             </h3>
             <p className="mt-1 text-[11px] text-zinc-500">
-              {isTelugu
-                ? "ప్రచురణ సమీక్షకు తెలుగు శీర్షిక, సారాంశం మరియు కథనం అవసరం"
-                : "Required for bilingual Owner review & publication"}
+              ప్రచురణ సమీక్షకు తెలుగు శీర్షిక, సారాంశం మరియు కథనం అవసరం
             </p>
           </div>
           <span
             className={cn(
               "rounded px-2.5 py-0.5 text-[11px] font-bold",
-              complete
+              teReady
                 ? "bg-emerald-50 text-emerald-700"
                 : "bg-amber-50 text-amber-800"
             )}
           >
-            {complete ? "Complete" : "Incomplete"}
+            {teReady ? "Ready" : "Incomplete"}
           </span>
         </div>
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[#121212]">
-              {isTelugu ? "హెడ్‌లైన్ (Headline) *" : "Headline *"}
+            <label
+              htmlFor="reporter-te-title"
+              className="text-xs font-bold uppercase tracking-wider text-[#121212]"
+            >
+              హెడ్‌లైన్ (Headline) *
             </label>
             <span className="text-[11px] tabular-nums text-zinc-500">
-              {draft.title.trim().length} / 240
+              {te.title.trim().length} / 240
             </span>
           </div>
           <input
+            id="reporter-te-title"
             type="text"
-            lang={lang}
+            lang="te"
             disabled={isReadOnly}
-            value={draft.title}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            placeholder={
-              isTelugu
-                ? "తెలుగులో ఆకర్షణీయమైన వార్తా శీర్షిక..."
-                : "Enter crisp, factual English headline..."
-            }
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[#121212]">
-              {isTelugu ? "సబ్-హెడ్‌లైన్ (Subheadline)" : "Subheadline"}
-            </label>
-            <span className="text-[11px] tabular-nums text-zinc-500">
-              {draft.subtitle.trim().length} / 300
-            </span>
-          </div>
-          <input
-            type="text"
-            lang={lang}
-            disabled={isReadOnly}
-            value={draft.subtitle}
-            onChange={(e) => setDraft({ ...draft, subtitle: e.target.value })}
-            placeholder={
-              isTelugu
-                ? "ఐచ్ఛిక ఉప శీర్షిక..."
-                : "Optional supporting deck or subheadline..."
-            }
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[#121212]">
-              {isTelugu ? "సంక్షిప్త సారాంశం (Short Summary) *" : "Short Summary *"}
-            </label>
-            <span className="text-[11px] tabular-nums text-zinc-500">
-              {draft.summary.trim().length} / 600 (min 10)
-            </span>
-          </div>
-          <textarea
-            lang={lang}
-            rows={2}
-            disabled={isReadOnly}
-            value={draft.summary}
-            onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
-            placeholder={
-              isTelugu
-                ? "2-3 వాక్యాలలో వార్త సారాంశం..."
-                : "2-3 sentence summary shown on story cards and SEO..."
-            }
+            value={te.title}
+            onChange={(e) => setTe({ ...te, title: e.target.value })}
+            placeholder="తెలుగులో ఆకర్షణీయమైన వార్తా శీర్షిక..."
             className={inputClass}
           />
         </div>
@@ -362,43 +292,83 @@ export function ArticleEditorForm({
         <div>
           <div className="flex items-center justify-between">
             <label
-              htmlFor={`reporter-${lang}-content`}
+              htmlFor="reporter-te-subtitle"
               className="text-xs font-bold uppercase tracking-wider text-[#121212]"
             >
-              {isTelugu ? "పూర్తి వార్త (Full Article Content) *" : "Full Article Content *"}
+              సబ్-హెడ్‌లైన్ (Subheadline)
             </label>
             <span className="text-[11px] tabular-nums text-zinc-500">
-              {draft.content.trim().length} chars (min 50)
+              {te.subtitle.trim().length} / 300
+            </span>
+          </div>
+          <input
+            id="reporter-te-subtitle"
+            type="text"
+            lang="te"
+            disabled={isReadOnly}
+            value={te.subtitle}
+            onChange={(e) => setTe({ ...te, subtitle: e.target.value })}
+            placeholder="ఐచ్ఛిక ఉప శీర్షిక..."
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="reporter-te-summary"
+              className="text-xs font-bold uppercase tracking-wider text-[#121212]"
+            >
+              సంక్షిప్త సారాంశం (Short Summary) *
+            </label>
+            <span className="text-[11px] tabular-nums text-zinc-500">
+              {te.summary.trim().length} / 600 (min 10)
+            </span>
+          </div>
+          <textarea
+            id="reporter-te-summary"
+            lang="te"
+            rows={2}
+            disabled={isReadOnly}
+            value={te.summary}
+            onChange={(e) => setTe({ ...te, summary: e.target.value })}
+            placeholder="2-3 వాక్యాలలో వార్త సారాంశం..."
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="reporter-te-content"
+              className="text-xs font-bold uppercase tracking-wider text-[#121212]"
+            >
+              పూర్తి వార్త (Full Article Content) *
+            </label>
+            <span className="text-[11px] tabular-nums text-zinc-500">
+              {te.content.trim().length} chars (min 50)
             </span>
           </div>
           <RichArticleEditor
-            ref={isTelugu ? teEditorRef : enEditorRef}
-            id={`reporter-${lang}-content`}
-            name={`${lang}_content`}
-            lang={lang}
+            ref={teEditorRef}
+            id="reporter-te-content"
+            name="te_content"
+            lang="te"
             rows={12}
             disabled={isReadOnly}
-            value={draft.content}
-            onChange={(nextContent) =>
-              setDraft({ ...draft, content: nextContent })
-            }
-            placeholder={
-              isTelugu
-                ? "పూర్తి వార్తా నివేదికను పేరాలుగా రాయండి..."
-                : "Write the full verified news dispatch separated by paragraphs..."
-            }
-            previewTitle={draft.title}
-            previewSummary={draft.summary}
+            value={te.content}
+            onChange={(nextContent) => setTe({ ...te, content: nextContent })}
+            placeholder="పూర్తి వార్తా నివేదికను పేరాలుగా రాయండి..."
+            previewTitle={te.title}
+            previewSummary={te.summary}
             galleryItems={galleryMedia}
             onMediaUploaded={handleInlineMediaUploaded}
-            onEditorFocus={() => setActiveEditorLang(lang)}
           />
         </div>
       </div>
     );
   }
 
-  const previewData = previewLocale === "te" ? te : en;
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const selectedDistrict = districts.find((d) => d.id === districtId);
   const selectedPriorityMeta = getEditorialPriorityMeta(suggestedPriority);
@@ -708,7 +678,7 @@ export function ArticleEditorForm({
                         <button
                           type="button"
                           onClick={() => handleInsertGalleryItem(item)}
-                          title={`Insert into ${(layoutMode === "tabs" ? activeTab : activeEditorLang) === "en" ? "English" : "Telugu"} editor at cursor`}
+                          title="Insert into Telugu article at cursor"
                           className="absolute left-1.5 top-1.5 rounded bg-[#121212]/90 px-2 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-[#C8102E]"
                         >
                           Insert into Article
@@ -734,98 +704,8 @@ export function ArticleEditorForm({
         </div>
       </div>
 
-      {/* Bilingual Editor Header Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs">
-          <span className="font-bold text-[#121212]">Completeness:</span>
-          <span
-            className={cn(
-              "rounded px-2 py-0.5 font-bold",
-              teReady
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-zinc-200 text-zinc-700"
-            )}
-          >
-            తెలుగు: {teReady ? "Ready" : "Incomplete"}
-          </span>
-          <span
-            className={cn(
-              "rounded px-2 py-0.5 font-bold",
-              enReady
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-zinc-200 text-zinc-700"
-            )}
-          >
-            English: {enReady ? "Ready" : "Incomplete"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLayoutMode("split")}
-            className={cn(
-              "rounded px-3 py-1 text-xs font-bold transition-colors",
-              layoutMode === "split"
-                ? "bg-[#121212] text-white"
-                : "border border-zinc-200 bg-white text-zinc-600 hover:border-[#121212]"
-            )}
-          >
-            Side-by-Side
-          </button>
-          <button
-            type="button"
-            onClick={() => setLayoutMode("tabs")}
-            className={cn(
-              "rounded px-3 py-1 text-xs font-bold transition-colors",
-              layoutMode === "tabs"
-                ? "bg-[#121212] text-white"
-                : "border border-zinc-200 bg-white text-zinc-600 hover:border-[#121212]"
-            )}
-          >
-            Tabbed
-          </button>
-        </div>
-      </div>
-
-      {layoutMode === "split" ? (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          {renderLanguagePanel("te", te, setTe)}
-          {renderLanguagePanel("en", en, setEn)}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex gap-2 border-b border-zinc-200 pb-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("te")}
-              className={cn(
-                "rounded px-4 py-1.5 text-sm font-bold transition-colors",
-                activeTab === "te"
-                  ? "bg-[#C8102E] text-white"
-                  : "border border-zinc-200 bg-white text-zinc-600"
-              )}
-            >
-              తెలుగు (Telugu)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("en")}
-              className={cn(
-                "rounded px-4 py-1.5 text-sm font-bold transition-colors",
-                activeTab === "en"
-                  ? "bg-[#C8102E] text-white"
-                  : "border border-zinc-200 bg-white text-zinc-600"
-              )}
-            >
-              English
-            </button>
-          </div>
-          {activeTab === "te"
-            ? renderLanguagePanel("te", te, setTe)
-            : renderLanguagePanel("en", en, setEn)}
-        </div>
-      )}
+      {/* Telugu Article Editor */}
+      {renderTeluguPanel()}
 
       {/* Action Bar: Preview + Save Draft + Submit for Owner Review (Strictly NO Publish button) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-zinc-200 bg-white p-4">
@@ -870,37 +750,9 @@ export function ArticleEditorForm({
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-xl">
             <div className="h-1.5 w-full bg-[#C8102E]" />
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-4">
-              <div className="flex items-center gap-2">
-                <span className="border-l-4 border-[#C8102E] pl-3 text-sm font-bold uppercase tracking-wide text-[#121212]">
-                  Article Preview
-                </span>
-                <div className="flex rounded border border-zinc-200 p-0.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewLocale("te")}
-                    className={cn(
-                      "rounded px-2.5 py-0.5 font-bold",
-                      previewLocale === "te"
-                        ? "bg-[#C8102E] text-white"
-                        : "text-zinc-600"
-                    )}
-                  >
-                    తెలుగు
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewLocale("en")}
-                    className={cn(
-                      "rounded px-2.5 py-0.5 font-bold",
-                      previewLocale === "en"
-                        ? "bg-[#C8102E] text-white"
-                        : "text-zinc-600"
-                    )}
-                  >
-                    English
-                  </button>
-                </div>
-              </div>
+              <span className="border-l-4 border-[#C8102E] pl-3 text-sm font-bold uppercase tracking-wide text-[#121212]">
+                తెలుగు ప్రివ్యూ (Article Preview)
+              </span>
 
               <button
                 type="button"
@@ -911,20 +763,16 @@ export function ArticleEditorForm({
               </button>
             </div>
 
-            <div lang={previewLocale} className="space-y-4 p-6">
+            <div lang="te" className="space-y-4 p-6">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                 {selectedCategory && (
                   <span className="rounded bg-[#C8102E] px-2.5 py-0.5 text-white">
-                    {previewLocale === "te"
-                      ? selectedCategory.name_te
-                      : selectedCategory.name_en}
+                    {selectedCategory.name_te}
                   </span>
                 )}
                 {selectedDistrict && (
                   <span className="rounded bg-[#F4F4F5] px-2.5 py-0.5 text-zinc-600">
-                    {previewLocale === "te"
-                      ? selectedDistrict.name_te
-                      : selectedDistrict.name_en}
+                    {selectedDistrict.name_te}
                   </span>
                 )}
                 {suggestedPriority !== "standard" && (
@@ -940,12 +788,12 @@ export function ArticleEditorForm({
               </div>
 
               <h2 className="text-2xl font-extrabold text-[#121212]">
-                {previewData.title || "(No headline entered yet)"}
+                {te.title || "(ఇంకా శీర్షిక రాయలేదు)"}
               </h2>
 
-              {previewData.subtitle && (
+              {te.subtitle && (
                 <p className="text-base font-medium text-zinc-600">
-                  {previewData.subtitle}
+                  {te.subtitle}
                 </p>
               )}
 
@@ -962,7 +810,7 @@ export function ArticleEditorForm({
                   ) : (
                     <Image
                       src={featuredImageUrl}
-                      alt={previewData.title || "Featured"}
+                      alt={te.title || "Featured"}
                       width={1200}
                       height={800}
                       unoptimized
@@ -983,16 +831,16 @@ export function ArticleEditorForm({
                 </div>
               )}
 
-              {previewData.summary && (
+              {te.summary && (
                 <div className="rounded-r border-l-4 border-[#C8102E] bg-[#F4F4F5] p-3 text-sm font-medium text-[#121212]">
-                  {previewData.summary}
+                  {te.summary}
                 </div>
               )}
 
-              {previewData.content.trim() || galleryMedia.length > 0 ? (
+              {te.content.trim() || galleryMedia.length > 0 ? (
                 <ArticleBodyRenderer
-                  content={previewData.content}
-                  locale={previewLocale}
+                  content={te.content}
+                  locale="te"
                   bodyId="reporter-preview-body"
                   autoEmbedMedia={galleryMedia.map((item) => ({
                     id: item.id,
@@ -1004,7 +852,7 @@ export function ArticleEditorForm({
                 />
               ) : (
                 <p className="text-sm text-zinc-500">
-                  (No article content entered yet)
+                  (ఇంకా కథనం రాయలేదు)
                 </p>
               )}
             </div>

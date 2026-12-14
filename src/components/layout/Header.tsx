@@ -4,7 +4,6 @@ import { DistrictBar } from "@/components/layout/DistrictBar";
 import { HeaderCategoryNav } from "@/components/layout/HeaderCategoryNav";
 import { HeaderSearchBar } from "@/components/layout/HeaderSearchBar";
 import { MobileNavDrawer } from "@/components/layout/MobileNavDrawer";
-import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import { getPublicSiteSettings } from "@/data/site-settings";
@@ -85,22 +84,26 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
               size="compact"
               className="hidden sm:flex"
             />
-            <LanguageSwitcher locale={locale} variant="header" />
           </div>
         </div>
       </div>
 
-      {/* Left-Aligned Broadsheet Masthead Row */}
+      {/* Centered Broadsheet Masthead Row */}
       <div className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-6 lg:px-8">
-          {/* Left: Brand Logo / Bilingual Wordmark */}
+        <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6 lg:px-8">
+          {/* Left (Desktop Search) */}
+          <div className="hidden md:flex md:justify-start">
+            <HeaderSearchBar locale={locale} variant="light" />
+          </div>
+
+          {/* Center: Brand Logo */}
           <Link
             href={`/${locale}`}
-            className="flex min-w-0 flex-1 items-center rounded md:flex-initial focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
+            className="flex min-w-0 flex-1 items-center rounded md:flex-initial md:justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
             <Image
               src="/images/telangana-coverage-logo.png"
-              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
+              alt="తెలంగాణ కవరేజ్ - Telangana Coverage"
               width={360}
               height={110}
               priority
@@ -108,13 +111,8 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
             />
           </Link>
 
-          {/* Center (Desktop) */}
-          <div className="hidden md:flex md:justify-center">
-            <HeaderSearchBar locale={locale} variant="light" />
-          </div>
-
           {/* Right: Quick Action Buttons (LIVE TV, 33 Districts, Videos) + Mobile Controls */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center justify-end gap-2">
             <div className="hidden items-center gap-2 md:flex">
               <Link
                 href={`/${locale}/live`}

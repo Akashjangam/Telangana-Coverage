@@ -120,7 +120,7 @@ export async function saveReporterArticleAction(
     let baseSlug = "";
 
     if (!articleId) {
-      baseSlug = generateArticleSlug(data.en.title || data.te.title);
+      baseSlug = generateArticleSlug(data.te.title || data.en?.title || "");
 
       const { data: insertedArticle, error: insertError } = await supabase
         .from("articles")
@@ -228,7 +228,7 @@ export async function saveReporterArticleAction(
         article_id: articleId,
         locale: "te",
         slug: `${baseSlug}-te`,
-        title: data.te.title || data.en.title,
+        title: data.te.title || data.en?.title || baseSlug,
         subtitle: data.te.subtitle || null,
         summary: data.te.summary || null,
         content: data.te.content || "",
@@ -236,10 +236,8 @@ export async function saveReporterArticleAction(
     }
 
     if (
-      data.intent === "submit" ||
-      data.en.title ||
-      data.en.content ||
-      data.en.summary
+      data.en &&
+      (data.en.title || data.en.content || data.en.summary)
     ) {
       translationsToUpsert.push({
         article_id: articleId,
@@ -287,7 +285,7 @@ export async function saveReporterArticleAction(
         articleId,
         profile.id,
         profile.full_name,
-        data.en.title || data.te.title,
+        data.te.title || data.en?.title || baseSlug,
         data.suggestedPriority
       );
     }
@@ -400,9 +398,7 @@ export async function updateReporterProfileAction(
     revalidatePath("/reporter/dashboard");
     revalidatePath("/admin/reporters");
     revalidatePath("/te", "layout");
-    revalidatePath("/en", "layout");
     revalidatePath("/te");
-    revalidatePath("/en");
     revalidatePath("/[locale]/news/[slug]", "page");
 
     return {

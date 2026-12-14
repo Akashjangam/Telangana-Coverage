@@ -85,13 +85,14 @@ export const reporterDraftSchema = z
     galleryMediaIds: z.array(z.string().uuid()).max(12).default([]),
     youtubeUrl: optionalYouTubeUrl.optional().default(""),
     te: draftTranslationSchema,
-    en: draftTranslationSchema,
+    en: draftTranslationSchema.optional(),
   })
   .refine(
-    (data) => data.te.title.length >= 2 || data.en.title.length >= 2,
+    (data) =>
+      data.te.title.length >= 2 || (data.en?.title.length ?? 0) >= 2,
     {
       message:
-        "Please provide at least a Telugu or English headline (minimum 2 characters) to save a draft.",
+        "Please provide a Telugu headline (minimum 2 characters) to save a draft.",
       path: ["te", "title"],
     }
   );
@@ -107,7 +108,7 @@ export const reporterSubmitSchema = z.object({
   galleryMediaIds: z.array(z.string().uuid()).max(12).default([]),
   youtubeUrl: optionalYouTubeUrl.optional().default(""),
   te: submitTranslationSchema,
-  en: submitTranslationSchema,
+  en: draftTranslationSchema.optional(),
 });
 
 export type ReporterArticlePayload =

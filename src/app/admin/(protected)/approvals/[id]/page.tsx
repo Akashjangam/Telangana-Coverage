@@ -156,84 +156,44 @@ export default async function AdminApprovalReviewPage({
         </div>
       )}
 
-      {/* Side-by-Side Telugu & English Editorial Content */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section
-          lang="te"
-          className="space-y-3 rounded border border-zinc-200 bg-white p-5"
-        >
-          <div className="border-b border-zinc-200 pb-2">
-            <span className="border-l-4 border-[#C8102E] pl-3 text-xs font-bold uppercase tracking-wide text-[#121212]">
-              తెలుగు ఎడిషన్ (Telugu)
-            </span>
-          </div>
-          {detail.te ? (
-            <>
-              <h2 className="text-xl font-bold text-[#121212]">
-                {detail.te.title}
-              </h2>
-              {detail.te.subtitle && (
-                <p className="text-sm font-medium text-zinc-600">
-                  {detail.te.subtitle}
-                </p>
-              )}
-              {detail.te.summary && (
-                <div className="rounded border-l-4 border-[#C8102E] bg-[#F4F4F5] p-3 text-sm font-medium text-[#121212]">
-                  {detail.te.summary}
-                </div>
-              )}
-              <ArticleBodyRenderer
-                content={detail.te.content}
-                locale="te"
-                bodyId="approval-review-te-body"
-                className="mt-2 text-sm"
-              />
-            </>
-          ) : (
-            <p className="text-sm font-medium text-[#C8102E]">
-              No Telugu translation provided yet.
-            </p>
-          )}
-        </section>
-
-        <section
-          lang="en"
-          className="space-y-3 rounded border border-zinc-200 bg-white p-5"
-        >
-          <div className="border-b border-zinc-200 pb-2">
-            <span className="border-l-4 border-[#C8102E] pl-3 text-xs font-bold uppercase tracking-wide text-[#121212]">
-              English Edition
-            </span>
-          </div>
-          {detail.en ? (
-            <>
-              <h2 className="text-xl font-bold text-[#121212]">
-                {detail.en.title}
-              </h2>
-              {detail.en.subtitle && (
-                <p className="text-sm font-medium text-zinc-600">
-                  {detail.en.subtitle}
-                </p>
-              )}
-              {detail.en.summary && (
-                <div className="rounded border-l-4 border-[#C8102E] bg-[#F4F4F5] p-3 text-sm font-medium text-[#121212]">
-                  {detail.en.summary}
-                </div>
-              )}
-              <ArticleBodyRenderer
-                content={detail.en.content}
-                locale="en"
-                bodyId="approval-review-en-body"
-                className="mt-2 text-sm"
-              />
-            </>
-          ) : (
-            <p className="text-sm font-medium text-[#C8102E]">
-              No English translation provided yet.
-            </p>
-          )}
-        </section>
-      </div>
+      {/* Telugu Editorial Content */}
+      <section
+        lang="te"
+        className="space-y-4 rounded border border-zinc-200 bg-white p-5"
+      >
+        <div className="border-b border-zinc-200 pb-2">
+          <span className="border-l-4 border-[#C8102E] pl-3 text-xs font-bold uppercase tracking-wide text-[#121212]">
+            తెలుగు ఎడిషన్ (Telugu Edition)
+          </span>
+        </div>
+        {detail.te ? (
+          <>
+            <h2 className="text-xl font-bold text-[#121212]">
+              {detail.te.title}
+            </h2>
+            {detail.te.subtitle && (
+              <p className="text-sm font-medium text-zinc-600">
+                {detail.te.subtitle}
+              </p>
+            )}
+            {detail.te.summary && (
+              <div className="rounded border-l-4 border-[#C8102E] bg-[#F4F4F5] p-3 text-sm font-medium text-[#121212]">
+                {detail.te.summary}
+              </div>
+            )}
+            <ArticleBodyRenderer
+              content={detail.te.content}
+              locale="te"
+              bodyId="approval-review-te-body"
+              className="mt-2 text-sm"
+            />
+          </>
+        ) : (
+          <p className="text-sm font-medium text-[#C8102E]">
+            No Telugu article content provided yet.
+          </p>
+        )}
+      </section>
 
       {/* Revision History */}
       <section className="rounded border border-zinc-200 bg-white p-5">

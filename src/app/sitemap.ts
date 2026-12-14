@@ -107,7 +107,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }> | null;
       }>) {
         for (const trans of row.article_translations ?? []) {
-          if (trans.locale !== "te" && trans.locale !== "en") continue;
+          if (trans.locale !== "te") continue;
           const articleSlug = trans.slug || row.slug;
           entries.push({
             url: `${siteUrl}/${trans.locale}/news/${articleSlug}`,

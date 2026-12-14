@@ -141,7 +141,7 @@ const ownerArticleBaseSchema = z.object({
   isLead: z.boolean().optional().default(false),
   isSupporting: z.boolean().optional().default(false),
   te: ownerTranslationLoose,
-  en: ownerTranslationLoose,
+  en: ownerTranslationLoose.optional(),
 });
 
 export type OwnerArticlePayload = z.input<typeof ownerArticleBaseSchema>;
@@ -183,12 +183,9 @@ function revalidateEditorialPaths(
 
   // Purge public homepage, layouts, category/district feeds, and article pages
   revalidatePath("/te", "layout");
-  revalidatePath("/en", "layout");
   revalidatePath("/te");
-  revalidatePath("/en");
   revalidatePath("/[locale]", "page");
   revalidatePath("/te/news");
-  revalidatePath("/en/news");
   revalidatePath("/[locale]/news/[slug]", "page");
   revalidatePath("/[locale]/categories/[slug]", "page");
   revalidatePath("/[locale]/districts/[slug]", "page");
@@ -196,7 +193,6 @@ function revalidateEditorialPaths(
 
   for (const slug of uniqueSlugs) {
     revalidatePath(`/te/news/${slug}`);
-    revalidatePath(`/en/news/${slug}`);
   }
 }
 
@@ -326,8 +322,8 @@ export async function reviewArticleAction(input: {
         title: string;
       }> | null) ?? [];
     const title =
-      translations.find((t) => t.locale === "en")?.title ||
       translations.find((t) => t.locale === "te")?.title ||
+      translations.find((t) => t.locale === "en")?.title ||
       (article.slug as string);
 
     const decisionTitleMap: Record<ReviewDecision, string> = {
@@ -459,20 +455,17 @@ export async function publishArticleAction(input: {
     const en = translations.find((t) => t.locale === "en");
     const articleSlugs = [article.slug as string, ...translations.map((t) => t.slug)];
 
-    const hasCompleteBilingual =
+    const hasCompleteTelugu =
       Boolean(te?.title?.trim()) &&
       Boolean(te?.summary?.trim()) &&
-      Boolean(te?.content?.trim()) &&
-      Boolean(en?.title?.trim()) &&
-      Boolean(en?.summary?.trim()) &&
-      Boolean(en?.content?.trim());
+      Boolean(te?.content?.trim());
 
     if (mode === "now") {
-      if (!hasCompleteBilingual) {
+      if (!hasCompleteTelugu) {
         return {
           status: "error",
           message:
-            "Both Telugu and English translations must have non-empty headline, summary, and content before publishing.",
+            "Telugu edition must have a non-empty headline, summary, and content before publishing.",
         };
       }
 
@@ -514,7 +507,7 @@ export async function publishArticleAction(input: {
       await supabase.from("notifications").insert({
         recipient_id: article.author_id as string,
         title: "Article Published",
-        message: `Your story "${en?.title || te?.title || article.slug}" is now live on Telangana Coverage.`,
+        message: `Your story "${te?.title || en?.title || article.slug}" is now live on Telangana Coverage.`,
         article_id: articleId,
         is_read: false,
       });
@@ -802,27 +795,20 @@ export async function saveOwnerArticleAction(
 
     if (data.intent === "published") {
       const teCheck = ownerTranslationStrict.safeParse(data.te);
-      const enCheck = ownerTranslationStrict.safeParse(data.en);
       if (!teCheck.success) {
         return {
           status: "error",
           message: `Telugu edition: ${teCheck.error.issues[0]?.message}`,
         };
       }
-      if (!enCheck.success) {
-        return {
-          status: "error",
-          message: `English edition: ${enCheck.error.issues[0]?.message}`,
-        };
-      }
     } else if (
       data.te.title.trim().length < 2 &&
-      data.en.title.trim().length < 2
+      (data.en?.title.trim().length ?? 0) < 2
     ) {
       return {
         status: "error",
         message:
-          "Provide at least a Telugu or English headline (minimum 2 characters).",
+          "Provide a Telugu headline (minimum 2 characters).",
       };
     }
 
@@ -856,7 +842,9 @@ export async function saveOwnerArticleAction(
     }
 
     if (!articleId) {
-      const generatedSlug = generateArticleSlug(data.en.title || data.te.title);
+      const generatedSlug = generateArticleSlug(
+        data.te.title || data.en?.title || ""
+      );
       baseSlug = await resolveUniqueArticleSlug(supabase, generatedSlug);
 
       const { data: inserted, error: insertError } = await supabase
@@ -1004,7 +992,7 @@ export async function saveOwnerArticleAction(
         article_id: articleId,
         locale: "te",
         slug: safeTeSlug,
-        title: data.te.title || data.en.title,
+        title: data.te.title || data.en?.title || baseSlug,
         subtitle: data.te.subtitle || null,
         summary: data.te.summary || null,
         content: data.te.content || "",
@@ -1012,10 +1000,8 @@ export async function saveOwnerArticleAction(
     }
 
     if (
-      targetStatus === "published" ||
-      data.en.title ||
-      data.en.summary ||
-      data.en.content
+      data.en &&
+      (data.en.title || data.en.summary || data.en.content)
     ) {
       const safeEnSlug = await resolveUniqueTranslationSlug(
         supabase,

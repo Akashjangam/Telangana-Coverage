@@ -32,7 +32,6 @@ export async function generateMetadata({
       canonical: `/${locale}/live`,
       languages: {
         "te-IN": "/te/live",
-        "en-IN": "/en/live",
       },
     },
   };

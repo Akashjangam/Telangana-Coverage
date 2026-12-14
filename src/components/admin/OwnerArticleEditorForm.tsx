@@ -40,7 +40,7 @@ export interface OwnerArticleInitialData {
     summary: string;
     content: string;
   };
-  en: {
+  en?: {
     title: string;
     subtitle: string;
     summary: string;
@@ -99,15 +99,10 @@ export function OwnerArticleEditorForm({
   const [te, setTe] = useState<LanguageDraft>(
     initialData?.te ?? { title: "", subtitle: "", summary: "", content: "" }
   );
-  const [en, setEn] = useState<LanguageDraft>(
-    initialData?.en ?? { title: "", subtitle: "", summary: "", content: "" }
-  );
 
   const [uploadingFeatured, setUploadingFeatured] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
-  const [activeEditorLang, setActiveEditorLang] = useState<"te" | "en">("te");
   const teEditorRef = useRef<RichArticleEditorHandle | null>(null);
-  const enEditorRef = useRef<RichArticleEditorHandle | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
@@ -121,9 +116,7 @@ export function OwnerArticleEditorForm({
   }
 
   function handleInsertGalleryItem(item: OwnerEditorGalleryItem) {
-    const targetRef =
-      activeEditorLang === "en" ? enEditorRef.current : teEditorRef.current;
-    targetRef?.insertMedia({
+    teEditorRef.current?.insertMedia({
       url: item.url,
       kind: isVideoMediaUrl(item.url) ? "video" : "image",
     });
@@ -248,7 +241,6 @@ export function OwnerArticleEditorForm({
           isLead,
           isSupporting,
           te,
-          en,
         });
 
         if (result.status === "error") {
@@ -287,86 +279,86 @@ export function OwnerArticleEditorForm({
   const inputClass =
     "mt-1.5 w-full rounded border border-zinc-200 bg-white px-3 py-2 text-sm text-[#121212] transition-colors focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20";
 
-  function renderEditionInputs(
-    lang: "te" | "en",
-    draft: LanguageDraft,
-    setDraft: (next: LanguageDraft) => void
-  ) {
-    const isTelugu = lang === "te";
+  function renderTeluguEditionInputs() {
     return (
       <div className="space-y-5 rounded border border-zinc-200 bg-white p-5">
         <h3 className="border-b border-zinc-200 pb-3">
           <span className="border-l-4 border-[#C8102E] pl-3 text-sm font-bold uppercase tracking-wide text-[#121212]">
-            {isTelugu ? "తెలుగు ఎడిషన్ (Telugu)" : "English Edition"}
+            తెలుగు ఎడిషన్ (Telugu Edition)
           </span>
         </h3>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#121212]">
-            {isTelugu ? "హెడ్‌లైన్ (Headline) *" : "Headline *"}
+          <label
+            htmlFor="owner-te-title"
+            className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
+          >
+            హెడ్‌లైన్ (Headline) *
           </label>
           <input
+            id="owner-te-title"
             type="text"
-            lang={lang}
-            value={draft.title}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#121212]">
-            {isTelugu ? "సబ్-హెడ్‌లైన్ (Subheadline)" : "Subheadline"}
-          </label>
-          <input
-            type="text"
-            lang={lang}
-            value={draft.subtitle}
-            onChange={(e) => setDraft({ ...draft, subtitle: e.target.value })}
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#121212]">
-            {isTelugu ? "సంక్షిప్త సారాంశం (Short Summary) *" : "Short Summary *"}
-          </label>
-          <textarea
-            lang={lang}
-            rows={2}
-            value={draft.summary}
-            onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
+            lang="te"
+            value={te.title}
+            onChange={(e) => setTe({ ...te, title: e.target.value })}
             className={inputClass}
           />
         </div>
 
         <div>
           <label
-            htmlFor={`owner-${lang}-content`}
+            htmlFor="owner-te-subtitle"
             className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
           >
-            {isTelugu ? "పూర్తి వార్త (Full Article Content) *" : "Full Article Content *"}
+            సబ్-హెడ్‌లైన్ (Subheadline)
+          </label>
+          <input
+            id="owner-te-subtitle"
+            type="text"
+            lang="te"
+            value={te.subtitle}
+            onChange={(e) => setTe({ ...te, subtitle: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="owner-te-summary"
+            className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
+          >
+            సంక్షిప్త సారాంశం (Short Summary) *
+          </label>
+          <textarea
+            id="owner-te-summary"
+            lang="te"
+            rows={2}
+            value={te.summary}
+            onChange={(e) => setTe({ ...te, summary: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="owner-te-content"
+            className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
+          >
+            పూర్తి వార్త (Full Article Content) *
           </label>
           <RichArticleEditor
-            ref={isTelugu ? teEditorRef : enEditorRef}
-            id={`owner-${lang}-content`}
-            name={`${lang}_content`}
-            lang={lang}
+            ref={teEditorRef}
+            id="owner-te-content"
+            name="te_content"
+            lang="te"
             rows={12}
-            value={draft.content}
-            onChange={(nextContent) =>
-              setDraft({ ...draft, content: nextContent })
-            }
-            placeholder={
-              isTelugu
-                ? "పూర్తి వార్తా కథనాన్ని పేరాలు, శీర్షికలు, బుల్లెట్లతో రాయండి..."
-                : "Write the full article with headings, highlights, quotes, and lists..."
-            }
-            previewTitle={draft.title}
-            previewSummary={draft.summary}
+            value={te.content}
+            onChange={(nextContent) => setTe({ ...te, content: nextContent })}
+            placeholder="పూర్తి వార్తా కథనాన్ని పేరాలు, శీర్షికలు, బుల్లెట్లతో రాయండి..."
+            previewTitle={te.title}
+            previewSummary={te.summary}
             galleryItems={galleryMedia}
             onMediaUploaded={handleInlineMediaUploaded}
-            onEditorFocus={() => setActiveEditorLang(lang)}
           />
         </div>
       </div>
@@ -588,7 +580,7 @@ export function OwnerArticleEditorForm({
                     <button
                       type="button"
                       onClick={() => handleInsertGalleryItem(item)}
-                      title={`Insert into ${activeEditorLang === "en" ? "English" : "Telugu"} editor at cursor`}
+                      title="Insert into Telugu article at cursor"
                       className="absolute left-1.5 top-1.5 rounded bg-[#121212]/90 px-2 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-[#C8102E]"
                     >
                       Insert into Article
@@ -612,11 +604,8 @@ export function OwnerArticleEditorForm({
         </div>
       </div>
 
-      {/* Bilingual Side-by-Side Inputs */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {renderEditionInputs("te", te, setTe)}
-        {renderEditionInputs("en", en, setEn)}
-      </div>
+      {/* Telugu Edition Editor */}
+      {renderTeluguEditionInputs()}
 
       {/* Bottom Status Feedback */}
       {renderBanner()}

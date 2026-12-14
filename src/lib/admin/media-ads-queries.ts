@@ -163,8 +163,8 @@ export async function getAdminBreakingNewsData(): Promise<{
       id: a.id,
       slug: a.slug,
       title:
-        a.article_translations?.find((t) => t.locale === "en")?.title ||
         a.article_translations?.find((t) => t.locale === "te")?.title ||
+        a.article_translations?.find((t) => t.locale === "en")?.title ||
         a.slug,
     }));
 

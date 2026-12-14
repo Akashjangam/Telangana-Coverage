@@ -89,8 +89,13 @@ export default async function HomePage({
 
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
-      {/* 1. Visible Top Leaderboard Ad Slot (renders editorial ad frame when unscheduled) */}
+      {/* 1. Visible Top Leaderboard Ad Slot + WhatsApp Community Join Banner */}
       <AdSlot placement="homepage_hero_top" locale={locale} />
+      <WhatsAppChannelBanner
+        locale={locale}
+        whatsappUrl={siteSettings.whatsappChannelUrl}
+        variant="banner"
+      />
 
       {/* 2. Original Split-Hero Bento & Editorial 2-Column Grid (~68% Main / ~32% Sidebar) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
@@ -218,9 +223,28 @@ export default async function HomePage({
           </section>
         </div>
 
-        {/* Right Sidebar (lg:col-span-4): Live TV -> WhatsApp Card -> sidebar_top Ad -> TRENDING -> LATEST UPDATES -> 33 Districts */}
+        {/* Right Sidebar (lg:col-span-4): TRENDING -> LATEST UPDATES -> Live TV -> sidebar_top Ad -> 33 Districts */}
         <aside className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-4">
-          {/* 1. YouTube Live TV Card */}
+          {/* 1. TRENDING Widget */}
+          <TrendingWidget
+            articles={trendingArticles}
+            locale={locale}
+            title="ట్రెండింగ్"
+            maxItems={6}
+            showRank
+          />
+
+          {/* 2. LATEST UPDATES Sidebar List */}
+          <TrendingWidget
+            articles={sidebarLatestStories}
+            locale={locale}
+            title="తాజా అప్‌డేట్స్"
+            viewAllHref={`/${locale}/news`}
+            maxItems={6}
+            showRank={false}
+          />
+
+          {/* 3. YouTube Live TV Card */}
           <section
             id="live-tv"
             className="overflow-hidden rounded border border-zinc-800 bg-[#121212] text-white"
@@ -285,36 +309,10 @@ export default async function HomePage({
             )}
           </section>
 
-          {/* 2. Sidebar WhatsApp Community Card */}
-          <WhatsAppChannelBanner
-            locale={locale}
-            whatsappUrl={siteSettings.whatsappChannelUrl}
-            variant="card"
-          />
-
-          {/* 3. Visible Sidebar Ad Slot (renders editorial ad frame when unscheduled) */}
+          {/* 4. Visible Sidebar Ad Slot */}
           <AdSlot placement="sidebar_top" locale={locale} />
 
-          {/* 4. TRENDING Widget */}
-          <TrendingWidget
-            articles={trendingArticles}
-            locale={locale}
-            title={isTelugu ? "ట్రెండింగ్" : "TRENDING"}
-            maxItems={6}
-            showRank
-          />
-
-          {/* 5. LATEST UPDATES Sidebar List */}
-          <TrendingWidget
-            articles={sidebarLatestStories}
-            locale={locale}
-            title={isTelugu ? "తాజా అప్‌డేట్స్" : "LATEST UPDATES"}
-            viewAllHref={`/${locale}/news`}
-            maxItems={6}
-            showRank={false}
-          />
-
-          {/* 6. 33-Districts Directory Card */}
+          {/* 5. 33-Districts Directory Card */}
           <section
             aria-label={
               isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"

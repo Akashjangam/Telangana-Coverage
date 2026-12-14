@@ -27,13 +27,7 @@ export default function LocaleNotFoundPage() {
               href="/te"
               className="rounded-md bg-tc-red px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-tc-red-dark"
             >
-              తెలుగు హోమ్ (/te)
-            </Link>
-            <Link
-              href="/en"
-              className="rounded-md border border-tc-black bg-tc-white px-5 py-2.5 text-sm font-semibold text-tc-black transition-colors hover:bg-tc-surface"
-            >
-              English Home (/en)
+              తెలుగు హోమ్
             </Link>
           </div>
         </div>

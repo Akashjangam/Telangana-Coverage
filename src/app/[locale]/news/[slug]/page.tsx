@@ -17,10 +17,6 @@ import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
-import {
-  LanguageSwitcher,
-  RegisterAlternateRoute,
-} from "@/components/shared/LanguageSwitcher";
 import { ShareButtons } from "@/components/shared/ShareButtons";
 import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import {
@@ -72,22 +68,17 @@ export async function generateMetadata({
     };
   }
 
-  const { article, alternateLocale, alternateSlug } = detail;
+  const { article } = detail;
   const canonicalPath = `/${locale}/news/${article.slug}`;
-  const currentLangTag = locale === "te" ? "te-IN" : "en-IN";
-  const alternateLangTag = alternateLocale === "te" ? "te-IN" : "en-IN";
 
   return {
     metadataBase: new URL(siteUrl),
-    title: `${article.seoTitle || article.title} | Telangana Coverage`,
+    title: `${article.seoTitle || article.title} | తెలంగాణ కవరేజ్`,
     description: article.seoDescription || article.summary || undefined,
     alternates: {
       canonical: canonicalPath,
       languages: {
-        [currentLangTag]: canonicalPath,
-        ...(alternateSlug
-          ? { [alternateLangTag]: `/${alternateLocale}/news/${alternateSlug}` }
-          : {}),
+        "te-IN": canonicalPath,
       },
     },
     openGraph: {
@@ -129,8 +120,6 @@ export default async function ArticleDetailPage({
 
   const {
     article,
-    alternateLocale,
-    alternateSlug,
     galleryMedia,
     relatedArticles,
     districtArticles,
@@ -154,10 +143,6 @@ export default async function ArticleDetailPage({
     locale
   );
   const reporterName = byline.displayName;
-
-  const alternateHref = alternateSlug
-    ? `/${alternateLocale}/news/${alternateSlug}`
-    : null;
 
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
@@ -247,11 +232,6 @@ export default async function ArticleDetailPage({
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(newsArticleJsonLd).replace(/</g, "\\u003c"),
         }}
-      />
-
-      <RegisterAlternateRoute
-        alternateLocale={alternateLocale}
-        alternateHref={alternateHref}
       />
 
       {/* Breadcrumb */}
@@ -389,12 +369,6 @@ export default async function ArticleDetailPage({
                 targetId="article-body-content"
                 locale={locale}
               />
-              <LanguageSwitcher
-                locale={locale}
-                alternateLocale={alternateLocale}
-                alternateHref={alternateHref}
-                variant="inline"
-              />
             </div>
           </div>
 
@@ -438,19 +412,13 @@ export default async function ArticleDetailPage({
             locale={locale}
           />
 
-          {/* Bottom Share & Language Bar */}
+          {/* Bottom Share Bar */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5">
             <ShareButtons
               title={article.title}
               url={shareUrl}
               locale={locale}
               variant="bar"
-            />
-            <LanguageSwitcher
-              locale={locale}
-              alternateLocale={alternateLocale}
-              alternateHref={alternateHref}
-              variant="inline"
             />
           </div>
 

@@ -1,14 +1,14 @@
-export const SUPPORTED_LOCALES = ["te", "en"] as const;
+export const SUPPORTED_LOCALES = ["te"] as const;
 
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
+export type PublicLocale = (typeof SUPPORTED_LOCALES)[number];
+export type Locale = "te" | "en";
 
-export const DEFAULT_LOCALE: Locale = "te";
+export const DEFAULT_LOCALE: PublicLocale = "te";
 
-export const LOCALE_LABELS: Record<Locale, string> = {
+export const LOCALE_LABELS: Record<PublicLocale, string> = {
   te: "తెలుగు",
-  en: "English",
 };
 
-export function isValidLocale(value: string): value is Locale {
+export function isValidLocale(value: string): value is PublicLocale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }

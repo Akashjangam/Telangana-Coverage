@@ -121,7 +121,7 @@ export default async function AdminEditNewsPage({
         </Link>
         <div className="mt-2 border-l-4 border-[#C8102E] pl-3">
           <h1 className="text-xl font-extrabold uppercase tracking-wide text-[#121212] sm:text-2xl">
-            Edit Bilingual Article (Owner)
+            Edit Telugu Article (Owner)
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
             Current Status:{" "}

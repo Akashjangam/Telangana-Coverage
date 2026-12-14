@@ -32,7 +32,7 @@ export default async function AdminApprovalsPage() {
               <thead className="border-b border-zinc-200 bg-[#F4F4F5] text-[11px] font-bold uppercase tracking-wider text-zinc-600">
                 <tr>
                   <th className="px-4 py-3">Story Headline</th>
-                  <th className="px-4 py-3">Languages</th>
+                  <th className="px-4 py-3">Telugu Readiness</th>
                   <th className="px-4 py-3">District / Category</th>
                   <th className="px-4 py-3">Reporter</th>
                   <th className="px-4 py-3">Status</th>
@@ -49,14 +49,9 @@ export default async function AdminApprovalsPage() {
                   return (
                     <tr key={item.id} className="hover:bg-zinc-50">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-[#121212]">
-                          {item.titleEn || item.titleTe || item.slug}
+                        <p className="font-semibold text-[#121212]" lang="te">
+                          {item.titleTe || item.titleEn || item.slug}
                         </p>
-                        {item.titleTe && item.titleEn && (
-                          <p className="mt-0.5 text-xs text-zinc-600" lang="te">
-                            {item.titleTe}
-                          </p>
-                        )}
                         {item.suggestedPriority !== "standard" && (
                           <span
                             className={cn(
@@ -69,28 +64,16 @@ export default async function AdminApprovalsPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1 text-[11px] font-bold">
-                          <span
-                            className={cn(
-                              "rounded px-2 py-0.5",
-                              item.teComplete
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-amber-50 text-amber-800"
-                            )}
-                          >
-                            TE {item.teComplete ? "✓" : "!"}
-                          </span>
-                          <span
-                            className={cn(
-                              "rounded px-2 py-0.5",
-                              item.enComplete
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-amber-50 text-amber-800"
-                            )}
-                          >
-                            EN {item.enComplete ? "✓" : "!"}
-                          </span>
-                        </div>
+                        <span
+                          className={cn(
+                            "rounded px-2 py-0.5 text-[11px] font-bold",
+                            item.teComplete
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-800"
+                          )}
+                        >
+                          {item.teComplete ? "TE Ready ✓" : "TE Incomplete !"}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-zinc-600">
                         <span className="font-semibold text-[#121212]">

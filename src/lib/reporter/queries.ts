@@ -160,8 +160,8 @@ export async function getReporterRecentReviews(
       article_translations: Array<{ locale: string; title: string }> | null;
     }>) {
       const title =
-        art.article_translations?.find((t) => t.locale === "en")?.title ||
         art.article_translations?.find((t) => t.locale === "te")?.title ||
+        art.article_translations?.find((t) => t.locale === "en")?.title ||
         art.slug;
       articleMap.set(art.id, title);
     }

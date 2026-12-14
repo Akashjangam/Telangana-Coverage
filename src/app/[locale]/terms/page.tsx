@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
-import { RegisterAlternateRoute } from "@/components/shared/LanguageSwitcher";
 import { notFound } from "next/navigation";
 import { isValidLocale } from "@/i18n/config";
 
@@ -26,7 +25,6 @@ export async function generateMetadata({
       canonical: `/${locale}/terms`,
       languages: {
         "te-IN": "/te/terms",
-        "en-IN": "/en/terms",
       },
     },
   };
@@ -44,7 +42,6 @@ export default async function TermsOfUsePage({
   }
 
   const isTelugu = locale === "te";
-  const alternateLocale = isTelugu ? "en" : "te";
   const pageTitle = isTelugu ? "వినియోగ నిబంధనలు" : "Terms of Use";
 
   return (
@@ -55,10 +52,6 @@ export default async function TermsOfUsePage({
           { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
           { name: pageTitle, path: `/${locale}/terms` },
         ]}
-      />
-      <RegisterAlternateRoute
-        alternateLocale={alternateLocale}
-        alternateHref={`/${alternateLocale}/terms`}
       />
 
       <div className="border-b-2 border-tc-red pb-4">

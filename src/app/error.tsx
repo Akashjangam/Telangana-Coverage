@@ -48,13 +48,7 @@ export default function GlobalErrorBoundary({
               href="/te"
               className="rounded-md border border-tc-black bg-tc-white px-5 py-2.5 text-sm font-semibold text-tc-black transition-colors hover:bg-tc-surface"
             >
-              తెలుగు హోమ్ (/te)
-            </Link>
-            <Link
-              href="/en"
-              className="rounded-md border border-tc-border bg-tc-surface px-5 py-2.5 text-sm font-semibold text-tc-black transition-colors hover:border-tc-black"
-            >
-              English Home (/en)
+              తెలుగు హోమ్
             </Link>
           </div>
         </div>

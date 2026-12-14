@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
-import { RegisterAlternateRoute } from "@/components/shared/LanguageSwitcher";
 import { isValidLocale } from "@/i18n/config";
 
 export const revalidate = 300;
@@ -26,7 +25,6 @@ export async function generateMetadata({
       canonical: `/${locale}/privacy`,
       languages: {
         "te-IN": "/te/privacy",
-        "en-IN": "/en/privacy",
       },
     },
   };
@@ -44,7 +42,6 @@ export default async function PrivacyPolicyPage({
   }
 
   const isTelugu = locale === "te";
-  const alternateLocale = isTelugu ? "en" : "te";
   const pageTitle = isTelugu ? "గోప్యతా విధానం" : "Privacy Policy";
 
   return (
@@ -55,10 +52,6 @@ export default async function PrivacyPolicyPage({
           { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
           { name: pageTitle, path: `/${locale}/privacy` },
         ]}
-      />
-      <RegisterAlternateRoute
-        alternateLocale={alternateLocale}
-        alternateHref={`/${alternateLocale}/privacy`}
       />
 
       <div className="border-b-2 border-tc-red pb-4">

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
-import { RegisterAlternateRoute } from "@/components/shared/LanguageSwitcher";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
 
@@ -27,7 +26,6 @@ export async function generateMetadata({
       canonical: `/${locale}/about`,
       languages: {
         "te-IN": "/te/about",
-        "en-IN": "/en/about",
       },
     },
   };
@@ -45,7 +43,6 @@ export default async function AboutPage({
   }
 
   const isTelugu = locale === "te";
-  const alternateLocale = isTelugu ? "en" : "te";
   const pageTitle = isTelugu
     ? "తెలంగాణ కవరేజ్ గురించి"
     : "About Telangana Coverage";
@@ -73,10 +70,6 @@ export default async function AboutPage({
             { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
             { name: pageTitle, path: `/${locale}/about` },
           ]}
-        />
-        <RegisterAlternateRoute
-          alternateLocale={alternateLocale}
-          alternateHref={`/${alternateLocale}/about`}
         />
 
         <div className="border-b-2 border-tc-red pb-4">

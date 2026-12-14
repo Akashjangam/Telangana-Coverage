@@ -4,7 +4,6 @@ import { Menu, Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { WhatsAppLineIcon } from "@/components/shared/social-icons";
 import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import type { SiteSocialLinks } from "@/data/site-settings";
@@ -166,14 +165,6 @@ export function MobileNavDrawer({
                   <Search className="h-4 w-4" aria-hidden="true" />
                 </button>
               </form>
-
-              {/* Language Switcher */}
-              <div className="flex items-center justify-between rounded-md border border-tc-border bg-tc-surface px-3 py-2">
-                <span className="text-xs font-bold uppercase tracking-wide text-tc-ink-muted">
-                  {isTelugu ? "భాష / Language" : "Language / భాష"}
-                </span>
-                <LanguageSwitcher locale={locale} variant="inline" />
-              </div>
 
               {/* Primary Portal Sections */}
               <div>

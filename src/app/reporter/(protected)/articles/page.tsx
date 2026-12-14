@@ -82,7 +82,7 @@ export default async function ReporterArticlesPage({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-200 bg-[#F4F4F5] text-[11px] font-bold uppercase tracking-wider text-zinc-600">
                 <tr>
-                  <th className="px-4 py-3">Headline (EN / TE)</th>
+                  <th className="px-4 py-3">Headline (తెలుగు)</th>
                   <th className="px-4 py-3">Category / District</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Updated</th>
@@ -99,14 +99,9 @@ export default async function ReporterArticlesPage({
                   return (
                     <tr key={article.id} className="hover:bg-zinc-50">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-[#121212]">
-                          {article.headlineEn || article.headlineTe || article.slug}
+                        <p className="font-semibold text-[#121212]" lang="te">
+                          {article.headlineTe || article.headlineEn || article.slug}
                         </p>
-                        {article.headlineTe && article.headlineEn && (
-                          <p className="mt-0.5 text-xs text-zinc-600" lang="te">
-                            {article.headlineTe}
-                          </p>
-                        )}
                       </td>
                       <td className="px-4 py-3 text-xs text-zinc-600">
                         <span className="font-semibold text-[#121212]">

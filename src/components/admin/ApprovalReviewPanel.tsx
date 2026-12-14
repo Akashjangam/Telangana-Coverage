@@ -191,7 +191,7 @@ export function ApprovalReviewPanel({
           href={`/admin/news/${articleId}/edit`}
           className="rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
         >
-          Edit Bilingual Content
+          Edit Telugu Content
         </Link>
       </div>
 

@@ -167,8 +167,8 @@ export default async function AdminDashboardPage() {
                     return (
                       <tr key={item.id} className="hover:bg-zinc-50">
                         <td className="px-3 py-3">
-                          <p className="line-clamp-1 font-semibold text-[#121212]">
-                            {item.titleEn || item.titleTe || item.slug}
+                          <p className="line-clamp-1 font-semibold text-[#121212]" lang="te">
+                            {item.titleTe || item.titleEn || item.slug}
                           </p>
                           <p className="text-xs text-zinc-600">
                             {item.categoryName}

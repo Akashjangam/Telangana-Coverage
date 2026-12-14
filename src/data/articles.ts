@@ -674,12 +674,24 @@ const fetchArticleBySlugCached = unstable_cache(
     try {
       const supabase = createPublicClient();
 
-      const { data: translationHit } = await supabase
+      const { data: primaryTranslationHit } = await supabase
         .from("article_translations")
         .select("article_id")
         .eq("locale", locale)
         .eq("slug", slug)
         .maybeSingle();
+
+      // Fallback: resolve legacy -en slugs redirected from /en/news/* -> /te/news/*
+      const translationHit = primaryTranslationHit?.article_id
+        ? primaryTranslationHit
+        : (
+            await supabase
+              .from("article_translations")
+              .select("article_id")
+              .eq("slug", slug)
+              .limit(1)
+              .maybeSingle()
+          ).data;
 
       const nowIso = new Date().toISOString();
       let articleQuery = supabase

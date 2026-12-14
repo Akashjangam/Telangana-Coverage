@@ -5,7 +5,6 @@ import { Header } from "@/components/layout/Header";
 import { BreakingTicker } from "@/components/news/BreakingTicker";
 import { HtmlLangSync } from "@/components/seo/HtmlLangSync";
 import { PortalStructuredData } from "@/components/seo/PortalStructuredData";
-import { LocaleAlternateProvider } from "@/components/shared/LanguageSwitcher";
 import { getActiveBreakingNews } from "@/data/breaking-news";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
@@ -38,20 +37,11 @@ export async function generateMetadata({
       canonical: `/${locale}`,
       languages: {
         "te-IN": "/te",
-        "en-IN": "/en",
       },
     },
-    ...(locale === "te"
-      ? {
-          title: "తెలంగాణ కవరేజ్ | Telangana Coverage — తాజా వార్తలు, లైవ్ టీవీ",
-          description:
-            "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
-        }
-      : {
-          title: "Telangana Coverage | Latest Telangana News & Live TV",
-          description:
-            "Breaking news, politics, Hyderabad updates, and coverage across all 33 districts of Telangana.",
-        }),
+    title: "తెలంగాణ కవరేజ్ | Telangana Coverage — తాజా వార్తలు, లైవ్ టీవీ",
+    description:
+      "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
   };
 }
 
@@ -82,12 +72,10 @@ export default async function LocaleLayout({
     >
       <HtmlLangSync locale={locale} />
       <PortalStructuredData locale={locale} siteSettings={siteSettings} />
-      <LocaleAlternateProvider>
-        <Header locale={locale} categories={categories} districts={districts} />
-        <BreakingTicker items={breakingItems} locale={locale} />
-        <main className="flex-1">{children}</main>
-        <Footer locale={locale} categories={categories} />
-      </LocaleAlternateProvider>
+      <Header locale={locale} categories={categories} districts={districts} />
+      <BreakingTicker items={breakingItems} locale={locale} />
+      <main className="flex-1">{children}</main>
+      <Footer locale={locale} categories={categories} />
     </div>
   );
 }

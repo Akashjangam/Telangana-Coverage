@@ -114,7 +114,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
   return (
     <div className="w-full border-y border-zinc-200 bg-white text-[#121212]">
       <section
-        aria-label={isTelugu ? "స్పాట్ న్యూస్" : "Spot News"}
+        aria-label="ఫ్లాష్ న్యూస్"
         onMouseEnter={() => setIsHoverPaused(true)}
         onMouseLeave={() => setIsHoverPaused(false)}
         onFocus={() => setIsFocusPaused(true)}
@@ -125,13 +125,13 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
         }}
         className="mx-auto flex w-full max-w-[1320px] items-stretch overflow-hidden px-4 sm:px-6 lg:px-8"
       >
-        {/* Broadcast Crimson Spot News Badge */}
+        {/* Broadcast Crimson Flash News Badge */}
         <div className="flex min-h-[40px] shrink-0 items-center gap-2 bg-[#C8102E] px-3 py-2 text-xs font-bold uppercase tracking-wide text-white sm:px-4 sm:py-2.5 sm:text-sm">
           <Flame
             aria-hidden="true"
             className="h-4 w-4 shrink-0 text-white"
           />
-          <span>{isTelugu ? "స్పాట్ న్యూస్" : "SPOT NEWS"}</span>
+          <span>ఫ్లాష్ న్యూస్</span>
         </div>
 
         {/* Crisp White Scrolling Marquee Track */}
@@ -195,11 +195,11 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             aria-label={
               isUserPaused
                 ? isTelugu
-                  ? "స్పాట్ న్యూస్ టిక్కర్ కొనసాగించు"
-                  : "Play spot news ticker"
+                  ? "ఫ్లాష్ న్యూస్ టిక్కర్ కొనసాగించు"
+                  : "Play flash news ticker"
                 : isTelugu
-                  ? "స్పాట్ న్యూస్ టిక్కర్ ఆపు"
-                  : "Pause spot news ticker"
+                  ? "ఫ్లాష్ న్యూస్ టిక్కర్ ఆపు"
+                  : "Pause flash news ticker"
             }
             title={
               isUserPaused

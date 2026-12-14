@@ -21,11 +21,11 @@ export default async function NewReporterArticlePage() {
         </Link>
         <div className="mt-2 border-l-4 border-[#C8102E] pl-3">
           <h1 className="text-xl font-extrabold uppercase tracking-tight text-[#121212] sm:text-2xl">
-            Compose New Bilingual Dispatch
+            Compose New Telugu Dispatch
           </h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Write your story in Telugu and English, attach verified field
-            photos, and submit to the Owner for editorial review.
+            Write your story in Telugu, attach verified field photos or videos,
+            and submit to the Owner for editorial review.
           </p>
         </div>
       </div>

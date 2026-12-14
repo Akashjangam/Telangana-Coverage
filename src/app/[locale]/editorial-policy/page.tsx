@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
-import { RegisterAlternateRoute } from "@/components/shared/LanguageSwitcher";
 import { isValidLocale } from "@/i18n/config";
 
 export const revalidate = 300;
@@ -26,7 +25,6 @@ export async function generateMetadata({
       canonical: `/${locale}/editorial-policy`,
       languages: {
         "te-IN": "/te/editorial-policy",
-        "en-IN": "/en/editorial-policy",
       },
     },
   };
@@ -44,7 +42,6 @@ export default async function EditorialPolicyPage({
   }
 
   const isTelugu = locale === "te";
-  const alternateLocale = isTelugu ? "en" : "te";
   const pageTitle = isTelugu
     ? "ఎడిటోరియల్ & వాస్తవ నిర్ధారణ విధానం"
     : "Editorial & Fact-Checking Policy";
@@ -57,10 +54,6 @@ export default async function EditorialPolicyPage({
           { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
           { name: pageTitle, path: `/${locale}/editorial-policy` },
         ]}
-      />
-      <RegisterAlternateRoute
-        alternateLocale={alternateLocale}
-        alternateHref={`/${alternateLocale}/editorial-policy`}
       />
 
       <div className="border-b-2 border-tc-red pb-4">
