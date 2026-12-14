@@ -34,6 +34,7 @@ import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
 import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { resolveArticleByline } from "@/lib/utils/author";
+import { extractEmbeddedMediaUrls } from "@/lib/utils/article-media";
 import { formatIstDateTime } from "@/lib/utils/date";
 import {
   BRAND_FALLBACK_LOGO_SRC,
@@ -169,15 +170,18 @@ export default async function ArticleDetailPage({
   const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeVideoId);
   const readingMinutes = estimateReadingTimeMinutes(article.content, locale);
 
-  const lightboxItems: GalleryLightboxItem[] = galleryMedia.map((media) => ({
-    id: media.id,
-    publicUrl: media.public_url,
-    alt:
-      (isTelugu ? media.alt_text_te : media.alt_text_en) || media.file_name,
-    caption: isTelugu
-      ? media.caption_te || media.caption_en
-      : media.caption_en || media.caption_te,
-  }));
+  const embeddedMediaUrls = extractEmbeddedMediaUrls(article.content);
+  const lightboxItems: GalleryLightboxItem[] = galleryMedia
+    .filter((media) => !embeddedMediaUrls.has(media.public_url.trim()))
+    .map((media) => ({
+      id: media.id,
+      publicUrl: media.public_url,
+      alt:
+        (isTelugu ? media.alt_text_te : media.alt_text_en) || media.file_name,
+      caption: isTelugu
+        ? media.caption_te || media.caption_en
+        : media.caption_en || media.caption_te,
+    }));
 
   const continuousLatestPool = [
     ...(homepageData.leadStory ? [homepageData.leadStory] : []),

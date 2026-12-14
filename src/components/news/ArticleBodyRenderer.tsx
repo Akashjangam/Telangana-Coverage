@@ -1,6 +1,17 @@
+import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
+import {
+  parseInlineMediaLine,
+  type InlineMediaBlock,
+} from "@/lib/utils/article-media";
 import { cn } from "@/lib/utils/cn";
+import {
+  BRAND_FALLBACK_LOGO_SRC,
+  getCloudinaryVideoPosterUrl,
+  isExternalHttpUrl,
+  isFallbackLogoUrl,
+} from "@/lib/utils/media";
 
 type RichBlock =
   | { type: "heading"; level: 2 | 3; text: string }
@@ -8,6 +19,7 @@ type RichBlock =
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
   | { type: "hr" }
+  | { type: "media"; media: InlineMediaBlock }
   | { type: "paragraph"; text: string };
 
 interface ArticleBodyRendererProps {
@@ -174,6 +186,13 @@ function parseRichBlocks(rawContent: string): RichBlock[] {
       continue;
     }
 
+    const mediaBlock = parseInlineMediaLine(trimmed);
+    if (mediaBlock) {
+      blocks.push({ type: "media", media: mediaBlock });
+      i += 1;
+      continue;
+    }
+
     if (trimmed.startsWith("### ")) {
       blocks.push({ type: "heading", level: 3, text: trimmed.slice(4).trim() });
       i += 1;
@@ -225,6 +244,7 @@ function parseRichBlocks(rawContent: string): RichBlock[] {
       if (
         !lineTrimmed ||
         HORIZONTAL_RULE_REGEX.test(lineTrimmed) ||
+        parseInlineMediaLine(lineTrimmed) !== null ||
         lineTrimmed.startsWith("# ") ||
         lineTrimmed.startsWith("## ") ||
         lineTrimmed.startsWith("### ") ||
@@ -277,6 +297,83 @@ export function ArticleBodyRenderer({
 
         if (block.type === "hr") {
           node = <hr className="my-5 border-t-2 border-tc-border" />;
+        } else if (block.type === "media") {
+          const { media } = block;
+          if (media.type === "video") {
+            node = (
+              <figure className="my-5 overflow-hidden rounded-lg border border-tc-border bg-tc-surface">
+                {media.youtubeEmbedUrl ? (
+                  <div className="aspect-video w-full bg-tc-black">
+                    <iframe
+                      src={media.youtubeEmbedUrl}
+                      title={
+                        media.caption ||
+                        (isTelugu ? "అంతర్నిర్మిత వీడియో" : "Embedded video")
+                      }
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                ) : (
+                  <div className="aspect-video w-full bg-black">
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      poster={getCloudinaryVideoPosterUrl(media.url) ?? undefined}
+                      src={media.url}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                )}
+                {media.caption && (
+                  <figcaption className="border-t border-tc-border bg-tc-surface px-3.5 py-2 text-xs font-medium text-tc-ink-muted">
+                    {media.caption}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          } else {
+            const isFallback = isFallbackLogoUrl(media.url);
+            node = (
+              <figure className="my-5 overflow-hidden rounded-lg border border-tc-border bg-[#F8F9FA]">
+                {isFallback ? (
+                  <div className="flex items-center justify-center bg-white p-6">
+                    <Image
+                      src={BRAND_FALLBACK_LOGO_SRC}
+                      alt={
+                        media.caption ||
+                        (isTelugu ? "వార్తా చిత్రం" : "Article image")
+                      }
+                      width={480}
+                      height={160}
+                      unoptimized
+                      className="mx-auto h-auto max-h-[180px] w-auto max-w-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <Image
+                    src={media.url}
+                    alt={
+                      media.caption ||
+                      (isTelugu ? "వార్తా చిత్రం" : "Article image")
+                    }
+                    width={1200}
+                    height={800}
+                    unoptimized={isExternalHttpUrl(media.url)}
+                    sizes="(max-width: 1024px) 100vw, 66vw"
+                    className="mx-auto h-auto max-h-[540px] w-full bg-[#F8F9FA] object-contain"
+                  />
+                )}
+                {media.caption && (
+                  <figcaption className="border-t border-tc-border bg-tc-surface px-3.5 py-2 text-xs font-medium text-tc-ink-muted">
+                    {media.caption}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          }
         } else if (block.type === "heading") {
           node =
             block.level === 2 ? (

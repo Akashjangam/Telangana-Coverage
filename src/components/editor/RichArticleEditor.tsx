@@ -3,22 +3,58 @@
 import {
   Bold,
   Eye,
+  Film,
   Heading2,
   Heading3,
   Highlighter,
+  ImagePlus,
+  Images,
   Italic,
+  Link2,
   List,
   ListOrdered,
   Minus,
   Pencil,
   Quote,
   Underline,
+  Upload,
+  X,
 } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import { ArticleBodyRenderer } from "@/components/news/ArticleBodyRenderer";
+import {
+  formatInlineMediaToken,
+  isSafeInlineMediaUrl,
+} from "@/lib/utils/article-media";
 import { cn } from "@/lib/utils/cn";
+import { isVideoMediaUrl } from "@/lib/utils/media";
+import { uploadMediaViaApi } from "@/lib/utils/upload-client";
+import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
+
+export interface RichEditorGalleryItem {
+  id: string;
+  url: string;
+  fileName: string;
+}
+
+export interface RichArticleEditorHandle {
+  insertMedia: (options: {
+    url: string;
+    kind: "image" | "video";
+    caption?: string;
+  }) => void;
+}
 
 export interface RichArticleEditorProps {
+  ref?: Ref<RichArticleEditorHandle>;
   id?: string;
   name?: string;
   lang: "te" | "en";
@@ -32,10 +68,15 @@ export interface RichArticleEditorProps {
   textareaClassName?: string;
   previewTitle?: string;
   previewSummary?: string;
+  galleryItems?: RichEditorGalleryItem[];
+  onMediaUploaded?: (item: RichEditorGalleryItem) => void;
+  onEditorFocus?: () => void;
 }
 
 type CaseMode = "upper" | "title" | "lower";
 type LineFormatKind = "h2" | "h3" | "ul" | "ol" | "quote";
+type MediaTab = "upload" | "url" | "gallery";
+type UrlMediaKind = "auto" | "image" | "video";
 
 function toTitleCase(input: string): string {
   return input
@@ -97,10 +138,11 @@ function isInnerWrapped(
 }
 
 /**
- * Editorial rich-text toolbar + markdown/inline-HTML textarea editor with live newsroom preview.
+ * Editorial rich-text toolbar + markdown/inline-HTML textarea editor with inline media insertion and live newsroom preview.
  * Stores clean Markdown + safe inline tags (<u>, <mark>) compatible with ArticleBodyRenderer.
  */
 export function RichArticleEditor({
+  ref,
   id,
   name,
   lang,
@@ -114,13 +156,25 @@ export function RichArticleEditor({
   textareaClassName,
   previewTitle,
   previewSummary,
+  galleryItems = [],
+  onMediaUploaded,
+  onEditorFocus,
 }: RichArticleEditorProps) {
   const isTelugu = lang === "te";
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   const [viewMode, setViewMode] = useState<"write" | "preview">("write");
   const [statusHint, setStatusHint] = useState<string | null>(null);
+
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [mediaTab, setMediaTab] = useState<MediaTab>("upload");
+  const [mediaCaption, setMediaCaption] = useState("");
+  const [mediaUrlInput, setMediaUrlInput] = useState("");
+  const [urlKind, setUrlKind] = useState<UrlMediaKind>("auto");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -129,6 +183,15 @@ export function RichArticleEditor({
       }
     };
   }, []);
+
+  function syncSelectionFromDom() {
+    const el = textareaRef.current;
+    if (!el) return;
+    lastSelectionRef.current = {
+      start: el.selectionStart ?? value.length,
+      end: el.selectionEnd ?? value.length,
+    };
+  }
 
   function showHint(message: string) {
     setStatusHint(message);
@@ -146,6 +209,7 @@ export function RichArticleEditor({
     nextEnd: number,
     prevScrollTop: number
   ) {
+    lastSelectionRef.current = { start: nextStart, end: nextEnd };
     onChange(nextValue);
     requestAnimationFrame(() => {
       const el = textareaRef.current;
@@ -155,6 +219,56 @@ export function RichArticleEditor({
       el.scrollTop = prevScrollTop;
     });
   }
+
+  function insertMediaAtCursor(options: {
+    url: string;
+    kind: "image" | "video";
+    caption?: string;
+  }) {
+    if (disabled) return;
+    const token = formatInlineMediaToken(options);
+    const el = textareaRef.current;
+    const pos = lastSelectionRef.current ?? {
+      start: el?.selectionStart ?? value.length,
+      end: el?.selectionEnd ?? value.length,
+    };
+    const start = Math.min(pos.start, value.length);
+    const end = Math.min(pos.end, value.length);
+    const scrollTop = el?.scrollTop ?? 0;
+
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+
+    const prefixPad =
+      before.length === 0
+        ? ""
+        : before.endsWith("\n\n")
+          ? ""
+          : before.endsWith("\n")
+            ? "\n"
+            : "\n\n";
+    const suffixPad = after.startsWith("\n\n")
+      ? ""
+      : after.startsWith("\n")
+        ? "\n"
+        : "\n\n";
+
+    const inserted = `${prefixPad}${token}${suffixPad}`;
+    const nextValue = before + inserted + after;
+    const nextCursor = before.length + inserted.length;
+
+    setViewMode("write");
+    setMediaOpen(false);
+    setMediaError(null);
+    setMediaCaption("");
+    setMediaUrlInput("");
+    setUrlKind("auto");
+    commitValueAndSelection(nextValue, nextCursor, nextCursor, scrollTop);
+  }
+
+  useImperativeHandle(ref, () => ({
+    insertMedia: insertMediaAtCursor,
+  }));
 
   function applyInlineFormat(
     prefix: string,
@@ -171,8 +285,7 @@ export function RichArticleEditor({
 
     if (start === end) {
       const inserted = `${prefix}${defaultSample}${suffix}`;
-      const nextValue =
-        value.slice(0, start) + inserted + value.slice(end);
+      const nextValue = value.slice(0, start) + inserted + value.slice(end);
       commitValueAndSelection(
         nextValue,
         start + prefix.length,
@@ -193,8 +306,7 @@ export function RichArticleEditor({
 
     if (!core) {
       const inserted = `${prefix}${defaultSample}${suffix}`;
-      const nextValue =
-        value.slice(0, start) + inserted + value.slice(end);
+      const nextValue = value.slice(0, start) + inserted + value.slice(end);
       commitValueAndSelection(
         nextValue,
         start + prefix.length,
@@ -269,8 +381,7 @@ export function RichArticleEditor({
           ? selected.toLowerCase()
           : toTitleCase(selected);
 
-    const nextValue =
-      value.slice(0, start) + transformed + value.slice(end);
+    const nextValue = value.slice(0, start) + transformed + value.slice(end);
     commitValueAndSelection(
       nextValue,
       start,
@@ -427,6 +538,73 @@ export function RichArticleEditor({
     const nextValue = before + dividerBlock + after;
     const cursorPos = before.length + dividerBlock.length;
     commitValueAndSelection(nextValue, cursorPos, cursorPos, scrollTop);
+  }
+
+  async function handleDirectMediaUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || disabled) return;
+
+    setMediaError(null);
+    setUploadingMedia(true);
+    try {
+      const uploaded = await uploadMediaViaApi(file);
+      if (!uploaded.ok) {
+        setMediaError(uploaded.error);
+        return;
+      }
+
+      if (uploaded.mediaId && onMediaUploaded) {
+        onMediaUploaded({
+          id: uploaded.mediaId,
+          url: uploaded.url,
+          fileName: file.name,
+        });
+      }
+
+      insertMediaAtCursor({
+        url: uploaded.url,
+        kind: uploaded.resourceType,
+        caption: mediaCaption,
+      });
+    } catch (err) {
+      setMediaError(
+        err instanceof Error
+          ? err.message
+          : "Unable to upload media file right now."
+      );
+    } finally {
+      setUploadingMedia(false);
+    }
+  }
+
+  function handleInsertUrl() {
+    const cleanUrl = mediaUrlInput.trim();
+    if (!cleanUrl) {
+      setMediaError("Please enter an image, video, or YouTube URL.");
+      return;
+    }
+
+    const youtubeEmbed = getYouTubeEmbedUrl(cleanUrl);
+    if (!isSafeInlineMediaUrl(cleanUrl)) {
+      setMediaError(
+        "URL must start with https://, http://, or a valid relative path (/)."
+      );
+      return;
+    }
+
+    const resolvedKind: "image" | "video" =
+      urlKind === "auto"
+        ? youtubeEmbed || isVideoMediaUrl(cleanUrl)
+          ? "video"
+          : "image"
+        : urlKind;
+
+    insertMediaAtCursor({
+      url: cleanUrl,
+      kind: resolvedKind,
+      caption: mediaCaption,
+    });
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -639,6 +817,30 @@ export function RichArticleEditor({
           >
             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
+
+          <span className="mx-1 h-4 w-px bg-zinc-300" aria-hidden="true" />
+
+          {/* Insert Image / Video */}
+          <button
+            type="button"
+            disabled={disabled || !inWriteMode}
+            aria-expanded={mediaOpen}
+            onClick={() => {
+              syncSelectionFromDom();
+              setMediaError(null);
+              setMediaOpen((prev) => !prev);
+            }}
+            title="Insert Image or Video at cursor"
+            className={cn(
+              "inline-flex h-7 items-center justify-center gap-1 rounded border px-2 text-[11px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+              mediaOpen
+                ? "border-[#C8102E] bg-[#C8102E] text-white"
+                : "border-zinc-200 bg-white text-[#121212] hover:border-[#C8102E] hover:text-[#C8102E]"
+            )}
+          >
+            <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Insert Image / Video</span>
+          </button>
         </div>
 
         {/* Live Write / Preview Toggle */}
@@ -666,7 +868,10 @@ export function RichArticleEditor({
             type="button"
             role="tab"
             aria-selected={!inWriteMode}
-            onClick={() => setViewMode("preview")}
+            onClick={() => {
+              setMediaOpen(false);
+              setViewMode("preview");
+            }}
             className={cn(
               "inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-bold transition-colors",
               !inWriteMode
@@ -680,7 +885,228 @@ export function RichArticleEditor({
         </div>
       </div>
 
-      {/* Transient hint or subtle keyboard shortcut bar */}
+      {/* Inline Media Insertion Popover */}
+      {mediaOpen && inWriteMode && !disabled && (
+        <div
+          role="region"
+          aria-label="Insert image or video into article body"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setMediaOpen(false);
+              textareaRef.current?.focus();
+            }
+          }}
+          className="space-y-3 border-b border-zinc-200 bg-zinc-50 p-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMediaError(null);
+                  setMediaTab("upload");
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-bold transition-colors",
+                  mediaTab === "upload"
+                    ? "bg-[#121212] text-white"
+                    : "border border-zinc-200 bg-white text-zinc-700 hover:border-[#121212]"
+                )}
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Upload File</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMediaError(null);
+                  setMediaTab("url");
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-bold transition-colors",
+                  mediaTab === "url"
+                    ? "bg-[#121212] text-white"
+                    : "border border-zinc-200 bg-white text-zinc-700 hover:border-[#121212]"
+                )}
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Paste URL / YouTube</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMediaError(null);
+                  setMediaTab("gallery");
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-bold transition-colors",
+                  mediaTab === "gallery"
+                    ? "bg-[#121212] text-white"
+                    : "border border-zinc-200 bg-white text-zinc-700 hover:border-[#121212]"
+                )}
+              >
+                <Images className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Gallery Media ({galleryItems.length})</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMediaOpen(false);
+                textareaRef.current?.focus();
+              }}
+              aria-label="Close insert media panel"
+              className="rounded border border-zinc-200 bg-white p-1 text-zinc-600 hover:border-[#C8102E] hover:text-[#C8102E]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Optional Caption */}
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-600">
+              {isTelugu ? "క్యాప్షన్ (ఐచ్ఛికం)" : "Caption (Optional)"}
+            </label>
+            <input
+              type="text"
+              lang={lang}
+              value={mediaCaption}
+              onChange={(e) => setMediaCaption(e.target.value)}
+              placeholder={
+                isTelugu
+                  ? "చిత్రం లేదా వీడియో వివరణ..."
+                  : "Brief caption shown below the image or video..."
+              }
+              className="mt-1 w-full rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-[#121212] focus:border-[#C8102E] focus:outline-none"
+            />
+          </div>
+
+          {mediaError && (
+            <p className="rounded border border-[#C8102E]/40 bg-[#C8102E]/10 px-2.5 py-1.5 text-xs font-medium text-[#C8102E]">
+              {mediaError}
+            </p>
+          )}
+
+          {mediaTab === "upload" && (
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded border border-dashed border-zinc-300 bg-white px-4 py-4 text-center transition-colors hover:border-[#C8102E]">
+              <span className="text-xs font-bold text-[#121212]">
+                {uploadingMedia
+                  ? "Uploading to Cloudinary & inserting..."
+                  : "Click to upload Image (max 10 MB) or Video (max 100 MB)"}
+              </span>
+              <span className="mt-0.5 text-[11px] text-zinc-500">
+                JPG, PNG, WebP, GIF, AVIF or MP4, WebM, MOV — inserted right at
+                your cursor
+              </span>
+              <input
+                type="file"
+                accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                disabled={uploadingMedia}
+                onChange={handleDirectMediaUpload}
+                className="hidden"
+              />
+            </label>
+          )}
+
+          {mediaTab === "url" && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <input
+                  type="url"
+                  value={mediaUrlInput}
+                  onChange={(e) => setMediaUrlInput(e.target.value)}
+                  placeholder="https://... (Image, MP4/WebM, or YouTube URL)"
+                  className="rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-[#121212] focus:border-[#C8102E] focus:outline-none sm:col-span-2"
+                />
+                <select
+                  value={urlKind}
+                  onChange={(e) => setUrlKind(e.target.value as UrlMediaKind)}
+                  aria-label="Media type"
+                  className="rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#121212] focus:border-[#C8102E] focus:outline-none"
+                >
+                  <option value="auto">Auto-detect type</option>
+                  <option value="image">Image</option>
+                  <option value="video">Video / YouTube</option>
+                </select>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleInsertUrl}
+                  className="rounded bg-[#C8102E] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#9E0B22]"
+                >
+                  Insert at Cursor
+                </button>
+              </div>
+            </div>
+          )}
+
+          {mediaTab === "gallery" && (
+            <div>
+              {galleryItems.length === 0 ? (
+                <p className="rounded border border-zinc-200 bg-white px-3 py-4 text-center text-xs text-zinc-500">
+                  No Gallery Media uploaded yet. Use the{" "}
+                  <span className="font-bold text-[#121212]">Upload File</span>{" "}
+                  tab or upload in the Gallery Media section above.
+                </p>
+              ) : (
+                <div className="grid max-h-56 grid-cols-2 gap-2.5 overflow-y-auto sm:grid-cols-3">
+                  {galleryItems.map((item) => {
+                    const isVideo = isVideoMediaUrl(item.url);
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex flex-col overflow-hidden rounded border border-zinc-200 bg-white"
+                      >
+                        <div className="relative flex aspect-video items-center justify-center bg-[#F4F4F5]">
+                          {isVideo ? (
+                            <div className="flex flex-col items-center gap-1 text-zinc-600">
+                              <Film className="h-5 w-5" aria-hidden="true" />
+                              <span className="text-[10px] font-bold uppercase">
+                                Video
+                              </span>
+                            </div>
+                          ) : (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={item.url}
+                              alt={item.fileName}
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between gap-1.5 border-t border-zinc-200 px-2 py-1.5">
+                          <span className="truncate text-[10px] text-zinc-600">
+                            {item.fileName}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              insertMediaAtCursor({
+                                url: item.url,
+                                kind: isVideo ? "video" : "image",
+                                caption: mediaCaption,
+                              })
+                            }
+                            className="shrink-0 rounded bg-[#121212] px-2 py-0.5 text-[10px] font-bold text-white transition-colors hover:bg-[#C8102E]"
+                          >
+                            Insert
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Transient hint bar */}
       {statusHint && (
         <div className="border-b border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-900">
           {statusHint}
@@ -698,7 +1124,20 @@ export function RichArticleEditor({
           disabled={disabled}
           required={required}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            lastSelectionRef.current = {
+              start: e.target.selectionStart ?? e.target.value.length,
+              end: e.target.selectionEnd ?? e.target.value.length,
+            };
+            onChange(e.target.value);
+          }}
+          onFocus={() => {
+            syncSelectionFromDom();
+            onEditorFocus?.();
+          }}
+          onSelect={syncSelectionFromDom}
+          onClick={syncSelectionFromDom}
+          onKeyUp={syncSelectionFromDom}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           className={cn(
@@ -745,8 +1184,8 @@ export function RichArticleEditor({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 bg-[#F4F4F5]/60 px-3 py-1.5 text-[11px] text-zinc-500">
         <span>
           {isTelugu
-            ? "షార్ట్‌కట్‌లు: Ctrl+B బొద్దు • Ctrl+I ఇటాలిక్ • ## ఉప శీర్షిక • > కోట్ • --- విభజన"
-            : "Shortcuts: Ctrl+B Bold • Ctrl+I Italic • ## Subheading • > Quote • --- Divider"}
+            ? "షార్ట్‌కట్‌లు: Ctrl+B బొద్దు • Ctrl+I ఇటాలిక్ • ## ఉప శీర్షిక • > కోట్ • ![క్యాప్షన్](URL) మీడియా"
+            : "Shortcuts: Ctrl+B Bold • Ctrl+I Italic • ## Subheading • > Quote • ![Caption](URL) Media"}
         </span>
         <span className="tabular-nums">{value.trim().length} chars</span>
       </div>

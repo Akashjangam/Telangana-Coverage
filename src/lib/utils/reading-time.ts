@@ -9,6 +9,8 @@ export function estimateReadingTimeMinutes(
   locale: Locale
 ): number {
   const plainText = content
+    .replace(/!\[(?:video:)?([^\]]*)\]\([^)]+\)/gi, "$1")
+    .replace(/\{\{media:(?:image|video)\|[^|}\s]+(?:\|([^}]*))?\}\}/gi, "$1")
     .replace(/<\/?(?:u|mark|strong|em)>/gi, "")
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
     .replace(/[#>*_`~-]/g, " ")

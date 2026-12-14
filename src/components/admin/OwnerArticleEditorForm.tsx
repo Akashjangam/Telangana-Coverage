@@ -2,8 +2,12 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ChangeEvent } from "react";
-import { RichArticleEditor } from "@/components/editor/RichArticleEditor";
+import { useRef, useState, useTransition, type ChangeEvent } from "react";
+import {
+  RichArticleEditor,
+  type RichArticleEditorHandle,
+  type RichEditorGalleryItem,
+} from "@/components/editor/RichArticleEditor";
 import { saveOwnerArticleAction } from "@/lib/admin/actions";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import { cn } from "@/lib/utils/cn";
@@ -101,11 +105,29 @@ export function OwnerArticleEditorForm({
 
   const [uploadingFeatured, setUploadingFeatured] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [activeEditorLang, setActiveEditorLang] = useState<"te" | "en">("te");
+  const teEditorRef = useRef<RichArticleEditorHandle | null>(null);
+  const enEditorRef = useRef<RichArticleEditorHandle | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
     needsRefresh?: boolean;
   } | null>(null);
+
+  function handleInlineMediaUploaded(item: RichEditorGalleryItem) {
+    setGalleryMedia((prev) =>
+      prev.some((existing) => existing.id === item.id) ? prev : [...prev, item]
+    );
+  }
+
+  function handleInsertGalleryItem(item: OwnerEditorGalleryItem) {
+    const targetRef =
+      activeEditorLang === "en" ? enEditorRef.current : teEditorRef.current;
+    targetRef?.insertMedia({
+      url: item.url,
+      kind: isVideoMediaUrl(item.url) ? "video" : "image",
+    });
+  }
 
   const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeUrl);
 
@@ -326,6 +348,7 @@ export function OwnerArticleEditorForm({
             {isTelugu ? "పూర్తి వార్త (Full Article Content) *" : "Full Article Content *"}
           </label>
           <RichArticleEditor
+            ref={isTelugu ? teEditorRef : enEditorRef}
             id={`owner-${lang}-content`}
             name={`${lang}_content`}
             lang={lang}
@@ -341,6 +364,9 @@ export function OwnerArticleEditorForm({
             }
             previewTitle={draft.title}
             previewSummary={draft.summary}
+            galleryItems={galleryMedia}
+            onMediaUploaded={handleInlineMediaUploaded}
+            onEditorFocus={() => setActiveEditorLang(lang)}
           />
         </div>
       </div>
@@ -559,6 +585,14 @@ export function OwnerArticleEditorForm({
                         className="object-contain p-1"
                       />
                     )}
+                    <button
+                      type="button"
+                      onClick={() => handleInsertGalleryItem(item)}
+                      title={`Insert into ${activeEditorLang === "en" ? "English" : "Telugu"} editor at cursor`}
+                      className="absolute left-1.5 top-1.5 rounded bg-[#121212]/90 px-2 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-[#C8102E]"
+                    >
+                      Insert into Article
+                    </button>
                     <button
                       type="button"
                       onClick={() =>

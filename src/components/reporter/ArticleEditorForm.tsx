@@ -2,8 +2,12 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ChangeEvent } from "react";
-import { RichArticleEditor } from "@/components/editor/RichArticleEditor";
+import { useRef, useState, useTransition, type ChangeEvent } from "react";
+import {
+  RichArticleEditor,
+  type RichArticleEditorHandle,
+  type RichEditorGalleryItem,
+} from "@/components/editor/RichArticleEditor";
 import { ArticleBodyRenderer } from "@/components/news/ArticleBodyRenderer";
 import {
   EDITORIAL_PRIORITY_OPTIONS,
@@ -130,6 +134,9 @@ export function ArticleEditorForm({
 
   const [uploadingFeatured, setUploadingFeatured] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [activeEditorLang, setActiveEditorLang] = useState<"te" | "en">("te");
+  const teEditorRef = useRef<RichArticleEditorHandle | null>(null);
+  const enEditorRef = useRef<RichArticleEditorHandle | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<{
     type: "success" | "error";
     text: string;
@@ -138,6 +145,22 @@ export function ArticleEditorForm({
   const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeUrl);
   const teReady = isTranslationComplete(te);
   const enReady = isTranslationComplete(en);
+
+  function handleInlineMediaUploaded(item: RichEditorGalleryItem) {
+    setGalleryMedia((prev) =>
+      prev.some((existing) => existing.id === item.id) ? prev : [...prev, item]
+    );
+  }
+
+  function handleInsertGalleryItem(item: EditorGalleryItem) {
+    const targetLang = layoutMode === "tabs" ? activeTab : activeEditorLang;
+    const targetRef =
+      targetLang === "en" ? enEditorRef.current : teEditorRef.current;
+    targetRef?.insertMedia({
+      url: item.url,
+      kind: isVideoMediaUrl(item.url) ? "video" : "image",
+    });
+  }
 
   async function handleFeaturedUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -349,6 +372,7 @@ export function ArticleEditorForm({
             </span>
           </div>
           <RichArticleEditor
+            ref={isTelugu ? teEditorRef : enEditorRef}
             id={`reporter-${lang}-content`}
             name={`${lang}_content`}
             lang={lang}
@@ -365,6 +389,9 @@ export function ArticleEditorForm({
             }
             previewTitle={draft.title}
             previewSummary={draft.summary}
+            galleryItems={galleryMedia}
+            onMediaUploaded={handleInlineMediaUploaded}
+            onEditorFocus={() => setActiveEditorLang(lang)}
           />
         </div>
       </div>
@@ -677,17 +704,27 @@ export function ArticleEditorForm({
                       />
                     )}
                     {!isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setGalleryMedia((prev) =>
-                            prev.filter((entry) => entry.id !== item.id)
-                          )
-                        }
-                        className="absolute right-1.5 top-1.5 rounded bg-[#121212]/85 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#C8102E]"
-                      >
-                        Remove
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleInsertGalleryItem(item)}
+                          title={`Insert into ${(layoutMode === "tabs" ? activeTab : activeEditorLang) === "en" ? "English" : "Telugu"} editor at cursor`}
+                          className="absolute left-1.5 top-1.5 rounded bg-[#121212]/90 px-2 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-[#C8102E]"
+                        >
+                          Insert into Article
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGalleryMedia((prev) =>
+                              prev.filter((entry) => entry.id !== item.id)
+                            )
+                          }
+                          className="absolute right-1.5 top-1.5 rounded bg-[#121212]/85 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#C8102E]"
+                        >
+                          Remove
+                        </button>
+                      </>
                     )}
                   </div>
                 ))}
