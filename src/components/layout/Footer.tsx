@@ -60,15 +60,15 @@ export async function Footer({ locale, categories }: FooterProps) {
     "Trusted Telugu news portal covering all 33 districts of Telangana with breaking updates and live television.";
 
   return (
-    <footer className="mt-12 border-t-4 border-[#C8102E] bg-[#4A0812] text-white">
+    <footer className="mt-12 border-t border-zinc-200 bg-[#121212] text-white">
       {/* Visible Footer Leaderboard Ad Slot */}
-      <div className="border-b border-[#6E1A28] bg-[#3B060E]">
+      <div className="border-b border-zinc-800 bg-[#18181B]">
         <div className="mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-6 lg:px-8">
           <AdSlot placement="footer_banner" locale={locale} />
         </div>
       </div>
 
-      {/* 4-Column Dark Maroon Broadsheet Footer Grid */}
+      {/* 4-Column Deep Charcoal Broadsheet Footer Grid */}
       <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         {/* Column 1: Brand Identity, Mission, Contact & Advertise With Us CTA */}
         <div className="space-y-4">
@@ -78,22 +78,22 @@ export async function Footer({ locale, categories }: FooterProps) {
           >
             <Image
               src="/images/telangana-coverage-logo.png"
-              alt="తెలంగాణ కవరేజ్ - Telangana Coverage"
+              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
               width={280}
               height={86}
               className="h-11 w-auto object-contain sm:h-12"
             />
           </Link>
 
-          <p className="text-sm leading-relaxed text-rose-100/90">
+          <p className="text-sm leading-relaxed text-zinc-300">
             {footerAbout}
           </p>
 
-          <div className="space-y-1.5 text-xs text-rose-100/90">
+          <div className="space-y-1.5 text-xs text-zinc-300">
             {siteSettings.contactEmail && (
               <p className="flex items-center gap-2">
                 <Mail
-                  className="h-3.5 w-3.5 shrink-0 text-[#F43F5E]"
+                  className="h-3.5 w-3.5 shrink-0 text-[#C8102E]"
                   aria-hidden="true"
                 />
                 <a
@@ -107,7 +107,7 @@ export async function Footer({ locale, categories }: FooterProps) {
             {siteSettings.officeAddress && (
               <p className="flex items-center gap-2">
                 <MapPin
-                  className="h-3.5 w-3.5 shrink-0 text-[#F43F5E]"
+                  className="h-3.5 w-3.5 shrink-0 text-[#C8102E]"
                   aria-hidden="true"
                 />
                 <span>{siteSettings.officeAddress}</span>
@@ -125,29 +125,30 @@ export async function Footer({ locale, categories }: FooterProps) {
           </div>
         </div>
 
-        {/* Column 2: Category Tags */}
+        {/* Column 2: Categories */}
         <div>
-          <h3 className="border-b border-[#7D1D2B] pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
+          <h3 className="border-b border-zinc-800 pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
             CATEGORIES
           </h3>
 
-          <div className="mt-3.5 flex flex-wrap gap-2">
+          <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:text-sm text-zinc-300">
             {footerCategories.map((item) => (
-              <Link
-                key={item.slug}
-                href={
-                  item.slug === "districts"
-                    ? `/${locale}/districts`
-                    : `/${locale}/categories/${item.slug}`
-                }
-                className="rounded border border-[#7D1D2B] bg-[#5C0D19] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-rose-50 transition-colors hover:border-white hover:bg-[#C8102E] hover:text-white"
-              >
-                {item.name_en}
-              </Link>
+              <li key={item.slug}>
+                <Link
+                  href={
+                    item.slug === "districts"
+                      ? `/${locale}/districts`
+                      : `/${locale}/categories/${item.slug}`
+                  }
+                  className="transition-colors hover:text-[#C8102E] hover:underline"
+                >
+                  {item.name_en}
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="mt-4 flex flex-wrap gap-3 border-t border-[#7D1D2B] pt-3 text-xs text-rose-100/80">
+          <div className="mt-4 flex flex-wrap gap-3 border-t border-zinc-800 pt-3 text-xs text-zinc-400">
             <Link href={`/${locale}/news`} className="hover:text-white">
               Latest News
             </Link>
@@ -162,17 +163,17 @@ export async function Footer({ locale, categories }: FooterProps) {
 
         {/* Column 3: Key Telangana Districts (Telugu district labels) */}
         <div>
-          <h3 className="border-b border-[#7D1D2B] pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
+          <h3 className="border-b border-zinc-800 pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
             KEY DISTRICTS
           </h3>
 
-          <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:text-sm text-rose-100/90">
+          <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:text-sm text-zinc-300">
             {KEY_TELANGANA_DISTRICTS.map((district) => (
               <li key={district.slug}>
                 <Link
                   href={`/${locale}/districts/${district.slug}`}
                   lang="te"
-                  className="transition-colors hover:text-white hover:underline"
+                  className="transition-colors hover:text-[#C8102E] hover:underline"
                 >
                   {district.name_te}
                 </Link>
@@ -183,7 +184,7 @@ export async function Footer({ locale, categories }: FooterProps) {
           <div className="mt-4">
             <Link
               href={`/${locale}/districts`}
-              className="inline-flex items-center rounded border border-[#7D1D2B] bg-[#5C0D19] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-white hover:bg-[#C8102E]"
+              className="inline-flex items-center rounded border border-zinc-700 bg-[#18181B] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-[#C8102E] hover:bg-[#C8102E]"
             >
               View All 33 Districts →
             </Link>
@@ -192,12 +193,12 @@ export async function Footer({ locale, categories }: FooterProps) {
 
         {/* Column 4: Recent Posts (Telugu article headlines) + Compact WhatsApp Banner */}
         <div>
-          <h3 className="border-b border-[#7D1D2B] pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
+          <h3 className="border-b border-zinc-800 pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
             RECENT POSTS
           </h3>
 
           {recentPosts.length > 0 ? (
-            <ul className="mt-3 divide-y divide-[#7D1D2B]">
+            <ul className="mt-3 divide-y divide-zinc-800">
               {recentPosts.map((post) => {
                 const rawUrl = post.featuredImageUrl;
                 const isVideo = isVideoMediaUrl(rawUrl);
@@ -214,7 +215,7 @@ export async function Footer({ locale, categories }: FooterProps) {
                       href={`/${post.locale}/news/${post.slug}`}
                       className="group flex items-start gap-2.5"
                     >
-                      <span className="relative h-11 w-14 shrink-0 overflow-hidden rounded border border-[#7D1D2B] bg-white">
+                      <span className="relative h-11 w-14 shrink-0 overflow-hidden rounded border border-zinc-700 bg-white">
                         <ResponsiveNewsImage
                           src={thumbSrc}
                           alt={post.title}
@@ -227,13 +228,13 @@ export async function Footer({ locale, categories }: FooterProps) {
                       <div className="min-w-0 flex-1">
                         <p
                           lang="te"
-                          className="line-clamp-2 text-xs font-semibold leading-snug text-rose-50 transition-colors group-hover:text-white group-hover:underline"
+                          className="line-clamp-2 text-xs font-semibold leading-snug text-zinc-100 transition-colors group-hover:text-[#C8102E]"
                         >
                           {post.title}
                         </p>
                         <time
                           dateTime={post.publishedAt}
-                          className="mt-0.5 block text-[10px] text-rose-200/75"
+                          className="mt-0.5 block text-[10px] text-zinc-400"
                         >
                           {formatRelativeIstTime(post.publishedAt, "en")}
                         </time>
@@ -244,7 +245,7 @@ export async function Footer({ locale, categories }: FooterProps) {
               })}
             </ul>
           ) : (
-            <p className="mt-3 text-xs text-rose-100/80">
+            <p className="mt-3 text-xs text-zinc-400">
               Recent Telugu headlines will populate here once published.
             </p>
           )}
@@ -253,14 +254,14 @@ export async function Footer({ locale, categories }: FooterProps) {
             locale={locale}
             whatsappUrl={whatsappChannelUrl}
             variant="compact"
-            className="mt-4 border-[#7D1D2B] bg-[#36060D]"
+            className="mt-4"
           />
         </div>
       </div>
 
       {/* Bottom Legal, Staff, Social & Scroll-to-Top Bar */}
-      <div className="border-t border-[#6E1A28] bg-[#32050B]">
-        <div className="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-rose-100/80 sm:px-6 lg:flex-row lg:px-8">
+      <div className="border-t border-zinc-800 bg-zinc-950">
+        <div className="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-zinc-400 sm:px-6 lg:flex-row lg:px-8">
           <p className="text-center lg:text-left">
             © {currentYear} Telangana Coverage. All rights reserved.
           </p>

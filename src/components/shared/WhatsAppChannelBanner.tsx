@@ -48,7 +48,7 @@ export function WhatsAppChannelBanner({
               <p className="truncate text-xs font-extrabold text-white">
                 WhatsApp News Alerts
               </p>
-              <p className="truncate text-[11px] text-rose-100/80">
+              <p className="truncate text-[11px] text-zinc-300">
                 Instant 33-district updates
               </p>
             </div>
@@ -115,7 +115,7 @@ export function WhatsAppChannelBanner({
     variant === "compact"
       ? "group block w-full rounded border border-zinc-700 bg-[#18181B] p-3 transition-colors hover:border-[#16A34A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A34A]"
       : variant === "card"
-        ? "group block w-full rounded border border-emerald-200 bg-emerald-50/40 p-4 transition-colors hover:border-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
+        ? "group block w-full rounded border border-zinc-200 bg-white p-4 transition-colors hover:border-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D]"
         : "group flex w-full items-center justify-between gap-3 rounded bg-gradient-to-r from-[#15803D] to-[#16A34A] px-3.5 py-2.5 text-white transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803D] sm:px-5 sm:py-3",
     className
   );
