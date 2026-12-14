@@ -48,14 +48,15 @@ function isValidLogoImageUrl(rawUrl: string | null | undefined): boolean {
 export function MastheadLogo({
   logoUrl,
   brandNameEn,
-  brandNameTe,
-  locale,
+  brandNameTe: _brandNameTe,
+  locale: _locale,
   align = "left",
   theme = "light",
   className,
 }: MastheadLogoProps) {
+  void _brandNameTe;
+  void _locale;
   const [imageError, setImageError] = useState(false);
-  const isTelugu = locale === "te";
   const isDarkTheme = theme === "dark";
   const effectiveLogoUrl = logoUrl || "/images/telangana-coverage-logo.png";
   const canRenderLogoImage = isValidLogoImageUrl(effectiveLogoUrl);
@@ -77,7 +78,7 @@ export function MastheadLogo({
       {showLogoImage ? (
         <Image
           src={effectiveLogoUrl}
-          alt={`${normalizedEn} (${brandNameTe})`}
+          alt={normalizedEn}
           width={240}
           height={64}
           unoptimized
@@ -114,8 +115,7 @@ export function MastheadLogo({
           isDarkTheme ? "text-zinc-300" : "text-zinc-600"
         )}
       >
-        {brandNameTe} •{" "}
-        {isTelugu ? "నిజాయితీ గల జర్నలిజం" : "Independent Digital News"}
+        Independent Digital News
       </span>
     </div>
   );

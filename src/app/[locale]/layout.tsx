@@ -39,9 +39,9 @@ export async function generateMetadata({
         "te-IN": "/te",
       },
     },
-    title: "తెలంగాణ కవరేజ్ | Telangana Coverage — తాజా వార్తలు, లైవ్ టీవీ",
+    title: "Telangana Coverage | Latest Telangana News & Live TV",
     description:
-      "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
+      "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Agriculture, Education, Jobs, and Live TV.",
   };
 }
 

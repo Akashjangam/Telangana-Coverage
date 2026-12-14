@@ -18,7 +18,6 @@ export function PortalStructuredData({
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : "http://localhost:3000");
 
-  const isTelugu = locale === "te";
   const canonicalHomeUrl = `${siteUrl}/${locale}`;
   const editorialPolicyUrl = `${siteUrl}/${locale}/editorial-policy`;
 
@@ -45,7 +44,7 @@ export function PortalStructuredData({
       {
         "@type": "NewsMediaOrganization",
         "@id": `${siteUrl}/#organization`,
-        name: isTelugu ? siteSettings.brandNameTe : siteSettings.brandNameEn,
+        name: siteSettings.brandNameEn || "Telangana Coverage",
         alternateName: [
           siteSettings.brandNameEn,
           siteSettings.brandNameTe,
@@ -68,10 +67,8 @@ export function PortalStructuredData({
         "@type": "WebSite",
         "@id": `${siteUrl}/${locale}#website`,
         url: canonicalHomeUrl,
-        name: isTelugu
-          ? `${siteSettings.brandNameTe} | ${siteSettings.brandNameEn}`
-          : `${siteSettings.brandNameEn} | ${siteSettings.brandNameTe}`,
-        inLanguage: isTelugu ? "te-IN" : "en-IN",
+        name: siteSettings.brandNameEn || "Telangana Coverage",
+        inLanguage: "te-IN",
         publisher: {
           "@id": `${siteUrl}/#organization`,
         },

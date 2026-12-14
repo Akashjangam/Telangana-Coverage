@@ -73,7 +73,7 @@ export async function generateMetadata({
 
   return {
     metadataBase: new URL(siteUrl),
-    title: `${article.seoTitle || article.title} | తెలంగాణ కవరేజ్`,
+    title: `${article.seoTitle || article.title} | Telangana Coverage`,
     description: article.seoDescription || article.summary || undefined,
     alternates: {
       canonical: canonicalPath,
@@ -296,7 +296,7 @@ export default async function ArticleDetailPage({
             </span>
             <span>•</span>
             <time dateTime={article.publishedAt}>
-              {formatIstDateTime(article.publishedAt, "en")}
+              Published: {formatIstDateTime(article.publishedAt, "en")}
             </time>
             <span>•</span>
             <span className="inline-flex items-center gap-1 font-medium text-tc-ink-muted">
@@ -484,7 +484,7 @@ export default async function ArticleDetailPage({
           {relatedArticles.length > 0 && (
             <section className="rounded-md border border-tc-border bg-tc-white p-3.5">
               <SectionHeader
-                title="RELATED STORIES"
+                title="RELATED NEWS"
                 href={`/${locale}/categories/${article.category.slug}`}
                 viewAllLabel="VIEW ALL →"
                 className="mb-2"

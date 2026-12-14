@@ -21,7 +21,7 @@ export default function GlobalErrorBoundary({
           <p className="text-lg font-extrabold tracking-tight">
             <span className="text-tc-red">TELANGANA</span> COVERAGE
           </p>
-          <p className="text-xs text-zinc-300">తెలంగాణ కవరేజ్</p>
+          <p className="text-xs text-zinc-300">Telangana&apos;s Independent News Portal</p>
         </div>
 
         <div className="p-8">
@@ -48,7 +48,7 @@ export default function GlobalErrorBoundary({
               href="/te"
               className="rounded-md border border-tc-black bg-tc-white px-5 py-2.5 text-sm font-semibold text-tc-black transition-colors hover:bg-tc-surface"
             >
-              తెలుగు హోమ్
+              Back to Home
             </Link>
           </div>
         </div>

@@ -13,27 +13,20 @@ import {
 } from "@/lib/constants/telangana";
 
 export async function generateMetadata({
-  params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ q?: string }>;
 }): Promise<Metadata> {
-  const [{ locale }, resolvedSearch] = await Promise.all([params, searchParams]);
+  const resolvedSearch = await searchParams;
   const query = (resolvedSearch.q ?? "").trim();
-  const isTelugu = locale === "te";
 
   return {
     title: query
-      ? isTelugu
-        ? `శోధన: "${query}" | తెలంగాణ కవరేజ్`
-        : `Search: "${query}" | Telangana Coverage`
-      : isTelugu
-        ? "వార్తల శోధన | తెలంగాణ కవరేజ్"
-        : "Search News | Telangana Coverage",
-    description: isTelugu
-      ? "తెలంగాణ కవరేజ్‌లో వార్తలు, జిల్లాలు మరియు విభాగాలను వెతకండి."
-      : "Search published articles across categories and all 33 Telangana districts.",
+      ? `Search: "${query}" | Telangana Coverage`
+      : "Search News | Telangana Coverage",
+    description:
+      "Search published Telugu news articles across categories and all 33 Telangana districts.",
     robots: {
       index: false,
       follow: true,

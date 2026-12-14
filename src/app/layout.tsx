@@ -22,24 +22,24 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "తెలంగాణ కవరేజ్ | Telangana Coverage",
+  title: "Telangana Coverage | Latest News, 33 Districts & Live TV",
   description:
-    "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
+    "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Crime, Agriculture, Education, Jobs, and Live TV.",
   icons: {
     icon: "/images/telangana-coverage-logo.png",
     shortcut: "/images/telangana-coverage-logo.png",
     apple: "/images/telangana-coverage-logo.png",
   },
   openGraph: {
-    title: "తెలంగాణ కవరేజ్ | Telangana Coverage",
+    title: "Telangana Coverage | Latest News, 33 Districts & Live TV",
     description:
-      "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
+      "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Crime, Agriculture, Education, Jobs, and Live TV.",
     images: [
       {
         url: "/images/telangana-coverage-logo.png",
         width: 1200,
         height: 630,
-        alt: "తెలంగాణ కవరేజ్ - Telangana Coverage",
+        alt: "Telangana Coverage",
       },
     ],
   },

@@ -31,7 +31,6 @@ export default async function VideosPage({
     1,
     Number.parseInt(resolvedSearchParams.page ?? "1", 10) || 1
   );
-  const isTelugu = locale === "te";
   const result = await getPaginatedVideos({ page, pageSize: 12 });
 
   return (
@@ -62,10 +61,9 @@ export default async function VideosPage({
         <>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {result.videos.map((video) => {
-              const title = isTelugu ? video.title_te : video.title_en;
-              const description = isTelugu
-                ? video.description_te
-                : video.description_en;
+              const title = video.title_te || video.title_en;
+              const description =
+                video.description_te || video.description_en;
 
               return (
                 <article

@@ -23,7 +23,6 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
     submitFeedback,
     INITIAL_STATE
   );
-  const isTelugu = locale === "te";
   const safeDistricts = Array.isArray(districts)
     ? districts.filter(
         (district): district is District =>
@@ -59,7 +58,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
             htmlFor="feedback-name"
             className="block text-sm font-semibold text-tc-black"
           >
-            {isTelugu ? "మీ పేరు *" : "Your Name *"}
+            Your Name *
           </label>
           <input
             id="feedback-name"
@@ -78,7 +77,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
             htmlFor="feedback-email"
             className="block text-sm font-semibold text-tc-black"
           >
-            {isTelugu ? "ఈమెయిల్" : "Email (optional)"}
+            Email
           </label>
           <input
             id="feedback-email"
@@ -100,7 +99,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
             htmlFor="feedback-phone"
             className="block text-sm font-semibold text-tc-black"
           >
-            {isTelugu ? "ఫోన్ నంబర్" : "Phone (optional)"}
+            Phone Number
           </label>
           <input
             id="feedback-phone"
@@ -120,7 +119,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
             htmlFor="feedback-district"
             className="block text-sm font-semibold text-tc-black"
           >
-            {isTelugu ? "జిల్లా" : "District (optional)"}
+            District
           </label>
           <select
             id="feedback-district"
@@ -129,7 +128,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
             className="mt-1 w-full rounded border border-tc-border bg-tc-white px-3 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
           >
             <option value="" className="bg-white text-[#121212]">
-              {isTelugu ? "-- జిల్లా ఎంచుకోండి --" : "-- Select District --"}
+              -- Select District --
             </option>
             {safeDistricts.map((district) => (
               <option
@@ -137,7 +136,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
                 value={district.id}
                 className="bg-white text-[#121212]"
               >
-                {isTelugu ? district.name_te : district.name_en}
+                {district.name_te}
               </option>
             ))}
           </select>
@@ -154,7 +153,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
           htmlFor="feedback-subject"
           className="block text-sm font-semibold text-tc-black"
         >
-          {isTelugu ? "విషయం *" : "Subject *"}
+          Subject *
         </label>
         <input
           id="feedback-subject"
@@ -175,7 +174,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
           htmlFor="feedback-message"
           className="block text-sm font-semibold text-tc-black"
         >
-          {isTelugu ? "సందేశం *" : "Message *"}
+          Message *
         </label>
         <textarea
           id="feedback-message"
@@ -196,13 +195,7 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
         disabled={isPending}
         className="rounded bg-tc-red px-6 py-2.5 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark disabled:opacity-60"
       >
-        {isPending
-          ? isTelugu
-            ? "పంపబడుతోంది..."
-            : "Submitting..."
-          : isTelugu
-            ? "సందేశం పంపండి"
-            : "Submit Feedback"}
+        {isPending ? "Sending..." : "Send Message"}
       </button>
     </form>
   );

@@ -2,7 +2,6 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { isValidLocale, type Locale } from "@/i18n/config";
 import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/utils/rate-limit";
@@ -63,13 +62,7 @@ export async function submitFeedback(
   _prevState: FeedbackActionState,
   formData: FormData
 ): Promise<FeedbackActionState> {
-  let isTelugu = true;
-
   try {
-    const rawLocale = String(formData.get("locale") ?? "te");
-    const locale: Locale = isValidLocale(rawLocale) ? rawLocale : "te";
-    isTelugu = locale === "te";
-
     const requestHeaders = await headers();
     const clientIp = getClientIpFromHeaders(requestHeaders);
     const rate = checkRateLimit({
@@ -81,9 +74,7 @@ export async function submitFeedback(
     if (!rate.allowed) {
       return {
         status: "error",
-        message: isTelugu
-          ? `మీరు చాలా త్వరగా ఎక్కువ సందేశాలు పంపారు. దయచేసి ${rate.retryAfterSeconds} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి.`
-          : `Too many feedback submissions. Please wait ${rate.retryAfterSeconds} seconds before trying again.`,
+        message: `Too many feedback submissions. Please wait ${rate.retryAfterSeconds} seconds before trying again.`,
       };
     }
 
@@ -100,9 +91,7 @@ export async function submitFeedback(
       const flattened = parsed.error.flatten().fieldErrors;
       return {
         status: "error",
-        message: isTelugu
-          ? "దయచేసి ఫారమ్‌లో ఉన్న లోపాలను సరిదిద్దండి."
-          : "Please review the highlighted fields and try again.",
+        message: "Please review the highlighted fields and try again.",
         fieldErrors: {
           name: flattened.name?.[0],
           email: flattened.email?.[0],
@@ -129,25 +118,19 @@ export async function submitFeedback(
       console.error("[contact/submitFeedback] Insert error:", error.message);
       return {
         status: "error",
-        message: isTelugu
-          ? "ప్రస్తుతం మీ సందేశాన్ని పంపలేకపోయాము. దయచేసి కొద్దిసేపటి తర్వాత ప్రయత్నించండి."
-          : "Unable to submit feedback right now. Please try again shortly.",
+        message: "Unable to submit feedback right now. Please try again shortly.",
       };
     }
 
     return {
       status: "success",
-      message: isTelugu
-        ? "మీ అభిప్రాయం / వార్తా సమాచారం విజయవంతంగా అందింది. ధన్యవాదాలు!"
-        : "Thank you! Your feedback has been submitted to our editorial desk.",
+      message: "Thank you! Your message has been sent to our editorial desk.",
     };
   } catch (err) {
     console.error("[contact/submitFeedback] Unexpected error:", err);
     return {
       status: "error",
-      message: isTelugu
-        ? "సర్వర్ లోపం ఏర్పడింది. దయచేసి మళ్లీ ప్రయత్నించండి."
-        : "A server error occurred while sending your feedback.",
+      message: "A server error occurred while sending your feedback.",
     };
   }
 }

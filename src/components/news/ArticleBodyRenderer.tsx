@@ -305,7 +305,6 @@ function toInlineMediaBlock(item: InArticleMediaItem): InlineMediaBlock {
 
 function renderMediaFigure(
   media: InlineMediaBlock,
-  isTelugu: boolean,
   altOverride?: string | null
 ): ReactNode {
   if (media.type === "video") {
@@ -316,9 +315,7 @@ function renderMediaFigure(
             <iframe
               src={media.youtubeEmbedUrl}
               title={
-                media.caption ||
-                altOverride?.trim() ||
-                (isTelugu ? "అంతర్నిర్మిత వీడియో" : "Embedded video")
+                media.caption || altOverride?.trim() || "Embedded video"
               }
               className="h-full w-full"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -347,9 +344,7 @@ function renderMediaFigure(
   }
 
   const resolvedAlt =
-    media.caption ||
-    altOverride?.trim() ||
-    (isTelugu ? "వార్తా చిత్రం" : "Article image");
+    media.caption || altOverride?.trim() || "Article image";
   const isFallback = isFallbackLogoUrl(media.url);
 
   return (
@@ -669,7 +664,7 @@ export function ArticleBodyRenderer({
         if (block.type === "hr") {
           node = <hr className="my-5 border-t-2 border-tc-border" />;
         } else if (block.type === "media") {
-          node = renderMediaFigure(block.media, isTelugu);
+          node = renderMediaFigure(block.media);
         } else if (block.type === "heading") {
           node =
             block.level === 2 ? (
@@ -726,11 +721,7 @@ export function ArticleBodyRenderer({
             {node}
             {interleavedMedia.map((item) => (
               <Fragment key={`${key}-extra-${item.id}`}>
-                {renderMediaFigure(
-                  toInlineMediaBlock(item),
-                  isTelugu,
-                  item.alt
-                )}
+                {renderMediaFigure(toInlineMediaBlock(item), item.alt)}
               </Fragment>
             ))}
             {inArticleAd && idx === adAfterIndex && (
@@ -742,7 +733,7 @@ export function ArticleBodyRenderer({
 
       {trailingItems.map((item) => (
         <Fragment key={`trailing-extra-${item.id}`}>
-          {renderMediaFigure(toInlineMediaBlock(item), isTelugu, item.alt)}
+          {renderMediaFigure(toInlineMediaBlock(item), item.alt)}
         </Fragment>
       ))}
 

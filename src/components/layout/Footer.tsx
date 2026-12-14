@@ -78,7 +78,7 @@ export async function Footer({ locale, categories }: FooterProps) {
           >
             <Image
               src="/images/telangana-coverage-logo.png"
-              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
+              alt="Telangana Coverage"
               width={280}
               height={86}
               className="h-11 w-auto object-contain sm:h-12"

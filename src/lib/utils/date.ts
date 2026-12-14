@@ -8,16 +8,17 @@ function toValidDate(dateInput?: string | Date | null): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function getIntlLocale(locale: Locale): string {
-  return locale === "te" ? "te-IN" : "en-IN";
+function getIntlLocale(_locale?: Locale): string {
+  void _locale;
+  return "en-IN";
 }
 
 /**
- * Format a date in IST (Asia/Kolkata) for te-IN or en-IN.
+ * Format a date in IST (Asia/Kolkata) using clean English date formatting.
  */
 export function formatIstDate(
   dateInput?: string | Date | null,
-  locale: Locale = "te",
+  locale: Locale = "en",
   options?: { includeWeekday?: boolean }
 ): string {
   const date = toValidDate(dateInput);
@@ -33,11 +34,11 @@ export function formatIstDate(
 }
 
 /**
- * Format a date and time in IST (Asia/Kolkata) for te-IN or en-IN.
+ * Format a date and time in IST (Asia/Kolkata) in English.
  */
 export function formatIstDateTime(
   dateInput?: string | Date | null,
-  locale: Locale = "te"
+  locale: Locale = "en"
 ): string {
   const date = toValidDate(dateInput);
   if (!date) return "";
@@ -56,38 +57,35 @@ export function formatIstDateTime(
 }
 
 /**
- * Format a concise relative timestamp ("5 నిమిషాల క్రితం" / "5m ago"),
+ * Format a concise relative timestamp ("Just now", "5m ago", "2h ago", "3d ago"),
  * falling back to IST date for items older than 7 days.
  */
 export function formatRelativeIstTime(
   dateInput?: string | Date | null,
-  locale: Locale = "te"
+  locale: Locale = "en"
 ): string {
   const date = toValidDate(dateInput);
   if (!date) return "";
 
   const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  const isTelugu = locale === "te";
 
   if (diffSeconds < 60) {
-    return isTelugu ? "ఇప్పుడే" : "Just now";
+    return "Just now";
   }
 
   const diffMinutes = Math.floor(diffSeconds / 60);
   if (diffMinutes < 60) {
-    return isTelugu
-      ? `${diffMinutes} నిమిషాల క్రితం`
-      : `${diffMinutes}m ago`;
+    return `${diffMinutes}m ago`;
   }
 
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
-    return isTelugu ? `${diffHours} గంటల క్రితం` : `${diffHours}h ago`;
+    return `${diffHours}h ago`;
   }
 
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays <= 7) {
-    return isTelugu ? `${diffDays} రోజుల క్రితం` : `${diffDays}d ago`;
+    return `${diffDays}d ago`;
   }
 
   return formatIstDate(date, locale);

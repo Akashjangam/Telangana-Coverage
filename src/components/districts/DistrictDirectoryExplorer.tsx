@@ -29,32 +29,26 @@ interface DistrictDirectoryExplorerProps {
 const REGION_TABS: ReadonlyArray<{
   id: RegionTabId;
   labelEn: string;
-  labelTe: string;
 }> = [
   {
     id: "all",
     labelEn: "All 33 Districts",
-    labelTe: "అన్ని 33 జిల్లాలు",
   },
   {
     id: "central-hyderabad",
     labelEn: "Greater Hyderabad & Central",
-    labelTe: "గ్రేటర్ హైదరాబాద్ & సెంట్రల్",
   },
   {
     id: "north",
     labelEn: "North Telangana",
-    labelTe: "ఉత్తర తెలంగాణ",
   },
   {
     id: "south",
     labelEn: "South Telangana",
-    labelTe: "దక్షిణ తెలంగాణ",
   },
   {
     id: "east",
     labelEn: "East / Khammam & Warangal Belt",
-    labelTe: "తూర్పు / ఖమ్మం & వరంగల్ ప్రాంతం",
   },
 ];
 

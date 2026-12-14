@@ -28,7 +28,6 @@ interface SocialIconBarProps {
 interface SocialPlatformItem {
   key: keyof SiteSocialLinks;
   labelEn: string;
-  labelTe: string;
   icon: ReactNode;
 }
 
@@ -36,31 +35,26 @@ const SOCIAL_ITEMS: ReadonlyArray<SocialPlatformItem> = [
   {
     key: "facebookUrl",
     labelEn: "Facebook",
-    labelTe: "ఫేస్‌బుక్",
     icon: <FacebookLineIcon />,
   },
   {
     key: "instagramUrl",
     labelEn: "Instagram",
-    labelTe: "ఇన్‌స్టాగ్రామ్",
     icon: <InstagramLineIcon />,
   },
   {
     key: "whatsappUrl",
     labelEn: "WhatsApp",
-    labelTe: "వాట్సాప్",
     icon: <WhatsAppLineIcon />,
   },
   {
     key: "twitterUrl",
     labelEn: "X (Twitter)",
-    labelTe: "ఎక్స్ (ట్విట్టర్)",
     icon: <XLineIcon />,
   },
   {
     key: "youtubeChannelUrl",
     labelEn: "YouTube",
-    labelTe: "యూట్యూబ్",
     icon: <YouTubeLineIcon />,
   },
 ];

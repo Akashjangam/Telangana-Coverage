@@ -53,8 +53,6 @@ export default async function HomePage({
     notFound();
   }
 
-  const isTelugu = locale === "te";
-
   const [
     homepageData,
     trendingArticles,
@@ -172,7 +170,7 @@ export default async function HomePage({
                   const embedUrl = getYouTubeEmbedUrl(
                     video.youtube_url || video.youtube_video_id
                   );
-                  const title = isTelugu ? video.title_te : video.title_en;
+                  const title = video.title_te || video.title_en;
                   return (
                     <article
                       key={video.id}
@@ -239,16 +237,14 @@ export default async function HomePage({
                 <div className="aspect-video w-full bg-black">
                   <iframe
                     src={liveEmbedUrl}
-                    title={
-                      isTelugu ? liveStream.title_te : liveStream.title_en
-                    }
+                    title={liveStream.title_te || liveStream.title_en}
                     className="h-full w-full"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
                 </div>
                 <p lang="te" className="px-3.5 py-2 text-xs font-medium text-zinc-200">
-                  {isTelugu ? liveStream.title_te : liveStream.title_en}
+                  {liveStream.title_te || liveStream.title_en}
                 </p>
               </div>
             ) : (

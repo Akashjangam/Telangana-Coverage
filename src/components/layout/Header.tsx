@@ -95,7 +95,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
           >
             <Image
               src="/images/telangana-coverage-logo.png"
-              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
+              alt="Telangana Coverage"
               width={360}
               height={110}
               priority

@@ -8,13 +8,13 @@ export default function RootNotFoundPage() {
           <p className="text-lg font-extrabold tracking-tight">
             <span className="text-tc-red">TELANGANA</span> COVERAGE
           </p>
-          <p className="text-xs text-zinc-300">తెలంగాణ కవరేజ్</p>
+          <p className="text-xs text-zinc-300">Telangana&apos;s Independent News Portal</p>
         </div>
 
         <div className="p-8">
           <p className="text-5xl font-extrabold text-tc-red">404</p>
           <h1 className="mt-3 text-2xl font-bold text-tc-black">
-            Page Not Found • పేజీ లభించలేదు
+            Page Not Found
           </h1>
           <p className="mt-2 text-sm text-tc-ink-muted">
             The news report or page you requested could not be found or has been
@@ -26,7 +26,7 @@ export default function RootNotFoundPage() {
               href="/te"
               className="rounded-md bg-tc-red px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-tc-red-dark"
             >
-              తెలుగు హోమ్
+              Back to Home
             </Link>
           </div>
         </div>

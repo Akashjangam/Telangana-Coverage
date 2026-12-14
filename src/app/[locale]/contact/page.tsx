@@ -23,15 +23,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTelugu = locale === "te";
 
   return {
-    title: isTelugu
-      ? "సంప్రదించండి & ఫీడ్‌బ్యాక్ | తెలంగాణ కవరేజ్"
-      : "Contact & Reader Feedback | Telangana Coverage",
-    description: isTelugu
-      ? "వార్తా సమాచారం, సవరణలు మరియు అభిప్రాయాల కోసం తెలంగాణ కవరేజ్ ఎడిటోరియల్ డెస్క్‌ను సంప్రదించండి."
-      : "Send news tips, correction requests, or reader feedback directly to the Telangana Coverage editorial desk.",
+    title: "Contact & Feedback | Telangana Coverage",
+    description:
+      "Send news tips, correction requests, or reader feedback directly to the Telangana Coverage editorial desk.",
     alternates: {
       canonical: `/${locale}/contact`,
       languages: {
@@ -52,10 +48,7 @@ export default async function ContactPage({
     notFound();
   }
 
-  const isTelugu = locale === "te";
-  const pageTitle = isTelugu
-    ? "సంప్రదించండి & ఫీడ్‌బ్యాక్"
-    : "Contact & Reader Feedback";
+  const pageTitle = "Contact & Feedback";
 
   let districts: District[] = [];
   let siteSettings: PublicSiteSettings | null = null;
@@ -81,7 +74,7 @@ export default async function ContactPage({
       <div className="max-w-4xl space-y-6 sm:space-y-8">
         <BreadcrumbJsonLd
           items={[
-            { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
+            { name: "Home", path: `/${locale}` },
             { name: pageTitle, path: `/${locale}/contact` },
           ]}
         />
@@ -89,7 +82,7 @@ export default async function ContactPage({
         <div className="border-b-2 border-tc-red pb-4">
           <div className="text-xs text-zinc-500">
             <Link href={`/${locale}`} className="hover:text-tc-red">
-              {isTelugu ? "హోమ్" : "Home"}
+              Home
             </Link>{" "}
             / <span>{pageTitle}</span>
           </div>
@@ -97,9 +90,8 @@ export default async function ContactPage({
             {pageTitle}
           </h1>
           <p className="mt-2 text-sm text-tc-ink-muted">
-            {isTelugu
-              ? "వార్తా సమాచారం, సలహాలు లేదా ఫిర్యాదుల కోసం క్రింది ఫారమ్ ద్వారా మా ఎడిటోరియల్ బృందాన్ని సంప్రదించండి."
-              : "Send news tips, corrections, or feedback directly to the Telangana Coverage editorial desk."}
+            Send news tips, corrections, or feedback directly to the Telangana
+            Coverage editorial desk.
           </p>
         </div>
 
@@ -107,7 +99,7 @@ export default async function ContactPage({
           <div className="rounded-lg border border-tc-border bg-tc-white p-4">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-tc-ink-muted">
               <Mail className="h-3.5 w-3.5 text-tc-red" aria-hidden="true" />
-              <span>{isTelugu ? "ఎడిటోరియల్ ఇమెయిల్" : "Editorial Email"}</span>
+              <span>Editorial Email</span>
             </p>
             <a
               href={`mailto:${contactEmail}`}
@@ -120,7 +112,7 @@ export default async function ContactPage({
           <div className="rounded-lg border border-tc-border bg-tc-white p-4">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-tc-ink-muted">
               <MapPin className="h-3.5 w-3.5 text-tc-red" aria-hidden="true" />
-              <span>{isTelugu ? "న్యూస్‌రూమ్ చిరునామా" : "Newsroom Bureau"}</span>
+              <span>Newsroom Address</span>
             </p>
             <p className="mt-1.5 text-sm font-semibold text-tc-black">
               {officeAddress}
@@ -133,14 +125,14 @@ export default async function ContactPage({
                 className="h-3.5 w-3.5 text-tc-red"
                 aria-hidden="true"
               />
-              <span>{isTelugu ? "విధానాలు & సవరణలు" : "Corrections & Ads"}</span>
+              <span>Policies &amp; Corrections</span>
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs font-semibold">
               <Link
                 href={`/${locale}/editorial-policy`}
                 className="text-tc-red hover:underline"
               >
-                {isTelugu ? "ఎడిటోరియల్ విధానం →" : "Editorial Policy →"}
+                Editorial Policy →
               </Link>
               {whatsappUrl && (
                 <a
@@ -149,7 +141,7 @@ export default async function ContactPage({
                   rel="noopener noreferrer"
                   className="text-emerald-700 hover:underline"
                 >
-                  {isTelugu ? "వాట్సాప్ →" : "WhatsApp →"}
+                  WhatsApp →
                 </a>
               )}
             </div>

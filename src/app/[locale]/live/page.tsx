@@ -19,15 +19,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isTelugu = locale === "te";
 
   return {
-    title: isTelugu
-      ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ | Telangana Coverage Live TV"
-      : "Telangana Coverage Live TV | 24x7 Telugu News Broadcast",
-    description: isTelugu
-      ? "తెలంగాణ కవరేజ్ 24×7 ప్రత్యక్ష ప్రసారం, బ్రేకింగ్ బులెటిన్లు మరియు ప్రత్యేక కథనాలు."
-      : "Watch Telangana Coverage 24x7 live broadcast, breaking news bulletins, and ground reports.",
+    title: "Telangana Coverage Live TV | 24x7 News Broadcast",
+    description:
+      "Watch Telangana Coverage 24x7 live broadcast, breaking news bulletins, and ground reports.",
     alternates: {
       canonical: `/${locale}/live`,
       languages: {
@@ -48,7 +44,6 @@ export default async function LiveTvPage({
     notFound();
   }
 
-  const isTelugu = locale === "te";
   const [liveStream, recentVideos] = await Promise.all([
     getActiveLiveStream(),
     getPublishedVideos(4),
@@ -64,12 +59,11 @@ export default async function LiveTvPage({
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : "http://localhost:3000");
   const shareUrl = `${siteUrl}/${locale}/live`;
-  const shareTitle =
-    liveStream && (isTelugu ? liveStream.title_te : liveStream.title_en)
-      ? `${isTelugu ? liveStream.title_te : liveStream.title_en} — Telangana Coverage Live TV`
-      : isTelugu
-        ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ | ప్రత్యక్ష ప్రసారం"
-        : "Telangana Coverage Live TV — 24×7 Broadcast";
+  const streamTitle =
+    liveStream ? liveStream.title_te || liveStream.title_en : "";
+  const shareTitle = streamTitle
+    ? `${streamTitle} — Telangana Coverage Live TV`
+    : "Telangana Coverage Live TV — 24×7 Broadcast";
 
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
@@ -115,9 +109,7 @@ export default async function LiveTvPage({
                 <div className="aspect-video w-full">
                   <iframe
                     src={embedUrl}
-                    title={
-                      isTelugu ? liveStream.title_te : liveStream.title_en
-                    }
+                    title={liveStream.title_te || liveStream.title_en}
                     className="h-full w-full"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -129,7 +121,7 @@ export default async function LiveTvPage({
                     ON AIR NOW
                   </span>
                   <h2 lang="te" className="mt-2 text-lg font-bold">
-                    {isTelugu ? liveStream.title_te : liveStream.title_en}
+                    {liveStream.title_te || liveStream.title_en}
                   </h2>
                   {liveStream.started_at && (
                     <p className="mt-1 text-xs text-zinc-400">
@@ -184,7 +176,7 @@ export default async function LiveTvPage({
                       className="border-b border-tc-border pb-3 last:border-b-0 last:pb-0"
                     >
                       <p lang="te" className="text-sm font-semibold text-tc-black">
-                        {isTelugu ? v.title_te : v.title_en}
+                        {v.title_te || v.title_en}
                       </p>
                       {embed && (
                         <Link

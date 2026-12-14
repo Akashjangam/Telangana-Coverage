@@ -51,12 +51,12 @@ export function getAuthorInitials(name: string): string {
 export function resolveArticleByline(
   author: PublicBylineAuthor | null | undefined,
   articleDistrict: PublicBylineDistrict | null | undefined,
-  locale: Locale
+  _locale: Locale
 ): ResolvedArticleByline {
-  const isTelugu = locale === "te";
+  void _locale;
   const rawEnName = author?.full_name?.trim() || "";
   const rawTeName = author?.full_name_te?.trim() || "";
-  const preferredName = isTelugu ? rawTeName || rawEnName : rawEnName;
+  const preferredName = rawTeName || rawEnName;
   const normalizedLower = rawEnName.toLowerCase();
 
   const isOwnerPlaceholder =
@@ -67,44 +67,30 @@ export function resolveArticleByline(
 
   const displayName = hasCustomAuthor
     ? preferredName
-    : isTelugu
-      ? "తెలంగాణ కవరేజ్ డెస్క్"
-      : "Telangana Coverage Desk";
+    : "Telangana Coverage Desk";
 
   const effectiveDistrict = author?.assigned_district ?? articleDistrict ?? null;
   const districtLabel = effectiveDistrict
-    ? isTelugu
-      ? effectiveDistrict.name_te
-      : effectiveDistrict.name_en
+    ? effectiveDistrict.name_te || effectiveDistrict.name_en
     : null;
 
   const customDesignation = author?.designation?.trim() || "";
 
   let roleLine: string;
   if (!hasCustomAuthor) {
-    roleLine = isTelugu
-      ? "ఎడిటోరియల్ డెస్క్ • తెలంగాణ కవరేజ్"
-      : "Editorial Desk • Telangana Coverage";
+    roleLine = "Editorial Desk • Telangana Coverage";
   } else if (customDesignation) {
     const scopeLabel =
       author?.role === "owner" || !districtLabel
-        ? isTelugu
-          ? "తెలంగాణ కవరేజ్"
-          : "Telangana Coverage"
+        ? "Telangana Coverage"
         : districtLabel;
     roleLine = `${customDesignation} • ${scopeLabel}`;
   } else if (author?.role === "owner") {
-    roleLine = isTelugu
-      ? "ఎడిటర్ • తెలంగాణ కవరేజ్"
-      : "Editor • Telangana Coverage";
+    roleLine = "Editor • Telangana Coverage";
   } else if (districtLabel) {
-    roleLine = isTelugu
-      ? `స్టాఫ్ రిపోర్టర్ • ${districtLabel}`
-      : `Staff Reporter • ${districtLabel}`;
+    roleLine = `Staff Reporter • ${districtLabel}`;
   } else {
-    roleLine = isTelugu
-      ? "కరస్పాండెంట్ • తెలంగాణ కవరేజ్"
-      : "Correspondent • Telangana Coverage";
+    roleLine = "Correspondent • Telangana Coverage";
   }
 
   return {

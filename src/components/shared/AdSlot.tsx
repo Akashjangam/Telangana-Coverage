@@ -20,7 +20,6 @@ const PLACEMENT_DIMENSIONS: Record<
     sizes: string;
     layout: "horizontal" | "card";
     labelEn: string;
-    labelTe: string;
   }
 > = {
   header_banner: {
@@ -28,77 +27,66 @@ const PLACEMENT_DIMENSIONS: Record<
     sizes: "(max-width: 768px) 100vw, 896px",
     layout: "horizontal",
     labelEn: "Top Leaderboard Slot (728×90)",
-    labelTe: "టాప్ లీడర్‌బోర్డ్ ప్రకటన స్థలం",
   },
   homepage_hero_top: {
     container: "min-h-[84px] w-full md:min-h-[96px]",
     sizes: "(max-width: 1280px) 100vw, 1200px",
     layout: "horizontal",
     labelEn: "Homepage Top Leaderboard (970×90)",
-    labelTe: "హోమ్‌పేజీ టాప్ బ్యానర్ ప్రకటన",
   },
   homepage_sidebar: {
     container: "min-h-[220px] w-full",
     sizes: "(max-width: 1024px) 100vw, 360px",
     layout: "card",
     labelEn: "Sidebar Ad Slot (300×250)",
-    labelTe: "సైడ్‌బార్ ప్రకటన స్థలం (300×250)",
   },
   homepage_in_feed: {
     container: "min-h-[96px] w-full sm:min-h-[112px]",
     sizes: "(max-width: 1024px) 100vw, 820px",
     layout: "horizontal",
     labelEn: "Homepage Mid-Feed Banner",
-    labelTe: "హోమ్‌పేజీ మిడ్-ఫీడ్ ప్రకటన",
   },
   article_sidebar: {
     container: "min-h-[220px] w-full",
     sizes: "(max-width: 1024px) 100vw, 360px",
     layout: "card",
     labelEn: "Article Sidebar Ad Slot (300×250)",
-    labelTe: "వార్త సైడ్‌బార్ ప్రకటన (300×250)",
   },
   article_in_content: {
     container: "min-h-[104px] w-full",
     sizes: "(max-width: 1024px) 100vw, 728px",
     layout: "horizontal",
     labelEn: "Article In-Content Ad Slot",
-    labelTe: "వార్త మధ్య ప్రకటన స్థలం",
   },
   footer: {
     container: "min-h-[88px] w-full",
     sizes: "(max-width: 1280px) 100vw, 1200px",
     layout: "horizontal",
     labelEn: "Footer Leaderboard Banner",
-    labelTe: "ఫుటర్ లీడర్‌బోర్డ్ ప్రకటన",
   },
   sidebar_top: {
     container: "min-h-[220px] w-full",
     sizes: "(max-width: 1024px) 100vw, 360px",
     layout: "card",
     labelEn: "Sidebar Ad Slot (300×250)",
-    labelTe: "సైడ్‌బార్ ప్రకటన స్థలం (300×250)",
   },
   sidebar_bottom: {
     container: "min-h-[220px] w-full",
     sizes: "(max-width: 1024px) 100vw, 360px",
     layout: "card",
     labelEn: "Sidebar Sponsor Slot (300×250)",
-    labelTe: "ప్రకటన స్థలం (300×250)",
   },
   in_article: {
     container: "min-h-[104px] w-full",
     sizes: "(max-width: 1024px) 100vw, 728px",
     layout: "horizontal",
     labelEn: "In-Article Sponsor Slot",
-    labelTe: "వార్త మధ్య ప్రకటన స్థలం",
   },
   footer_banner: {
     container: "min-h-[88px] w-full",
     sizes: "(max-width: 1280px) 100vw, 1200px",
     layout: "horizontal",
     labelEn: "Footer Leaderboard Banner",
-    labelTe: "ఫుటర్ లీడర్‌బోర్డ్ ప్రకటన",
   },
 };
 

@@ -19,20 +19,18 @@ interface YouTubeFacadePlayerProps {
 export function YouTubeFacadePlayer({
   videoIdOrUrl,
   title,
-  locale,
+  locale: _locale,
 }: YouTubeFacadePlayerProps) {
+  void _locale;
   const [isPlaying, setIsPlaying] = useState(false);
-  const isTelugu = locale === "te";
-  const resolvedTitle =
-    title.trim() ||
-    (isTelugu ? "తెలంగాణ కవరేజ్ వీడియో" : "Telangana Coverage video");
+  const resolvedTitle = title.trim() || "Telangana Coverage video";
   const embedUrl = getYouTubeEmbedUrl(videoIdOrUrl);
   const thumbnailUrl = getYouTubeThumbnailUrl(videoIdOrUrl, "hqdefault");
 
   if (!embedUrl || !thumbnailUrl) {
     return (
       <div className="flex aspect-video w-full items-center justify-center bg-tc-black text-xs text-zinc-400">
-        {isTelugu ? "చెల్లని వీడియో లింక్" : "Invalid video stream"}
+        Invalid video stream
       </div>
     );
   }
@@ -55,11 +53,7 @@ export function YouTubeFacadePlayer({
     <button
       type="button"
       onClick={() => setIsPlaying(true)}
-      aria-label={
-        isTelugu
-          ? `వీడియో ప్లే చేయండి: ${resolvedTitle}`
-          : `Play video: ${resolvedTitle}`
-      }
+      aria-label={`Play video: ${resolvedTitle}`}
       className="group relative aspect-video w-full overflow-hidden bg-tc-black text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-tc-red"
     >
       <Image

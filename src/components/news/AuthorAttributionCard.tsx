@@ -38,7 +38,7 @@ export function AuthorAttributionCard({
         <p lang="te" className="truncate text-sm font-extrabold text-tc-black sm:text-base">
           {name}
         </p>
-        <p lang="te" className="truncate text-xs font-medium text-tc-ink-muted">
+        <p className="truncate text-xs font-medium text-tc-ink-muted">
           {roleLine}
         </p>
         {cleanBio && (
