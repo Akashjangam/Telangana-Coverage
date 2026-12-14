@@ -80,7 +80,7 @@ export async function Footer({ locale, categories }: FooterProps) {
               src="/images/telangana-coverage-logo.png"
               alt="Telangana Coverage"
               width={280}
-              height={86}
+              height={80}
               className="h-11 w-auto object-contain sm:h-12"
             />
           </Link>

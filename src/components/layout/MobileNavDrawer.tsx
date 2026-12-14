@@ -118,7 +118,7 @@ export function MobileNavDrawer({
                     src="/images/telangana-coverage-logo.png"
                     alt={`${brandNameEn} - ${brandNameTe}`}
                     width={180}
-                    height={55}
+                    height={51}
                     className="h-7 w-auto object-contain"
                   />
                 </div>

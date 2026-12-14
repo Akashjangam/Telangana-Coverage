@@ -111,7 +111,7 @@ export function toSocialShareImageUrl(
   siteUrl?: string
 ): string {
   const baseUrl = normalizeBaseUrlForOg(siteUrl);
-  const fallbackUrl = `${baseUrl}/images/telangana-coverage-logo.png`;
+  const fallbackUrl = `${baseUrl}/og-default.jpg`;
   const trimmed = rawUrl?.trim();
 
   if (!trimmed || isFallbackLogoUrl(trimmed)) {

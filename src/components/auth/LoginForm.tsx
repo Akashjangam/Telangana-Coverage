@@ -129,7 +129,7 @@ export function LoginForm({
               src="/images/telangana-coverage-logo.png"
               alt="Telangana Coverage - తెలంగాణ కవరేజ్"
               width={260}
-              height={80}
+              height={74}
               priority
               className="mx-auto h-14 w-auto object-contain"
             />

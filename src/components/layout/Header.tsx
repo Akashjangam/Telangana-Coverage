@@ -97,7 +97,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
               src="/images/telangana-coverage-logo.png"
               alt="Telangana Coverage"
               width={360}
-              height={110}
+              height={103}
               priority
               className="h-12 w-auto object-contain sm:h-14 md:h-16"
             />

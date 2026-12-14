@@ -73,7 +73,7 @@ export function NewsroomShell({
                   src="/images/telangana-coverage-logo.png"
                   alt="Telangana Coverage - తెలంగాణ కవరేజ్"
                   width={220}
-                  height={68}
+                  height={63}
                   priority
                   className="h-8 w-auto object-contain sm:h-9"
                 />

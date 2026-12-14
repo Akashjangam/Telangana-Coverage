@@ -33,9 +33,12 @@ export const metadata: Metadata = {
   description:
     "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Crime, Agriculture, Education, Jobs, and Live TV.",
   icons: {
-    icon: "/images/telangana-coverage-logo.png",
-    shortcut: "/images/telangana-coverage-logo.png",
-    apple: "/images/telangana-coverage-logo.png",
+    icon: [
+      { url: "/icon.png?v=2", sizes: "512x512", type: "image/png" },
+      { url: "/images/telangana-coverage-logo.png", type: "image/png" },
+    ],
+    shortcut: "/icon.png?v=2",
+    apple: [{ url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     title: "Telangana Coverage | Latest News, 33 Districts & Live TV",
