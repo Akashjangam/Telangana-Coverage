@@ -54,22 +54,31 @@ function isSafeLinkHref(raw: string): boolean {
   );
 }
 
+const SAFE_HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function validateSafeHexColor(raw: string | undefined): string | null {
+  const candidate = raw?.trim() ?? "";
+  return SAFE_HEX_COLOR_RE.test(candidate) ? candidate : null;
+}
+
 /**
  * Pure React inline tokenizer supporting **bold**, *italic*, ***bold+italic***,
- * <u>underline</u>, <mark>highlight</mark>, <strong>, <em>, and [text](url).
+ * <u>underline</u>, <mark>highlight</mark>, <mark color="#hex">...</mark>,
+ * <span color="#hex">...</span>, <strong>, <em>, and [text](url).
  * Never injects raw HTML strings (XSS-safe by construction).
  */
 function renderInlineTokens(
   text: string,
   keyPrefix: string,
-  depth = 0
+  depth = 0,
+  inColorContext = false
 ): ReactNode[] {
   if (depth >= 4 || !text) {
     return [text];
   }
 
   const tokenRegex =
-    /(\[[^\]]+\]\([^)]+\)|<u>[\s\S]+?<\/u>|<mark>[\s\S]+?<\/mark>|<strong>[\s\S]+?<\/strong>|<em>[\s\S]+?<\/em>|\*\*\*[^\n]+?\*\*\*|\*\*[^\n]+?\*\*|\*[^\s*\n](?:[^*\n]*[^\s*\n])?\*)/gi;
+    /(\[[^\]]+\]\([^)]+\)|<span\s+color=["']?#[0-9a-fA-F]{6}["']?\s*>[\s\S]+?<\/span>|<u>[\s\S]+?<\/u>|<mark(?:\s+color=["']?#[0-9a-fA-F]{6}["']?)?\s*>[\s\S]+?<\/mark>|<strong>[\s\S]+?<\/strong>|<em>[\s\S]+?<\/em>|\*\*\*[^\n]+?\*\*\*|\*\*[^\n]+?\*\*|\*[^\s*\n](?:[^*\n]*[^\s*\n])?\*)/gi;
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -109,61 +118,110 @@ function renderInlineTokens(
       } else {
         nodes.push(token);
       }
+    } else if (/^<span\s+/i.test(token)) {
+      const spanMatch =
+        /^<span\s+color=["']?(#[0-9a-fA-F]{6})["']?\s*>([\s\S]+)<\/span>$/i.exec(
+          token
+        );
+      if (spanMatch) {
+        const validatedHex = validateSafeHexColor(spanMatch[1]);
+        const inner = spanMatch[2];
+        nodes.push(
+          validatedHex ? (
+            <span key={tokenKey} style={{ color: validatedHex }}>
+              {renderInlineTokens(inner, tokenKey, depth + 1, true)}
+            </span>
+          ) : (
+            <Fragment key={tokenKey}>
+              {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
+            </Fragment>
+          )
+        );
+      } else {
+        nodes.push(token);
+      }
     } else if (/^<u>[\s\S]+<\/u>$/i.test(token)) {
       const inner = token.slice(3, -4);
       nodes.push(
         <u
           key={tokenKey}
-          className="underline decoration-tc-black/70 decoration-[1.5px] underline-offset-2"
+          className={
+            inColorContext
+              ? "underline decoration-current decoration-[1.5px] underline-offset-2"
+              : "underline decoration-tc-black/70 decoration-[1.5px] underline-offset-2"
+          }
         >
-          {renderInlineTokens(inner, tokenKey, depth + 1)}
+          {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
         </u>
       );
-    } else if (/^<mark>[\s\S]+<\/mark>$/i.test(token)) {
-      const inner = token.slice(6, -7);
-      nodes.push(
-        <mark
-          key={tokenKey}
-          className="rounded-sm bg-amber-200/80 px-1 py-0.5 text-tc-black"
-        >
-          {renderInlineTokens(inner, tokenKey, depth + 1)}
-        </mark>
-      );
+    } else if (/^<mark(?:\s|>)/i.test(token)) {
+      const markMatch =
+        /^<mark(?:\s+color=["']?(#[0-9a-fA-F]{6})["']?)?\s*>([\s\S]+)<\/mark>$/i.exec(
+          token
+        );
+      if (markMatch) {
+        const validatedBg = validateSafeHexColor(markMatch[1]);
+        const inner = markMatch[2];
+        nodes.push(
+          <mark
+            key={tokenKey}
+            style={validatedBg ? { backgroundColor: validatedBg } : undefined}
+            className={
+              validatedBg
+                ? "rounded-sm px-1 py-0.5 text-tc-black"
+                : "rounded-sm bg-amber-200/80 px-1 py-0.5 text-tc-black"
+            }
+          >
+            {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
+          </mark>
+        );
+      } else {
+        nodes.push(token);
+      }
     } else if (/^<strong>[\s\S]+<\/strong>$/i.test(token)) {
       const inner = token.slice(8, -9);
       nodes.push(
-        <strong key={tokenKey} className="font-bold text-tc-black">
-          {renderInlineTokens(inner, tokenKey, depth + 1)}
+        <strong
+          key={tokenKey}
+          className={inColorContext ? "font-bold text-inherit" : "font-bold text-tc-black"}
+        >
+          {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
         </strong>
       );
     } else if (/^<em>[\s\S]+<\/em>$/i.test(token)) {
       const inner = token.slice(4, -5);
       nodes.push(
         <em key={tokenKey} className="italic">
-          {renderInlineTokens(inner, tokenKey, depth + 1)}
+          {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
         </em>
       );
     } else if (token.startsWith("***") && token.endsWith("***") && token.length > 6) {
       const inner = token.slice(3, -3);
       nodes.push(
-        <strong key={tokenKey} className="font-bold text-tc-black">
+        <strong
+          key={tokenKey}
+          className={inColorContext ? "font-bold text-inherit" : "font-bold text-tc-black"}
+        >
           <em className="italic">
-            {renderInlineTokens(inner, tokenKey, depth + 1)}
+            {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
           </em>
         </strong>
       );
     } else if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
       const inner = token.slice(2, -2);
       nodes.push(
-        <strong key={tokenKey} className="font-bold text-tc-black">
-          {renderInlineTokens(inner, tokenKey, depth + 1)}
+        <strong
+          key={tokenKey}
+          className={inColorContext ? "font-bold text-inherit" : "font-bold text-tc-black"}
+        >
+          {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
         </strong>
       );
     } else if (token.startsWith("*") && token.endsWith("*") && token.length > 2) {
       const inner = token.slice(1, -1);
       nodes.push(
         <em key={tokenKey} className="italic">
-          {renderInlineTokens(inner, tokenKey, depth + 1)}
+          {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
         </em>
       );
     } else {

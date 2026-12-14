@@ -11,7 +11,7 @@ export function estimateReadingTimeMinutes(
   const plainText = content
     .replace(/!\[(?:video:)?([^\]]*)\]\([^)]+\)/gi, "$1")
     .replace(/\{\{media:(?:image|video)\|[^|}\s]+(?:\|([^}]*))?\}\}/gi, "$1")
-    .replace(/<\/?(?:u|mark|strong|em)>/gi, "")
+    .replace(/<\/?(?:u|mark|strong|em|span)(?:\s+[^>]*)?>/gi, "")
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
     .replace(/[#>*_`~-]/g, " ")
     .trim();

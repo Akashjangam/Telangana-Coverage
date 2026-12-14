@@ -2,6 +2,7 @@
 
 import {
   Bold,
+  ChevronDown,
   Eye,
   Film,
   Heading2,
@@ -78,6 +79,35 @@ type CaseMode = "upper" | "title" | "lower";
 type LineFormatKind = "h2" | "h3" | "ul" | "ol" | "quote";
 type MediaTab = "upload" | "url" | "gallery";
 type UrlMediaKind = "auto" | "image" | "video";
+
+const NEWSROOM_TEXT_COLORS: ReadonlyArray<{ label: string; hex: string }> = [
+  { label: "Crimson Red", hex: "#dc2626" },
+  { label: "Deep Maroon", hex: "#881337" },
+  { label: "Navy Blue", hex: "#1e3a8a" },
+  { label: "Royal Blue", hex: "#2563eb" },
+  { label: "Emerald Green", hex: "#059669" },
+  { label: "Saffron / Orange", hex: "#d97706" },
+  { label: "Purple", hex: "#7c3aed" },
+  { label: "Slate Gray", hex: "#4b5563" },
+];
+
+const NEWSROOM_HIGHLIGHT_COLORS: ReadonlyArray<{
+  label: string;
+  hex: string | null;
+  swatch: string;
+}> = [
+  { label: "Classic Yellow", hex: null, swatch: "#fde68a" },
+  { label: "Soft Crimson", hex: "#fee2e2", swatch: "#fee2e2" },
+  { label: "Mint Green", hex: "#d1fae5", swatch: "#d1fae5" },
+  { label: "Sky Blue", hex: "#dbeafe", swatch: "#dbeafe" },
+  { label: "Soft Lavender", hex: "#ede9fe", swatch: "#ede9fe" },
+];
+
+const SPAN_COLOR_OPEN_RE = /^<span\s+color=["']?#[0-9a-fA-F]{6}["']?\s*>$/i;
+const SPAN_COLOR_WRAPPER_GLOBAL_RE =
+  /<span\s+color=["']?#[0-9a-fA-F]{6}["']?\s*>|<\/span>/gi;
+const MARK_COLOR_WRAPPER_GLOBAL_RE =
+  /<mark(?:\s+color=["']?#[0-9a-fA-F]{6}["']?)?\s*>|<\/mark>/gi;
 
 function toTitleCase(input: string): string {
   return input
@@ -163,11 +193,16 @@ export function RichArticleEditor({
 }: RichArticleEditorProps) {
   const isTelugu = lang === "te";
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const toolbarPopoverRef = useRef<HTMLDivElement | null>(null);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   const [viewMode, setViewMode] = useState<"write" | "preview">("write");
   const [statusHint, setStatusHint] = useState<string | null>(null);
+
+  const [textColorOpen, setTextColorOpen] = useState(false);
+  const [activeTextColor, setActiveTextColor] = useState<string>("#dc2626");
+  const [highlightMenuOpen, setHighlightMenuOpen] = useState(false);
 
   const [mediaOpen, setMediaOpen] = useState(false);
   const [mediaTab, setMediaTab] = useState<MediaTab>("upload");
@@ -185,6 +220,34 @@ export function RichArticleEditor({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!textColorOpen && !highlightMenuOpen) return;
+
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        toolbarPopoverRef.current &&
+        !toolbarPopoverRef.current.contains(event.target as Node)
+      ) {
+        setTextColorOpen(false);
+        setHighlightMenuOpen(false);
+      }
+    }
+
+    function handleEscape(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setTextColorOpen(false);
+        setHighlightMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [textColorOpen, highlightMenuOpen]);
 
   function syncSelectionFromDom() {
     const el = textareaRef.current;
@@ -352,6 +415,268 @@ export function RichArticleEditor({
       nextValue,
       coreStart + prefix.length,
       coreStart + prefix.length + core.length,
+      scrollTop
+    );
+  }
+
+  function applyTextColor(hex: string | null) {
+    if (disabled) return;
+    const el = textareaRef.current;
+    if (!el) return;
+
+    const pos = lastSelectionRef.current ?? {
+      start: el.selectionStart ?? value.length,
+      end: el.selectionEnd ?? value.length,
+    };
+    const start = Math.min(pos.start, value.length);
+    const end = Math.min(pos.end, value.length);
+    const scrollTop = el.scrollTop;
+
+    setTextColorOpen(false);
+
+    if (hex === null) {
+      if (start === end) {
+        showHint(
+          isTelugu
+            ? "రంగు తొలగించడానికి టెక్స్ట్‌ను ఎంచుకోండి"
+            : "Select colored text to remove color"
+        );
+        return;
+      }
+
+      const selected = value.slice(start, end);
+      const before = value.slice(0, start);
+      const after = value.slice(end);
+      const openBeforeMatch = /<span\s+color=["']?#[0-9a-fA-F]{6}["']?\s*>$/i.exec(
+        before
+      );
+      if (openBeforeMatch && after.toLowerCase().startsWith("</span>")) {
+        const cleanedCore = selected.replace(SPAN_COLOR_WRAPPER_GLOBAL_RE, "");
+        const openLen = openBeforeMatch[0].length;
+        const nextValue =
+          before.slice(0, before.length - openLen) +
+          cleanedCore +
+          after.slice(7);
+        commitValueAndSelection(
+          nextValue,
+          start - openLen,
+          start - openLen + cleanedCore.length,
+          scrollTop
+        );
+        return;
+      }
+
+      const stripped = selected.replace(SPAN_COLOR_WRAPPER_GLOBAL_RE, "");
+      if (stripped !== selected) {
+        const nextValue = before + stripped + after;
+        commitValueAndSelection(
+          nextValue,
+          start,
+          start + stripped.length,
+          scrollTop
+        );
+      } else {
+        showHint(
+          isTelugu
+            ? "ఎంచుకున్న భాగంలో రంగు ట్యాగ్ లేదు"
+            : "No color tag found in selection"
+        );
+      }
+      return;
+    }
+
+    setActiveTextColor(hex);
+    const prefix = `<span color="${hex}">`;
+    const suffix = "</span>";
+    const defaultSample = isTelugu ? "రంగు పదం" : "colored text";
+
+    if (start === end) {
+      const inserted = `${prefix}${defaultSample}${suffix}`;
+      const nextValue = value.slice(0, start) + inserted + value.slice(end);
+      commitValueAndSelection(
+        nextValue,
+        start + prefix.length,
+        start + prefix.length + defaultSample.length,
+        scrollTop
+      );
+      return;
+    }
+
+    const selected = value.slice(start, end);
+    const leadingMatch = /^\s*/.exec(selected);
+    const trailingMatch = /\s*$/.exec(selected);
+    const leadingWs = leadingMatch ? leadingMatch[0] : "";
+    const trailingWs = trailingMatch ? trailingMatch[0] : "";
+    const coreStart = start + leadingWs.length;
+    const coreEnd = end - trailingWs.length;
+    const core = value.slice(coreStart, coreEnd);
+
+    if (!core) {
+      const inserted = `${prefix}${defaultSample}${suffix}`;
+      const nextValue = value.slice(0, start) + inserted + value.slice(end);
+      commitValueAndSelection(
+        nextValue,
+        start + prefix.length,
+        start + prefix.length + defaultSample.length,
+        scrollTop
+      );
+      return;
+    }
+
+    // If selection is already wrapped immediately by <span color="...">...</span>, replace/toggle it
+    const beforeCore = value.slice(0, coreStart);
+    const afterCore = value.slice(coreEnd);
+    const openBeforeMatch = /<span\s+color=["']?(#[0-9a-fA-F]{6})["']?\s*>$/i.exec(
+      beforeCore
+    );
+    if (openBeforeMatch && afterCore.toLowerCase().startsWith("</span>")) {
+      const existingHex = openBeforeMatch[1].toLowerCase();
+      const openLen = openBeforeMatch[0].length;
+      if (existingHex === hex.toLowerCase()) {
+        const nextValue =
+          beforeCore.slice(0, beforeCore.length - openLen) +
+          core +
+          afterCore.slice(7);
+        commitValueAndSelection(
+          nextValue,
+          coreStart - openLen,
+          coreEnd - openLen,
+          scrollTop
+        );
+      } else {
+        const nextValue =
+          beforeCore.slice(0, beforeCore.length - openLen) +
+          prefix +
+          core +
+          afterCore;
+        const delta = prefix.length - openLen;
+        commitValueAndSelection(
+          nextValue,
+          coreStart + delta,
+          coreEnd + delta,
+          scrollTop
+        );
+      }
+      return;
+    }
+
+    // Strip any partial inner <span color="..."> tags before wrapping cleanly
+    const cleanedCore = core.replace(SPAN_COLOR_WRAPPER_GLOBAL_RE, "");
+    const firstTagMatch = SPAN_COLOR_OPEN_RE.exec(core);
+    void firstTagMatch;
+    const wrapped = `${prefix}${cleanedCore}${suffix}`;
+    const nextValue = beforeCore + wrapped + afterCore;
+    commitValueAndSelection(
+      nextValue,
+      coreStart + prefix.length,
+      coreStart + prefix.length + cleanedCore.length,
+      scrollTop
+    );
+  }
+
+  function applyHighlightColor(hex: string | null | "remove") {
+    if (disabled) return;
+    const el = textareaRef.current;
+    if (!el) return;
+
+    const pos = lastSelectionRef.current ?? {
+      start: el.selectionStart ?? value.length,
+      end: el.selectionEnd ?? value.length,
+    };
+    const start = Math.min(pos.start, value.length);
+    const end = Math.min(pos.end, value.length);
+    const scrollTop = el.scrollTop;
+
+    setHighlightMenuOpen(false);
+
+    if (hex === "remove") {
+      if (start === end) {
+        showHint(
+          isTelugu
+            ? "హైలైట్ తొలగించడానికి టెక్స్ట్‌ను ఎంచుకోండి"
+            : "Select highlighted text to remove highlight"
+        );
+        return;
+      }
+
+      const selected = value.slice(start, end);
+      const before = value.slice(0, start);
+      const after = value.slice(end);
+      const openBeforeMatch = /<mark(?:\s+color=["']?#[0-9a-fA-F]{6}["']?)?\s*>$/i.exec(
+        before
+      );
+      if (openBeforeMatch && after.toLowerCase().startsWith("</mark>")) {
+        const cleanedCore = selected.replace(MARK_COLOR_WRAPPER_GLOBAL_RE, "");
+        const openLen = openBeforeMatch[0].length;
+        const nextValue =
+          before.slice(0, before.length - openLen) +
+          cleanedCore +
+          after.slice(7);
+        commitValueAndSelection(
+          nextValue,
+          start - openLen,
+          start - openLen + cleanedCore.length,
+          scrollTop
+        );
+        return;
+      }
+
+      const stripped = selected.replace(MARK_COLOR_WRAPPER_GLOBAL_RE, "");
+      if (stripped !== selected) {
+        commitValueAndSelection(
+          before + stripped + after,
+          start,
+          start + stripped.length,
+          scrollTop
+        );
+      }
+      return;
+    }
+
+    const prefix = hex ? `<mark color="${hex}">` : "<mark>";
+    const suffix = "</mark>";
+    const sample = isTelugu ? "హైలైట్" : "highlighted text";
+
+    if (start === end) {
+      const inserted = `${prefix}${sample}${suffix}`;
+      const nextValue = value.slice(0, start) + inserted + value.slice(end);
+      commitValueAndSelection(
+        nextValue,
+        start + prefix.length,
+        start + prefix.length + sample.length,
+        scrollTop
+      );
+      return;
+    }
+
+    const selected = value.slice(start, end);
+    const leadingMatch = /^\s*/.exec(selected);
+    const trailingMatch = /\s*$/.exec(selected);
+    const leadingWs = leadingMatch ? leadingMatch[0] : "";
+    const trailingWs = trailingMatch ? trailingMatch[0] : "";
+    const coreStart = start + leadingWs.length;
+    const coreEnd = end - trailingWs.length;
+    const core = value.slice(coreStart, coreEnd);
+
+    if (!core) {
+      const inserted = `${prefix}${sample}${suffix}`;
+      const nextValue = value.slice(0, start) + inserted + value.slice(end);
+      commitValueAndSelection(
+        nextValue,
+        start + prefix.length,
+        start + prefix.length + sample.length,
+        scrollTop
+      );
+      return;
+    }
+
+    const cleanedCore = core.replace(MARK_COLOR_WRAPPER_GLOBAL_RE, "");
+    const wrapped = `${prefix}${cleanedCore}${suffix}`;
+    const nextValue = value.slice(0, coreStart) + wrapped + value.slice(coreEnd);
+    commitValueAndSelection(
+      nextValue,
+      coreStart + prefix.length,
+      coreStart + prefix.length + cleanedCore.length,
       scrollTop
     );
   }
@@ -637,13 +962,16 @@ export function RichArticleEditor({
   return (
     <div
       className={cn(
-        "mt-1.5 overflow-hidden rounded border border-zinc-200 bg-white transition-colors focus-within:border-[#C8102E] focus-within:ring-2 focus-within:ring-[#C8102E]/20",
+        "mt-1.5 rounded border border-zinc-200 bg-white transition-colors focus-within:border-[#C8102E] focus-within:ring-2 focus-within:ring-[#C8102E]/20",
         disabled && "bg-[#F4F4F5]",
         className
       )}
     >
       {/* Editorial Formatting Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-[#F4F4F5] px-2.5 py-2">
+      <div
+        ref={toolbarPopoverRef}
+        className="relative flex flex-wrap items-center justify-between gap-2 rounded-t border-b border-zinc-200 bg-[#F4F4F5] px-2.5 py-2"
+      >
         <div
           role="toolbar"
           aria-label={
@@ -705,22 +1033,156 @@ export function RichArticleEditor({
             <Underline className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            disabled={disabled || !inWriteMode}
-            onClick={() =>
-              applyInlineFormat(
-                "<mark>",
-                "</mark>",
-                isTelugu ? "హైలైట్" : "highlighted text"
-              )
-            }
-            title="Highlight / Marker"
-            aria-label="Highlight"
-            className={toolbarBtnClass}
-          >
-            <Highlighter className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          {/* Text Color Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              disabled={disabled || !inWriteMode}
+              aria-expanded={textColorOpen}
+              aria-haspopup="menu"
+              onClick={() => {
+                syncSelectionFromDom();
+                setHighlightMenuOpen(false);
+                setTextColorOpen((prev) => !prev);
+              }}
+              title="Text Color"
+              aria-label="Text Color"
+              className={cn(
+                toolbarBtnClass,
+                textColorOpen && "border-zinc-300 bg-white text-[#C8102E]"
+              )}
+            >
+              <span className="flex flex-col items-center leading-none">
+                <span className="text-[12px] font-extrabold">A</span>
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 h-[2.5px] w-3.5 rounded-full"
+                  style={{ backgroundColor: activeTextColor }}
+                />
+              </span>
+              <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+            </button>
+
+            {textColorOpen && inWriteMode && !disabled && (
+              <div
+                role="menu"
+                aria-label="Select text color"
+                className="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-md border border-zinc-200 bg-white p-2.5 shadow-lg"
+              >
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                  Newsroom Text Colors
+                </p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {NEWSROOM_TEXT_COLORS.map((swatch) => {
+                    const isActive =
+                      activeTextColor.toLowerCase() === swatch.hex.toLowerCase();
+                    return (
+                      <button
+                        key={swatch.hex}
+                        type="button"
+                        role="menuitem"
+                        title={`${swatch.label} (${swatch.hex})`}
+                        aria-label={swatch.label}
+                        onClick={() => applyTextColor(swatch.hex)}
+                        className={cn(
+                          "flex h-8 w-full items-center justify-center rounded border transition-transform hover:scale-105",
+                          isActive
+                            ? "border-[#121212] ring-2 ring-[#C8102E]/40"
+                            : "border-zinc-200"
+                        )}
+                      >
+                        <span
+                          className="h-5 w-5 rounded-full border border-black/10"
+                          style={{ backgroundColor: swatch.hex }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => applyTextColor(null)}
+                  className="mt-2.5 flex w-full items-center justify-center gap-1 rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-[#C8102E] hover:bg-white hover:text-[#C8102E]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Remove Color</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Single-click Highlight + Multi-Color Picker */}
+          <div className="relative inline-flex items-center">
+            <button
+              type="button"
+              disabled={disabled || !inWriteMode}
+              onClick={() => {
+                setHighlightMenuOpen(false);
+                applyInlineFormat(
+                  "<mark>",
+                  "</mark>",
+                  isTelugu ? "హైలైట్" : "highlighted text"
+                );
+              }}
+              title="Highlight / Marker (Yellow)"
+              aria-label="Highlight"
+              className={toolbarBtnClass}
+            >
+              <Highlighter className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              disabled={disabled || !inWriteMode}
+              aria-expanded={highlightMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => {
+                syncSelectionFromDom();
+                setTextColorOpen(false);
+                setHighlightMenuOpen((prev) => !prev);
+              }}
+              title="Highlight Colors"
+              aria-label="Highlight Colors"
+              className="inline-flex h-7 items-center justify-center rounded border border-transparent px-0.5 text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-white hover:text-[#C8102E] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronDown className="h-3 w-3" aria-hidden="true" />
+            </button>
+
+            {highlightMenuOpen && inWriteMode && !disabled && (
+              <div
+                role="menu"
+                aria-label="Select highlight color"
+                className="absolute left-0 top-full z-30 mt-1.5 w-48 rounded-md border border-zinc-200 bg-white p-2.5 shadow-lg"
+              >
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                  Highlight Color
+                </p>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {NEWSROOM_HIGHLIGHT_COLORS.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      role="menuitem"
+                      title={item.label}
+                      aria-label={item.label}
+                      onClick={() => applyHighlightColor(item.hex)}
+                      className="flex h-7 w-full items-center justify-center rounded border border-zinc-200 transition-transform hover:scale-105"
+                      style={{ backgroundColor: item.swatch }}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => applyHighlightColor("remove")}
+                  className="mt-2.5 flex w-full items-center justify-center gap-1 rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-semibold text-zinc-700 transition-colors hover:border-[#C8102E] hover:bg-white hover:text-[#C8102E]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  <span>Remove Highlight</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <span className="mx-1 h-4 w-px bg-zinc-300" aria-hidden="true" />
 
@@ -876,6 +1338,8 @@ export function RichArticleEditor({
             aria-selected={!inWriteMode}
             onClick={() => {
               setMediaOpen(false);
+              setTextColorOpen(false);
+              setHighlightMenuOpen(false);
               setViewMode("preview");
             }}
             className={cn(
@@ -1206,7 +1670,7 @@ export function RichArticleEditor({
       )}
 
       {/* Compact Formatting Cheat-Sheet Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 bg-[#F4F4F5]/60 px-3 py-1.5 text-[11px] text-zinc-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-b border-t border-zinc-200 bg-[#F4F4F5]/60 px-3 py-1.5 text-[11px] text-zinc-500">
         <span>
           {isTelugu
             ? "షార్ట్‌కట్‌లు: Ctrl+B బొద్దు • Ctrl+I ఇటాలిక్ • ## ఉప శీర్షిక • > కోట్ • ![క్యాప్షన్](URL) మీడియా"
