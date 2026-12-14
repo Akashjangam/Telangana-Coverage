@@ -57,7 +57,6 @@ function persistScale(nextScale: FontScaleKey): void {
 
 export function ArticleReaderControls({
   targetId,
-  locale,
   className,
 }: ArticleReaderControlsProps) {
   const scale = useSyncExternalStore(
@@ -65,7 +64,6 @@ export function ArticleReaderControls({
     getStoredScaleSnapshot,
     getServerScaleSnapshot
   );
-  const isTelugu = locale === "te";
 
   useEffect(() => {
     const target = document.getElementById(targetId);
@@ -97,22 +95,22 @@ export function ArticleReaderControls({
   return (
     <div
       role="group"
-      aria-label={isTelugu ? "అక్షర పరిమాణం నియంత్రణ" : "Article font size controls"}
+      aria-label="Article font size controls"
       className={cn(
         "inline-flex items-center gap-1 rounded-md border border-tc-border bg-tc-white p-0.5",
         className
       )}
     >
       <span className="px-1.5 text-[11px] font-semibold text-zinc-500">
-        {isTelugu ? "అక్షరం:" : "Text:"}
+        Text:
       </span>
 
       <button
         type="button"
         onClick={decrease}
         disabled={!canDecrease}
-        aria-label={isTelugu ? "అక్షర పరిమాణం తగ్గించు" : "Decrease font size"}
-        title={isTelugu ? "చిన్నది (A-)" : "Smaller text"}
+        aria-label="Decrease font size"
+        title="Smaller text"
         className="rounded px-2 py-1 text-xs font-bold text-tc-black transition-colors hover:bg-tc-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-tc-red disabled:cursor-not-allowed disabled:opacity-40"
       >
         A-
@@ -122,8 +120,8 @@ export function ArticleReaderControls({
         type="button"
         onClick={reset}
         aria-pressed={scale === "md"}
-        aria-label={isTelugu ? "సాధారణ అక్షర పరిమాణం" : "Reset font size"}
-        title={isTelugu ? "సాధారణం (A)" : "Default text size"}
+        aria-label="Reset font size"
+        title="Default text size"
         className={cn(
           "rounded px-2 py-1 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-tc-red",
           scale === "md"
@@ -138,8 +136,8 @@ export function ArticleReaderControls({
         type="button"
         onClick={increase}
         disabled={!canIncrease}
-        aria-label={isTelugu ? "అక్షర పరిమాణం పెంచు" : "Increase font size"}
-        title={isTelugu ? "పెద్దది (A+)" : "Larger text"}
+        aria-label="Increase font size"
+        title="Larger text"
         className="rounded px-2 py-1 text-xs font-bold text-tc-black transition-colors hover:bg-tc-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-tc-red disabled:cursor-not-allowed disabled:opacity-40"
       >
         A+

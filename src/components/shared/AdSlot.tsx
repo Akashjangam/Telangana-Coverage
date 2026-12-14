@@ -117,7 +117,6 @@ export async function AdSlot({
   className,
 }: AdSlotProps) {
   const ad = await getActiveAdByPlacement(placement);
-  const isTelugu = locale === "te";
   const spec = PLACEMENT_DIMENSIONS[placement];
   const isHorizontal = spec.layout === "horizontal";
 
@@ -128,7 +127,7 @@ export async function AdSlot({
 
     return (
       <aside
-        aria-label={isTelugu ? "ప్రకటన స్థలం" : "Advertisement"}
+        aria-label="Advertisement"
         className={cn(
           "overflow-hidden rounded border border-zinc-200 bg-[#FAFAFA]",
           spec.container,
@@ -156,16 +155,15 @@ export async function AdSlot({
               )}
             >
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
-                {isTelugu ? "ప్రకటన • ADVERTISEMENT" : "ADVERTISEMENT"}
+                ADVERTISEMENT
               </span>
               <span className="text-[11px] text-zinc-400">
-                ({isTelugu ? spec.labelTe : spec.labelEn})
+                ({spec.labelEn})
               </span>
             </div>
             <p className="text-sm font-medium leading-snug text-[#121212]">
-              {isTelugu
-                ? "తెలంగాణ కవరేజ్‌లో ప్రకటనలు ఇవ్వండి • 33 జిల్లాల పాఠకులను చేరుకోండి"
-                : "Advertise on Telangana Coverage • Reach Readers Across All 33 Districts"}
+              Advertise on Telangana Coverage • Reach Readers Across All 33
+              Districts
             </p>
           </div>
 
@@ -173,7 +171,7 @@ export async function AdSlot({
             href={`/${locale}/contact`}
             className="inline-flex shrink-0 items-center justify-center rounded border border-[#C8102E]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#C8102E] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
-            {isTelugu ? "యాడ్ డెస్క్‌ను సంప్రదించండి →" : "Contact Ad Desk →"}
+            Contact Ad Desk →
           </Link>
         </div>
       </aside>
@@ -183,7 +181,7 @@ export async function AdSlot({
   return (
     <div className={cn("flex w-full flex-col items-center", className)}>
       <span className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
-        {isTelugu ? "ప్రకటన • ADVERTISEMENT" : "ADVERTISEMENT"}
+        ADVERTISEMENT
       </span>
       <a
         href={ad.target_url}

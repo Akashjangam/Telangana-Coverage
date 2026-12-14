@@ -38,7 +38,6 @@ const KEY_TELANGANA_DISTRICTS = [
 ] as const;
 
 export async function Footer({ locale, categories }: FooterProps) {
-  const isTelugu = locale === "te";
   const currentYear = new Date().getFullYear();
   const [siteSettings, resolvedCategories, recentResult] = await Promise.all([
     getPublicSiteSettings(),
@@ -56,11 +55,9 @@ export async function Footer({ locale, categories }: FooterProps) {
   const whatsappChannelUrl =
     siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
 
-  const footerAbout = isTelugu
-    ? siteSettings.footerAboutTe ||
-      "తెలంగాణలోని 33 జిల్లాల తాజా వార్తలు, రాజకీయ విశ్లేషణలు, లైవ్ టీవీ మరియు ప్రత్యేక కథనాలు."
-    : siteSettings.footerAboutEn ||
-      "Trusted bilingual news portal covering all 33 districts of Telangana with breaking updates and live television.";
+  const footerAbout =
+    siteSettings.footerAboutEn ||
+    "Trusted Telugu news portal covering all 33 districts of Telangana with breaking updates and live television.";
 
   return (
     <footer className="mt-12 border-t-4 border-[#C8102E] bg-[#4A0812] text-white">
@@ -123,15 +120,15 @@ export async function Footer({ locale, categories }: FooterProps) {
               href={`/${locale}/contact`}
               className="inline-flex items-center rounded bg-[#C8102E] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22]"
             >
-              మాతో ప్రకటనలు ఇవ్వండి →
+              Advertise With Us →
             </Link>
           </div>
         </div>
 
-        {/* Column 2: Category Tags (తెలుగు వార్తా విభాగాలు) */}
+        {/* Column 2: Category Tags */}
         <div>
           <h3 className="border-b border-[#7D1D2B] pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
-            వార్తా విభాగాలు
+            CATEGORIES
           </h3>
 
           <div className="mt-3.5 flex flex-wrap gap-2">
@@ -143,30 +140,30 @@ export async function Footer({ locale, categories }: FooterProps) {
                     ? `/${locale}/districts`
                     : `/${locale}/categories/${item.slug}`
                 }
-                className="rounded border border-[#7D1D2B] bg-[#5C0D19] px-2.5 py-1 text-xs font-semibold text-rose-50 transition-colors hover:border-white hover:bg-[#C8102E] hover:text-white"
+                className="rounded border border-[#7D1D2B] bg-[#5C0D19] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-rose-50 transition-colors hover:border-white hover:bg-[#C8102E] hover:text-white"
               >
-                {item.name_te}
+                {item.name_en}
               </Link>
             ))}
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3 border-t border-[#7D1D2B] pt-3 text-xs text-rose-100/80">
             <Link href={`/${locale}/news`} className="hover:text-white">
-              తాజా వార్తలు
+              Latest News
             </Link>
             <Link href={`/${locale}/videos`} className="hover:text-white">
-              వీడియోలు
+              Videos
             </Link>
             <Link href={`/${locale}/live`} className="hover:text-white">
-              లైవ్ టీవీ
+              Live TV
             </Link>
           </div>
         </div>
 
-        {/* Column 3: Key Telangana Districts + View All 33 Districts */}
+        {/* Column 3: Key Telangana Districts (Telugu district labels) */}
         <div>
           <h3 className="border-b border-[#7D1D2B] pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
-            ప్రధాన జిల్లాలు
+            KEY DISTRICTS
           </h3>
 
           <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:text-sm text-rose-100/90">
@@ -174,6 +171,7 @@ export async function Footer({ locale, categories }: FooterProps) {
               <li key={district.slug}>
                 <Link
                   href={`/${locale}/districts/${district.slug}`}
+                  lang="te"
                   className="transition-colors hover:text-white hover:underline"
                 >
                   {district.name_te}
@@ -187,15 +185,15 @@ export async function Footer({ locale, categories }: FooterProps) {
               href={`/${locale}/districts`}
               className="inline-flex items-center rounded border border-[#7D1D2B] bg-[#5C0D19] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-white hover:bg-[#C8102E]"
             >
-              అన్ని 33 జిల్లాలు చూడండి →
+              View All 33 Districts →
             </Link>
           </div>
         </div>
 
-        {/* Column 4: Recent Telugu Posts + Compact WhatsApp Channel Join Card */}
+        {/* Column 4: Recent Posts (Telugu article headlines) + Compact WhatsApp Banner */}
         <div>
           <h3 className="border-b border-[#7D1D2B] pb-2 text-xs font-extrabold uppercase tracking-wider text-white sm:text-sm">
-            తాజా శీర్షికలు
+            RECENT POSTS
           </h3>
 
           {recentPosts.length > 0 ? (
@@ -227,14 +225,17 @@ export async function Footer({ locale, categories }: FooterProps) {
                         />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-xs font-semibold leading-snug text-rose-50 transition-colors group-hover:text-white group-hover:underline">
+                        <p
+                          lang="te"
+                          className="line-clamp-2 text-xs font-semibold leading-snug text-rose-50 transition-colors group-hover:text-white group-hover:underline"
+                        >
                           {post.title}
                         </p>
                         <time
                           dateTime={post.publishedAt}
                           className="mt-0.5 block text-[10px] text-rose-200/75"
                         >
-                          {formatRelativeIstTime(post.publishedAt, post.locale)}
+                          {formatRelativeIstTime(post.publishedAt, "en")}
                         </time>
                       </div>
                     </Link>
@@ -244,7 +245,7 @@ export async function Footer({ locale, categories }: FooterProps) {
             </ul>
           ) : (
             <p className="mt-3 text-xs text-rose-100/80">
-              తాజా కథనాలు త్వరలో ఇక్కడ కనిపిస్తాయి.
+              Recent Telugu headlines will populate here once published.
             </p>
           )}
 
@@ -261,8 +262,7 @@ export async function Footer({ locale, categories }: FooterProps) {
       <div className="border-t border-[#6E1A28] bg-[#32050B]">
         <div className="mx-auto flex w-full max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-rose-100/80 sm:px-6 lg:flex-row lg:px-8">
           <p className="text-center lg:text-left">
-            © {currentYear} తెలంగాణ కవరేజ్ (Telangana Coverage). సర్వ హక్కులు
-            ప్రత్యేకించబడినవి.
+            © {currentYear} Telangana Coverage. All rights reserved.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
@@ -270,37 +270,43 @@ export async function Footer({ locale, categories }: FooterProps) {
               href={`/${locale}/about`}
               className="transition-colors hover:text-white hover:underline"
             >
-              మా గురించి
+              About Us
             </Link>
             <Link
               href={`/${locale}/privacy`}
               className="transition-colors hover:text-white hover:underline"
             >
-              గోప్యతా విధానం
+              Privacy Policy
             </Link>
             <Link
               href={`/${locale}/terms`}
               className="transition-colors hover:text-white hover:underline"
             >
-              నిబంధనలు
+              Terms &amp; Conditions
             </Link>
             <Link
               href={`/${locale}/editorial-policy`}
               className="transition-colors hover:text-white hover:underline"
             >
-              ఎడిటోరియల్ విధానం
+              Editorial Policy
+            </Link>
+            <Link
+              href={`/${locale}/contact`}
+              className="transition-colors hover:text-white hover:underline"
+            >
+              Contact Us
             </Link>
             <Link
               href="/reporter/login"
               className="transition-colors hover:text-white hover:underline"
             >
-              రిపోర్టర్
+              Reporter
             </Link>
             <Link
               href="/admin/login"
               className="transition-colors hover:text-white hover:underline"
             >
-              అడ్మిన్
+              Admin
             </Link>
           </div>
 
@@ -312,7 +318,7 @@ export async function Footer({ locale, categories }: FooterProps) {
               className="inline-flex items-center gap-1.5 rounded bg-[#16A34A] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#15803D]"
             >
               <WhatsAppLineIcon className="h-3.5 w-3.5 shrink-0" />
-              <span>వాట్సాప్ ఛానల్</span>
+              <span>Join WhatsApp</span>
             </a>
             <SocialIconBar
               links={siteSettings.social}

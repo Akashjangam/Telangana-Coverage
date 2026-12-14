@@ -18,9 +18,7 @@ export function AuthorAttributionCard({
   initials,
   roleLine,
   bio,
-  locale,
 }: AuthorAttributionCardProps) {
-  const isTelugu = locale === "te";
   const cleanBio = bio?.trim() || "";
 
   return (
@@ -35,12 +33,12 @@ export function AuthorAttributionCard({
 
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-          {isTelugu ? "విలేకరి / రచయిత" : "Reported By"}
+          Reported By
         </p>
-        <p className="truncate text-sm font-extrabold text-tc-black sm:text-base">
+        <p lang="te" className="truncate text-sm font-extrabold text-tc-black sm:text-base">
           {name}
         </p>
-        <p className="truncate text-xs font-medium text-tc-ink-muted">
+        <p lang="te" className="truncate text-xs font-medium text-tc-ink-muted">
           {roleLine}
         </p>
         {cleanBio && (

@@ -77,14 +77,13 @@ export default async function LiveTvPage({
         <div>
           <div className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-full bg-tc-red animate-pulse" />
-            <h1 className="text-2xl font-extrabold text-tc-black sm:text-3xl">
-              {isTelugu ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ" : "Telangana Coverage Live TV"}
+            <h1 className="text-2xl font-extrabold uppercase tracking-tight text-tc-black sm:text-3xl">
+              Telangana Coverage Live TV
             </h1>
           </div>
           <p className="mt-1 text-sm text-tc-ink-muted">
-            {isTelugu
-              ? "24×7 ప్రత్యక్ష ప్రసారం, బ్రేకింగ్ బులెటిన్లు మరియు ప్రత్యేక చర్చలు."
-              : "24×7 live broadcast, breaking bulletins, and special ground coverage."}
+            24×7 live broadcast, breaking bulletins, and special ground
+            coverage.
           </p>
         </div>
 
@@ -96,18 +95,14 @@ export default async function LiveTvPage({
             className="inline-flex min-h-[40px] max-w-full items-center gap-2 rounded bg-tc-red px-4 py-2 text-center text-xs font-bold text-tc-white transition-colors hover:bg-tc-red-dark sm:text-sm"
           >
             <YouTubeLineIcon className="h-4 w-4 shrink-0" />
-            <span>
-              {isTelugu
-                ? "YouTube లో చూడండి & సబ్‌స్క్రైబ్ చేయండి (@TelanganaCoverage)"
-                : "Watch & Subscribe on YouTube (@TelanganaCoverage)"}
-            </span>
+            <span>Watch &amp; Subscribe on YouTube (@TelanganaCoverage)</span>
           </a>
 
           <Link
             href={`/${locale}/videos`}
             className="inline-flex min-h-[40px] items-center rounded border border-tc-border bg-tc-surface px-4 py-2 text-xs font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red sm:text-sm"
           >
-            {isTelugu ? "అన్ని వీడియోలు →" : "All Videos →"}
+            All Videos →
           </Link>
         </div>
       </div>
@@ -131,15 +126,15 @@ export default async function LiveTvPage({
                 <div className="p-4">
                   <span className="inline-flex items-center gap-1.5 rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase">
                     <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-                    {isTelugu ? "ప్రత్యక్ష ప్రసారం" : "ON AIR NOW"}
+                    ON AIR NOW
                   </span>
-                  <h2 className="mt-2 text-lg font-bold">
+                  <h2 lang="te" className="mt-2 text-lg font-bold">
                     {isTelugu ? liveStream.title_te : liveStream.title_en}
                   </h2>
                   {liveStream.started_at && (
                     <p className="mt-1 text-xs text-zinc-400">
-                      {isTelugu ? "ప్రారంభం:" : "Started:"}{" "}
-                      {formatIstDateTime(liveStream.started_at, locale)}
+                      Started:{" "}
+                      {formatIstDateTime(liveStream.started_at, "en")}
                     </p>
                   )}
                 </div>
@@ -147,17 +142,14 @@ export default async function LiveTvPage({
             ) : (
               <div className="flex aspect-video w-full flex-col items-center justify-center bg-zinc-900 px-6 text-center">
                 <span className="rounded bg-zinc-800 px-3 py-1 text-xs font-bold uppercase tracking-wider text-zinc-300">
-                  {isTelugu ? "ఆఫ్‌లైన్" : "STREAM STANDBY"}
+                  STREAM STANDBY
                 </span>
                 <h2 className="mt-3 text-lg font-bold text-white">
-                  {isTelugu
-                    ? "ప్రస్తుతం ప్రత్యక్ష ప్రసారం అందుబాటులో లేదు"
-                    : "No Live Broadcast Active Right Now"}
+                  No Live Broadcast Active Right Now
                 </h2>
                 <p className="mt-2 max-w-md text-sm text-zinc-400">
-                  {isTelugu
-                    ? "తదుపరి లైవ్ బులెటిన్ ప్రారంభమైన వెంటనే ఇక్కడ ప్రసారం అవుతుంది. అప్పటివరకు మా తాజా వీడియో నివేదికలు చూడండి."
-                    : "The live stream will begin here as soon as our broadcast goes on air. Watch our latest video reports in the meantime."}
+                  The live stream will begin here as soon as our broadcast goes
+                  on air. Watch our latest video reports in the meantime.
                 </p>
               </div>
             )}
@@ -178,8 +170,8 @@ export default async function LiveTvPage({
 
           {recentVideos.length > 0 && (
             <section className="rounded-lg border border-tc-border bg-tc-white p-4">
-              <h2 className="border-b-2 border-tc-red pb-2 text-base font-bold text-tc-black">
-                {isTelugu ? "తాజా వీడియోలు" : "Recent Bulletins"}
+              <h2 className="border-b-2 border-tc-red pb-2 text-base font-bold uppercase tracking-tight text-tc-black">
+                Recent Bulletins
               </h2>
               <ul className="mt-3 space-y-3">
                 {recentVideos.map((v) => {
@@ -191,7 +183,7 @@ export default async function LiveTvPage({
                       key={v.id}
                       className="border-b border-tc-border pb-3 last:border-b-0 last:pb-0"
                     >
-                      <p className="text-sm font-semibold text-tc-black">
+                      <p lang="te" className="text-sm font-semibold text-tc-black">
                         {isTelugu ? v.title_te : v.title_en}
                       </p>
                       {embed && (
@@ -199,7 +191,7 @@ export default async function LiveTvPage({
                           href={`/${locale}/videos`}
                           className="mt-1 inline-block text-xs font-semibold text-tc-red hover:underline"
                         >
-                          {isTelugu ? "వీడియో గ్యాలరీలో చూడండి →" : "Watch in gallery →"}
+                          Watch in gallery →
                         </Link>
                       )}
                     </li>

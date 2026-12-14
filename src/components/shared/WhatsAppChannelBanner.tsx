@@ -27,15 +27,14 @@ export function WhatsAppChannelBanner({
   hideWhenEmpty = false,
   className,
 }: WhatsAppChannelBannerProps) {
-  const isTelugu = locale === "te";
   const externalHref = normalizeWhatsAppHref(whatsappUrl);
 
   if (!externalHref && hideWhenEmpty) {
     return null;
   }
 
-  const ctaLabel = isTelugu ? "ఛానల్‌లో చేరండి" : "Join Channel";
-  const shortCtaLabel = isTelugu ? "జాయిన్" : "Join";
+  const ctaLabel = "Join Channel";
+  const shortCtaLabel = "Join";
 
   const renderCard = () => {
     if (variant === "compact") {
@@ -47,12 +46,10 @@ export function WhatsAppChannelBanner({
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-extrabold text-white">
-                {isTelugu ? "వాట్సాప్ ఛానల్" : "WhatsApp News Alerts"}
+                WhatsApp News Alerts
               </p>
-              <p className="truncate text-[11px] text-zinc-300">
-                {isTelugu
-                  ? "33 జిల్లాల తక్షణ వార్తలు"
-                  : "Instant 33-district updates"}
+              <p className="truncate text-[11px] text-rose-100/80">
+                Instant 33-district updates
               </p>
             </div>
           </div>
@@ -72,19 +69,16 @@ export function WhatsAppChannelBanner({
             </span>
             <div className="min-w-0">
               <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
-                {isTelugu ? "తెలంగాణ కమ్యూనిటీ" : "WHATSAPP COMMUNITY"}
+                WHATSAPP COMMUNITY
               </span>
               <h2 className="mt-1 text-sm font-extrabold leading-snug text-[#121212]">
-                {isTelugu
-                  ? "వాట్సాప్‌లో తక్షణ వార్తలు పొందండి"
-                  : "Get Instant Telangana News on WhatsApp"}
+                Get Instant Telangana News on WhatsApp
               </h2>
             </div>
           </div>
           <p className="text-xs leading-relaxed text-zinc-600">
-            {isTelugu
-              ? "33 జిల్లాల తాజా బ్రేకింగ్ వార్తలు మరియు ప్రత్యేక బులెటిన్లు నేరుగా మీ ఫోన్‌లో పొందండి."
-              : "Follow verified breaking alerts and district dispatches straight to your phone."}
+            Follow verified breaking alerts and district dispatches straight to
+            your phone.
           </p>
           <span className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#15803D] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-white transition-colors group-hover:bg-[#16A34A]">
             <WhatsAppLineIcon className="h-4 w-4" />
@@ -102,14 +96,11 @@ export function WhatsAppChannelBanner({
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-extrabold tracking-tight text-white sm:text-base">
-              {isTelugu
-                ? "వాట్సాప్‌లో వార్తలు పొందండి"
-                : "Get Instant Telangana News on WhatsApp"}
+              Get Instant Telangana News on WhatsApp
             </p>
             <p className="truncate text-[11px] font-medium text-emerald-100 sm:text-xs">
-              {isTelugu
-                ? "తెలంగాణ 33 జిల్లాల తాజా బ్రేకింగ్ అప్‌డేట్స్ నేరుగా మీ ఫోన్‌లో"
-                : "Live alerts and breaking bulletins across all 33 Telangana districts"}
+              Live alerts and breaking bulletins across all 33 Telangana
+              districts
             </p>
           </div>
         </div>

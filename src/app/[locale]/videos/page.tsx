@@ -38,13 +38,12 @@ export default async function VideosPage({
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <div className="flex flex-col gap-4 border-b-2 border-tc-red pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-tc-black sm:text-3xl">
-            {isTelugu ? "వీడియో గ్యాలరీ" : "Video Gallery"}
+          <h1 className="text-2xl font-extrabold uppercase tracking-tight text-tc-black sm:text-3xl">
+            Video Gallery
           </h1>
           <p className="mt-1 text-sm text-tc-ink-muted">
-            {isTelugu
-              ? "తెలంగాణ కవరేజ్ ప్రత్యేక వీడియో నివేదికలు, ఇంటర్వ్యూలు మరియు జిల్లా వార్తలు."
-              : "Special video reports, interviews, and district dispatches from Telangana Coverage."}
+            Special video reports, interviews, and district dispatches from
+            Telangana Coverage.
           </p>
         </div>
 
@@ -55,11 +54,7 @@ export default async function VideosPage({
           className="inline-flex min-h-[40px] max-w-full shrink-0 items-center justify-center gap-2 rounded-md bg-tc-red px-4 py-2 text-center text-xs font-bold text-tc-white transition-colors hover:bg-tc-red-dark sm:text-sm"
         >
           <YouTubeLineIcon className="h-4 w-4 shrink-0" />
-          <span>
-            {isTelugu
-              ? "YouTube లో చూడండి & సబ్‌స్క్రైబ్ చేయండి (@TelanganaCoverage)"
-              : "Watch & Subscribe on YouTube (@TelanganaCoverage)"}
-          </span>
+          <span>Watch &amp; Subscribe on YouTube (@TelanganaCoverage)</span>
         </a>
       </div>
 
@@ -98,7 +93,7 @@ export default async function VideosPage({
                       dateTime={video.published_at}
                       className="mt-3 text-xs text-zinc-500"
                     >
-                      {formatIstDateTime(video.published_at, locale)}
+                      {formatIstDateTime(video.published_at, "en")}
                     </time>
                   </div>
                 </article>
@@ -116,14 +111,11 @@ export default async function VideosPage({
       ) : (
         <div className="rounded-lg border border-dashed border-tc-border bg-tc-surface p-10 text-center">
           <p className="text-base font-semibold text-tc-black">
-            {isTelugu
-              ? "ప్రస్తుతం ప్రచురితమైన వీడియోలు లేవు."
-              : "No videos published yet."}
+            No videos published yet.
           </p>
           <p className="mt-1 text-sm text-tc-ink-muted">
-            {isTelugu
-              ? "అడ్మిన్ డెస్క్ నుండి YouTube వీడియోలు జోడించబడినప్పుడు ఇక్కడ కనిపిస్తాయి."
-              : "Curated YouTube news bulletins will appear here once added from the admin desk."}
+            Curated YouTube news bulletins will appear here once added from the
+            admin desk.
           </p>
         </div>
       )}

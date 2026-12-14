@@ -21,7 +21,6 @@ export function HeaderCategoryNav({
   categories,
 }: HeaderCategoryNavProps) {
   const pathname = usePathname() ?? "";
-  const isTelugu = locale === "te";
 
   const isHomeActive =
     pathname === `/${locale}` || pathname === `/${locale}/`;
@@ -37,7 +36,7 @@ export function HeaderCategoryNav({
 
   return (
     <nav
-      aria-label={isTelugu ? "వార్తా విభాగాలు" : "News categories"}
+      aria-label="News categories"
       className="sticky top-0 z-40 border-b-2 border-[#C8102E] bg-[#6B0F1A] text-white shadow-xs"
     >
       <div className="mx-auto flex w-full max-w-[1320px] items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8 no-scrollbar">
@@ -49,7 +48,7 @@ export function HeaderCategoryNav({
             isHomeActive ? activeItemClass : inactiveItemClass
           )}
         >
-          {isTelugu ? "హోమ్" : "Home"}
+          HOME
         </Link>
 
         {categories.map((category) => {
@@ -72,10 +71,11 @@ export function HeaderCategoryNav({
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 baseItemClass,
+                "uppercase tracking-wide",
                 isActive ? activeItemClass : inactiveItemClass
               )}
             >
-              {isTelugu ? category.name_te : category.name_en}
+              {category.name_en.toUpperCase()}
             </Link>
           );
         })}
@@ -85,10 +85,11 @@ export function HeaderCategoryNav({
           aria-current={isVideosActive ? "page" : undefined}
           className={cn(
             baseItemClass,
+            "uppercase tracking-wide",
             isVideosActive ? activeItemClass : inactiveItemClass
           )}
         >
-          {isTelugu ? "వీడియోలు" : "Videos"}
+          VIDEOS
         </Link>
 
         <Link
@@ -96,7 +97,7 @@ export function HeaderCategoryNav({
           aria-current={isLiveActive ? "page" : undefined}
           className={cn(
             baseItemClass,
-            "inline-flex items-center gap-1.5",
+            "inline-flex items-center gap-1.5 uppercase tracking-wide",
             isLiveActive ? activeItemClass : inactiveItemClass
           )}
         >
@@ -104,7 +105,7 @@ export function HeaderCategoryNav({
             aria-hidden="true"
             className="h-1.5 w-1.5 rounded-full bg-[#C8102E] animate-pulse"
           />
-          <span>{isTelugu ? "లైవ్ టీవీ" : "Live TV"}</span>
+          <span>LIVE TV</span>
         </Link>
       </div>
     </nav>

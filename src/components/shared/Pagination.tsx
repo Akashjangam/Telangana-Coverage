@@ -31,7 +31,6 @@ function buildPageHref(
 }
 
 export function Pagination({
-  locale,
   basePath,
   currentPage,
   totalPages,
@@ -41,7 +40,6 @@ export function Pagination({
     return null;
   }
 
-  const isTelugu = locale === "te";
   const pages: number[] = [];
   const start = Math.max(1, currentPage - 2);
   const end = Math.min(totalPages, currentPage + 2);
@@ -52,7 +50,7 @@ export function Pagination({
 
   return (
     <nav
-      aria-label={isTelugu ? "పేజీ నావిగేషన్" : "Pagination"}
+      aria-label="Pagination"
       className="mt-8 flex flex-wrap items-center justify-center gap-2"
     >
       {currentPage > 1 ? (
@@ -60,11 +58,11 @@ export function Pagination({
           href={buildPageHref(basePath, currentPage - 1, searchParams)}
           className="rounded border border-tc-border bg-tc-white px-3 py-1.5 text-sm font-medium text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
         >
-          {isTelugu ? "← మునుపటి" : "← Previous"}
+          ← Previous
         </Link>
       ) : (
         <span className="rounded border border-tc-border bg-tc-surface px-3 py-1.5 text-sm font-medium text-zinc-400">
-          {isTelugu ? "← మునుపటి" : "← Previous"}
+          ← Previous
         </span>
       )}
 
@@ -113,11 +111,11 @@ export function Pagination({
           href={buildPageHref(basePath, currentPage + 1, searchParams)}
           className="rounded border border-tc-border bg-tc-white px-3 py-1.5 text-sm font-medium text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
         >
-          {isTelugu ? "తరువాతి →" : "Next →"}
+          Next →
         </Link>
       ) : (
         <span className="rounded border border-tc-border bg-tc-surface px-3 py-1.5 text-sm font-medium text-zinc-400">
-          {isTelugu ? "తరువాతి →" : "Next →"}
+          Next →
         </span>
       )}
     </nav>

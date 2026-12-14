@@ -24,8 +24,7 @@ interface HeaderProps {
 }
 
 export async function Header({ locale, categories, districts }: HeaderProps) {
-  const isTelugu = locale === "te";
-  const istDate = `${formatIstDate(new Date(), locale, { includeWeekday: true })} (IST)`;
+  const istDate = `${formatIstDate(new Date(), "en", { includeWeekday: true })} (IST)`;
   const [siteSettings, resolvedCategories, resolvedDistricts] =
     await Promise.all([
       getPublicSiteSettings(),
@@ -61,9 +60,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
             <span className="truncate font-medium">{istDate}</span>
             <span className="hidden md:inline text-zinc-500">•</span>
             <span className="hidden md:inline shrink-0 font-medium text-zinc-200">
-              {isTelugu
-                ? "33 జిల్లాలు • తెలంగాణ రాష్ట్ర ఎడిషన్"
-                : "33 Districts • Telangana State Edition"}
+              33 Districts • Telangana State Edition
             </span>
           </div>
 
@@ -75,7 +72,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
               className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#16A34A] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#15803D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <WhatsAppLineIcon className="h-3.5 w-3.5 shrink-0" />
-              <span>{isTelugu ? "వాట్సాప్ ఛానల్" : "Join WhatsApp"}</span>
+              <span>Join WhatsApp</span>
             </a>
             <SocialIconBar
               links={siteSettings.social}
@@ -103,7 +100,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
           >
             <Image
               src="/images/telangana-coverage-logo.png"
-              alt="తెలంగాణ కవరేజ్ - Telangana Coverage"
+              alt="Telangana Coverage - తెలంగాణ కవరేజ్"
               width={360}
               height={110}
               priority
@@ -119,19 +116,19 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
                 className="inline-flex items-center gap-1.5 rounded bg-[#C8102E] px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
               >
                 <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-                <span>{isTelugu ? "లైవ్ టీవీ" : "LIVE TV"}</span>
+                <span>Live TV</span>
               </Link>
               <Link
                 href={`/${locale}/districts`}
                 className="rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-semibold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
               >
-                {isTelugu ? "33 జిల్లాలు" : "33 Districts"}
+                33 Districts
               </Link>
               <Link
                 href={`/${locale}/videos`}
                 className="hidden lg:inline-flex rounded border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
               >
-                {isTelugu ? "వీడియోలు" : "Videos"}
+                Videos
               </Link>
             </div>
 

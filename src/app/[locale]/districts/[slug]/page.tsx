@@ -29,7 +29,6 @@ export default async function DistrictDetailPage({
     1,
     Number.parseInt(resolvedSearchParams.page ?? "1", 10) || 1
   );
-  const isTelugu = locale === "te";
 
   const [district, dbDistricts, result] = await Promise.all([
     getDistrictBySlug(slug),
@@ -47,13 +46,8 @@ export default async function DistrictDetailPage({
     notFound();
   }
 
-  const districtTitle = district
-    ? isTelugu
-      ? district.name_te
-      : district.name_en
-    : isTelugu
-      ? fallbackDistrict!.name_te
-      : fallbackDistrict!.name_en;
+  const districtTitle = district ? district.name_te : fallbackDistrict!.name_te;
+  const districtNameEn = district ? district.name_en : fallbackDistrict!.name_en;
 
   const districtRegion = district?.region ?? fallbackDistrict?.region ?? null;
   const allDistricts =
@@ -63,9 +57,9 @@ export default async function DistrictDetailPage({
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <BreadcrumbJsonLd
         items={[
-          { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
+          { name: "Home", path: `/${locale}` },
           {
-            name: isTelugu ? "జిల్లాలు" : "Districts",
+            name: "Districts",
             path: `/${locale}/districts`,
           },
           { name: districtTitle, path: `/${locale}/districts/${slug}` },
@@ -74,18 +68,19 @@ export default async function DistrictDetailPage({
       <div className="border-b-2 border-tc-red pb-4">
         <div className="text-xs text-zinc-500">
           <Link href={`/${locale}`} className="hover:text-tc-red">
-            {isTelugu ? "హోమ్" : "Home"}
+            Home
           </Link>{" "}
           /{" "}
           <Link href={`/${locale}/districts`} className="hover:text-tc-red">
-            {isTelugu ? "జిల్లాలు" : "Districts"}
+            33 Districts
           </Link>{" "}
-          / <span>{districtTitle}</span>
+          / <span lang="te">{districtTitle}</span>
         </div>
         <h1 className="mt-2 text-2xl font-extrabold text-tc-black sm:text-3xl">
-          {isTelugu
-            ? `${districtTitle} జిల్లా వార్తలు`
-            : `${districtTitle} District News`}
+          <span lang="te">{districtTitle}</span>{" "}
+          <span className="text-zinc-500 font-bold text-lg sm:text-xl">
+            ({districtNameEn} District News)
+          </span>
         </h1>
         {districtRegion && (
           <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-tc-red">
@@ -117,14 +112,11 @@ export default async function DistrictDetailPage({
           ) : (
             <div className="rounded-lg border border-dashed border-tc-border bg-tc-surface p-8 text-center">
               <p className="text-base font-semibold text-tc-black">
-                {isTelugu
-                  ? `${districtTitle} జిల్లాలో ప్రస్తుతం ప్రచురితమైన వార్తలు లేవు.`
-                  : `No published articles found for ${districtTitle} yet.`}
+                No published articles found for {districtNameEn} yet.
               </p>
               <p className="mt-1 text-sm text-tc-ink-muted">
-                {isTelugu
-                  ? "జిల్లా ప్రతినిధుల నుండి వార్తలు ప్రచురించబడిన వెంటనే ఇక్కడ కనిపిస్తాయి."
-                  : "District dispatches will appear here once approved and published."}
+                District dispatches will appear here once approved and
+                published.
               </p>
             </div>
           )}
@@ -135,14 +127,14 @@ export default async function DistrictDetailPage({
 
           <section className="rounded-lg border border-tc-border bg-tc-white p-4">
             <div className="flex items-center justify-between border-b border-tc-border pb-2">
-              <h2 className="text-base font-bold text-tc-black">
-                {isTelugu ? "ఇతర జిల్లాలు" : "All 33 Districts"}
+              <h2 className="text-base font-bold uppercase tracking-tight text-tc-black">
+                ALL 33 DISTRICTS
               </h2>
               <Link
                 href={`/${locale}/districts`}
                 className="text-xs font-semibold text-tc-red hover:underline"
               >
-                {isTelugu ? "అన్నీ →" : "Directory →"}
+                VIEW ALL →
               </Link>
             </div>
             <ul className="mt-3 grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto pr-1 text-xs">
@@ -150,9 +142,10 @@ export default async function DistrictDetailPage({
                 <li key={d.slug}>
                   <Link
                     href={`/${locale}/districts/${d.slug}`}
+                    lang="te"
                     className="block rounded border border-tc-border bg-tc-surface px-2.5 py-1.5 font-medium text-tc-ink-muted hover:border-tc-red hover:text-tc-red"
                   >
-                    {isTelugu ? d.name_te : d.name_en}
+                    {d.name_te}
                   </Link>
                 </li>
               ))}

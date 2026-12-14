@@ -54,10 +54,11 @@ async function copyTextWithFallback(value: string): Promise<boolean> {
 export function ShareButtons({
   title,
   url = "",
-  locale,
+  locale: _locale,
   variant = "bar",
   className,
 }: ShareButtonsProps) {
+  void _locale;
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -69,7 +70,6 @@ export function ShareButtons({
     };
   }, []);
 
-  const isTelugu = locale === "te";
   const isCompact = variant === "compact";
 
   const getShareUrl = () => {
@@ -183,13 +183,13 @@ export function ShareButtons({
   const iconSizeClass = isCompact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]";
 
   const labels = {
-    whatsapp: isTelugu ? "WhatsApp లో షేర్ చేయండి" : "Share on WhatsApp",
-    facebook: isTelugu ? "Facebook లో షేర్ చేయండి" : "Share on Facebook",
-    x: isTelugu ? "X (Twitter) లో షేర్ చేయండి" : "Share on X",
-    telegram: isTelugu ? "Telegram లో షేర్ చేయండి" : "Share on Telegram",
-    copy: isTelugu ? "లింక్ కాపీ చేయండి" : "Copy Link",
-    copied: isTelugu ? "కాపీ అయింది!" : "Copied!",
-    native: isTelugu ? "షేర్ చేయండి" : "Share",
+    whatsapp: "Share on WhatsApp",
+    facebook: "Share on Facebook",
+    x: "Share on X",
+    telegram: "Share on Telegram",
+    copy: "Copy Link",
+    copied: "Copied!",
+    native: "Share",
   };
 
   return (
@@ -202,7 +202,7 @@ export function ShareButtons({
     >
       {!isCompact && (
         <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-zinc-600">
-          {isTelugu ? "షేర్" : "Share"}
+          Share
         </span>
       )}
 

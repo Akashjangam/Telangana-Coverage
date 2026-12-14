@@ -24,7 +24,6 @@ export default async function DistrictsDirectoryPage({
     notFound();
   }
 
-  const isTelugu = locale === "te";
   const dbDistricts = await getActiveDistricts();
   const districts = (
     dbDistricts.length > 0 ? dbDistricts : TELANGANA_DISTRICTS
@@ -40,19 +39,16 @@ export default async function DistrictsDirectoryPage({
       <div className="border-b-2 border-tc-red pb-4">
         <div className="text-xs text-zinc-500">
           <Link href={`/${locale}`} className="hover:text-tc-red">
-            {isTelugu ? "హోమ్" : "Home"}
+            Home
           </Link>{" "}
-          / <span>{isTelugu ? "33 జిల్లాలు" : "33 Districts"}</span>
+          / <span>33 Districts</span>
         </div>
-        <h1 className="mt-2 text-2xl font-extrabold text-tc-black sm:text-3xl">
-          {isTelugu
-            ? "తెలంగాణ 33 జిల్లాల వార్తా కేంద్రాలు"
-            : "All 33 Telangana Districts"}
+        <h1 className="mt-2 text-2xl font-extrabold uppercase tracking-tight text-tc-black sm:text-3xl">
+          All 33 Telangana Districts
         </h1>
         <p className="mt-1 text-sm text-tc-ink-muted">
-          {isTelugu
-            ? "మీ జిల్లాకు సంబంధించిన తాజా వార్తలు, స్థానిక సమస్యలు మరియు అభివృద్ధి నివేదికలను చదవడానికి జిల్లాను ఎంచుకోండి."
-            : "Select any district across Telangana for local news dispatches and regional coverage."}
+          Select any district across Telangana for local Telugu news dispatches
+          and regional coverage.
         </p>
       </div>
 

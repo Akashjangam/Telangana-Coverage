@@ -25,18 +25,11 @@ export function ArticleCard({
   showShare,
   className,
 }: ArticleCardProps) {
-  const isTelugu = article.locale === "te";
   const href = `/${article.locale}/news/${article.slug}`;
   const shareUrl = href;
   const shouldShowShare = showShare ?? variant === "featured";
-  const categoryName = isTelugu
-    ? article.category.name_te
-    : article.category.name_en;
-  const districtName = article.district
-    ? isTelugu
-      ? article.district.name_te
-      : article.district.name_en
-    : null;
+  const categoryName = article.category.name_te;
+  const districtName = article.district ? article.district.name_te : null;
   const byline = resolveArticleByline(
     article.author,
     article.district,
@@ -54,7 +47,7 @@ export function ArticleCard({
       (!featureThumbUrl || isFallbackLogoUrl(featureThumbUrl)));
   const hasRealPhoto = !isFallback && Boolean(featureThumbUrl);
 
-  const timestamp = formatRelativeIstTime(article.publishedAt, article.locale);
+  const timestamp = formatRelativeIstTime(article.publishedAt, "en");
 
   if (variant === "featured") {
     return (
@@ -94,7 +87,7 @@ export function ArticleCard({
             )}
             {article.isBreaking && (
               <span className="absolute left-3 top-3 rounded bg-tc-red px-2.5 py-0.5 text-xs font-bold uppercase text-tc-white">
-                {isTelugu ? "బ్రేకింగ్" : "BREAKING"}
+                BREAKING
               </span>
             )}
           </div>
@@ -260,7 +253,7 @@ export function ArticleCard({
           )}
           {article.isBreaking && (
             <span className="absolute left-2 top-2 rounded bg-[#C8102E] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
-              {isTelugu ? "బ్రేకింగ్" : "BREAKING"}
+              BREAKING
             </span>
           )}
         </Link>

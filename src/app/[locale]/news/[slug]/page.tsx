@@ -128,15 +128,8 @@ export default async function ArticleDetailPage({
   // Schedule view count increment after response so SSR/ISR is never blocked
   after(() => incrementArticleViews(article.id));
 
-  const isTelugu = locale === "te";
-  const categoryName = isTelugu
-    ? article.category.name_te
-    : article.category.name_en;
-  const districtName = article.district
-    ? isTelugu
-      ? article.district.name_te
-      : article.district.name_en
-    : null;
+  const categoryName = article.category.name_te;
+  const districtName = article.district ? article.district.name_te : null;
   const byline = resolveArticleByline(
     article.author,
     article.district,
@@ -156,11 +149,8 @@ export default async function ArticleDetailPage({
   const autoEmbedMedia: InArticleMediaItem[] = galleryMedia.map((media) => ({
     id: media.id,
     publicUrl: media.public_url,
-    alt:
-      (isTelugu ? media.alt_text_te : media.alt_text_en) || media.file_name,
-    caption: isTelugu
-      ? media.caption_te || media.caption_en
-      : media.caption_en || media.caption_te,
+    alt: media.alt_text_te || media.alt_text_en || media.file_name,
+    caption: media.caption_te || media.caption_en,
   }));
 
   const continuousLatestPool = [
@@ -211,7 +201,7 @@ export default async function ArticleDetailPage({
     <div className="mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       <BreadcrumbJsonLd
         items={[
-          { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
+          { name: "Home", path: `/${locale}` },
           {
             name: categoryName,
             path: `/${locale}/categories/${article.category.slug}`,
@@ -240,11 +230,12 @@ export default async function ArticleDetailPage({
         className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500"
       >
         <Link href={`/${locale}`} className="hover:text-tc-red">
-          {isTelugu ? "హోమ్" : "Home"}
+          Home
         </Link>
         <span>/</span>
         <Link
           href={`/${locale}/categories/${article.category.slug}`}
+          lang="te"
           className="font-semibold text-tc-red hover:underline"
         >
           {categoryName}
@@ -254,6 +245,7 @@ export default async function ArticleDetailPage({
             <span>/</span>
             <Link
               href={`/${locale}/districts/${article.district.slug}`}
+              lang="te"
               className="hover:text-tc-red"
             >
               {districtName}
@@ -265,17 +257,17 @@ export default async function ArticleDetailPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
         <article className="min-w-0 lg:col-span-8">
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span className="rounded bg-tc-red px-2.5 py-0.5 text-tc-white">
+            <span lang="te" className="rounded bg-tc-red px-2.5 py-0.5 text-tc-white">
               {categoryName}
             </span>
             {districtName && (
-              <span className="rounded bg-tc-surface px-2.5 py-0.5 text-tc-ink-muted">
+              <span lang="te" className="rounded bg-tc-surface px-2.5 py-0.5 text-tc-ink-muted">
                 {districtName}
               </span>
             )}
             {article.isBreaking && (
               <span className="rounded bg-tc-black px-2.5 py-0.5 text-tc-white">
-                {isTelugu ? "బ్రేకింగ్" : "BREAKING"}
+                BREAKING
               </span>
             )}
           </div>
@@ -304,16 +296,12 @@ export default async function ArticleDetailPage({
             </span>
             <span>•</span>
             <time dateTime={article.publishedAt}>
-              {formatIstDateTime(article.publishedAt, locale)}
+              {formatIstDateTime(article.publishedAt, "en")}
             </time>
             <span>•</span>
             <span className="inline-flex items-center gap-1 font-medium text-tc-ink-muted">
               <Clock className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-              <span>
-                {isTelugu
-                  ? `${readingMinutes} నిమిషాల చదువు`
-                  : `${readingMinutes} min read`}
-              </span>
+              <span>{readingMinutes} min read</span>
             </span>
           </div>
 
@@ -434,13 +422,11 @@ export default async function ArticleDetailPage({
                 <WhatsAppLineIcon className="h-5 w-5" />
               </span>
               <p className="text-sm font-bold text-[#121212]">
-                {isTelugu
-                  ? "తక్షణ వార్తల కోసం తెలంగాణ కవరేజ్ వాట్సాప్ ఛానల్‌లో చేరండి"
-                  : "Follow Telangana Coverage on WhatsApp for instant district alerts"}
+                Follow Telangana Coverage on WhatsApp for instant district alerts
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#16A34A] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide text-white transition-colors group-hover:bg-[#15803D]">
-              <span>{isTelugu ? "వాట్సాప్ ఛానల్" : "Join WhatsApp"}</span>
+              <span>Join WhatsApp</span>
               <span aria-hidden="true">→</span>
             </span>
           </a>
@@ -451,13 +437,9 @@ export default async function ArticleDetailPage({
               {districtArticles.length > 0 && districtName && article.district && (
                 <div className="space-y-3">
                   <SectionHeader
-                    title={
-                      isTelugu
-                        ? `${districtName} మరిన్ని వార్తలు`
-                        : `More ${districtName} District News`
-                    }
+                    title={`MORE ${article.district.name_en.toUpperCase()} DISTRICT NEWS`}
                     href={`/${locale}/districts/${article.district.slug}`}
-                    viewAllLabel={isTelugu ? "అన్నీ →" : "View All →"}
+                    viewAllLabel="VIEW ALL →"
                   />
                   <div className="space-y-2.5">
                     {districtArticles.map((item) => (
@@ -474,11 +456,9 @@ export default async function ArticleDetailPage({
               {moreLatestNews.length > 0 && (
                 <div className="space-y-3">
                   <SectionHeader
-                    title={
-                      isTelugu ? "మరిన్ని తాజా వార్తలు" : "More Latest News"
-                    }
+                    title="MORE LATEST NEWS"
                     href={`/${locale}/news`}
-                    viewAllLabel={isTelugu ? "అన్నీ చూడండి →" : "View All →"}
+                    viewAllLabel="VIEW ALL →"
                   />
                   <div className="space-y-2.5">
                     {moreLatestNews.map((item) => (
@@ -504,9 +484,9 @@ export default async function ArticleDetailPage({
           {relatedArticles.length > 0 && (
             <section className="rounded-md border border-tc-border bg-tc-white p-3.5">
               <SectionHeader
-                title={isTelugu ? "సంబంధిత వార్తలు" : "Related Stories"}
+                title="RELATED STORIES"
                 href={`/${locale}/categories/${article.category.slug}`}
-                viewAllLabel={isTelugu ? "మరిన్ని →" : "View All →"}
+                viewAllLabel="VIEW ALL →"
                 className="mb-2"
               />
               <div>
@@ -524,13 +504,9 @@ export default async function ArticleDetailPage({
           {districtArticles.length > 0 && districtName && article.district && (
             <section className="rounded-md border border-tc-border bg-tc-white p-3.5">
               <SectionHeader
-                title={
-                  isTelugu
-                    ? `${districtName} వార్తలు`
-                    : `More from ${districtName}`
-                }
+                title={`MORE FROM ${article.district.name_en.toUpperCase()}`}
                 href={`/${locale}/districts/${article.district.slug}`}
-                viewAllLabel={isTelugu ? "అన్నీ →" : "View All →"}
+                viewAllLabel="VIEW ALL →"
                 className="mb-2"
               />
               <div>

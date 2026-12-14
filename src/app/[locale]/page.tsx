@@ -110,9 +110,9 @@ export default async function HomePage({
           {/* LATEST 3-Column Story Grid */}
           <section className="space-y-3.5">
             <SectionHeader
-              title={isTelugu ? "తాజా వార్తలు" : "LATEST"}
+              title="LATEST"
               href={`/${locale}/news`}
-              viewAllLabel={isTelugu ? "అన్నీ చూడండి →" : "View All →"}
+              viewAllLabel="VIEW ALL →"
             />
             {latestGridStories.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
@@ -126,9 +126,7 @@ export default async function HomePage({
               </div>
             ) : (
               <div className="rounded border border-dashed border-zinc-300 bg-[#F4F4F5] p-5 text-center text-sm text-zinc-600">
-                {isTelugu
-                  ? "తాజా వార్తలు ప్రచురించబడిన వెంటనే ఇక్కడ కనిపిస్తాయి."
-                  : "Latest published news updates will appear here."}
+                Latest published news updates will appear here.
               </div>
             )}
           </section>
@@ -139,9 +137,9 @@ export default async function HomePage({
           {/* Telangana State News (Horizontal Featured + List Layout) */}
           <section className="space-y-3">
             <SectionHeader
-              title={isTelugu ? "తెలంగాణ రాష్ట్ర వార్తలు" : "Telangana State News"}
+              title="TELANGANA STATE NEWS"
               href={`/${locale}/categories/telangana`}
-              viewAllLabel={isTelugu ? "మరిన్ని →" : "View All →"}
+              viewAllLabel="VIEW ALL →"
             />
             {telanganaLead ? (
               <div className="space-y-3">
@@ -160,9 +158,7 @@ export default async function HomePage({
               </div>
             ) : (
               <div className="rounded border border-dashed border-zinc-300 bg-[#F4F4F5] p-5 text-center text-sm text-zinc-600">
-                {isTelugu
-                  ? "తెలంగాణ రాష్ట్ర విభాగంలోని కథనాలు ఇక్కడ ప్రదర్శించబడతాయి."
-                  : "Statewide Telangana reports will appear here."}
+                Statewide Telangana reports will appear here.
               </div>
             )}
           </section>
@@ -170,9 +166,9 @@ export default async function HomePage({
           {/* YouTube Video Bulletins inside Main Content Column */}
           <section className="space-y-3">
             <SectionHeader
-              title={isTelugu ? "తాజా వీడియో వార్తలు" : "YouTube Video Bulletins"}
+              title="LATEST VIDEO NEWS"
               href={`/${locale}/videos`}
-              viewAllLabel={isTelugu ? "అన్ని వీడియోలు →" : "View All →"}
+              viewAllLabel="VIEW ALL →"
             />
 
             {videos.length > 0 ? (
@@ -199,14 +195,14 @@ export default async function HomePage({
                         ) : null}
                       </div>
                       <div className="p-3">
-                        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-[#121212]">
+                        <h3 lang="te" className="line-clamp-2 text-sm font-bold leading-snug text-[#121212]">
                           {title}
                         </h3>
                         <time
                           dateTime={video.published_at}
                           className="mt-1 block text-[11px] text-zinc-500"
                         >
-                          {formatIstDateTime(video.published_at, locale)}
+                          {formatIstDateTime(video.published_at, "en")}
                         </time>
                       </div>
                     </article>
@@ -215,9 +211,7 @@ export default async function HomePage({
               </div>
             ) : (
               <div className="rounded border border-dashed border-zinc-300 bg-[#F4F4F5] p-5 text-center text-sm text-zinc-600">
-                {isTelugu
-                  ? "వీడియో గ్యాలరీలో కొత్త YouTube వార్తలు జోడించబడినప్పుడు ఇక్కడ కనిపిస్తాయి."
-                  : "Curated YouTube news videos will appear here once published."}
+                Curated YouTube news videos will appear here once published.
               </div>
             )}
           </section>
@@ -229,7 +223,7 @@ export default async function HomePage({
           <TrendingWidget
             articles={trendingArticles}
             locale={locale}
-            title="ట్రెండింగ్"
+            title="TRENDING"
             maxItems={6}
             showRank
           />
@@ -238,7 +232,7 @@ export default async function HomePage({
           <TrendingWidget
             articles={sidebarLatestStories}
             locale={locale}
-            title="తాజా అప్‌డేట్స్"
+            title="LATEST UPDATES"
             viewAllHref={`/${locale}/news`}
             maxItems={6}
             showRank={false}
@@ -253,20 +247,14 @@ export default async function HomePage({
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#C8102E] animate-pulse" />
                 <h2 className="text-xs font-extrabold uppercase tracking-wider sm:text-sm">
-                  {isTelugu ? "తెలంగాణ కవరేజ్ లైవ్ టీవీ" : "YouTube Live TV"}
+                  LIVE TV
                 </h2>
               </div>
               <Link
                 href={`/${locale}/live`}
                 className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-emerald-400 hover:bg-zinc-700"
               >
-                {liveEmbedUrl
-                  ? isTelugu
-                    ? "లైవ్"
-                    : "LIVE"
-                  : isTelugu
-                    ? "చూడండి"
-                    : "WATCH"}
+                {liveEmbedUrl ? "LIVE" : "WATCH"}
               </Link>
             </div>
 
@@ -283,27 +271,24 @@ export default async function HomePage({
                     allowFullScreen
                   />
                 </div>
-                <p className="px-3.5 py-2 text-xs font-medium text-zinc-200">
+                <p lang="te" className="px-3.5 py-2 text-xs font-medium text-zinc-200">
                   {isTelugu ? liveStream.title_te : liveStream.title_en}
                 </p>
               </div>
             ) : (
               <div className="flex aspect-video w-full flex-col items-center justify-center bg-zinc-900 px-4 text-center">
                 <p className="text-sm font-semibold text-zinc-100">
-                  {isTelugu
-                    ? "YouTube లైవ్ స్ట్రీమ్ ప్లేయర్"
-                    : "YouTube Live Stream Container"}
+                  YouTube Live Stream
                 </p>
                 <p className="mt-1 text-xs text-zinc-400">
-                  {isTelugu
-                    ? "ప్రస్తుతం లైవ్ ప్రసారం ఆఫ్‌లో ఉంది. తాజా వీడియోల కోసం వీడియో గ్యాలరీ చూడండి."
-                    : "No active live broadcast right now. Watch latest bulletins in Video Gallery."}
+                  No active live broadcast right now. Watch latest bulletins in
+                  Video Gallery.
                 </p>
                 <Link
                   href={`/${locale}/videos`}
                   className="mt-3 rounded bg-[#C8102E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9E0B22]"
                 >
-                  {isTelugu ? "వీడియోలు చూడండి" : "Watch Videos"}
+                  Watch Videos
                 </Link>
               </div>
             )}
@@ -314,15 +299,13 @@ export default async function HomePage({
 
           {/* 5. 33-Districts Directory Card */}
           <section
-            aria-label={
-              isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"
-            }
+            aria-label="33 Districts News"
             className="rounded border border-zinc-200 bg-white p-3.5"
           >
             <SectionHeader
-              title={isTelugu ? "33 జిల్లాల వార్తలు" : "33 Telangana Districts"}
+              title="33 DISTRICTS NEWS"
               href={`/${locale}/districts`}
-              viewAllLabel={isTelugu ? "అన్నీ →" : "View All →"}
+              viewAllLabel="VIEW ALL →"
               className="mb-3"
             />
 
@@ -331,9 +314,10 @@ export default async function HomePage({
                 <li key={district.slug}>
                   <Link
                     href={`/${locale}/districts/${district.slug}`}
+                    lang="te"
                     className="block truncate rounded border border-zinc-200 bg-[#F4F4F5] px-2.5 py-1 font-medium text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
                   >
-                    {isTelugu ? district.name_te : district.name_en}
+                    {district.name_te}
                   </Link>
                 </li>
               ))}
@@ -355,9 +339,9 @@ export default async function HomePage({
                   className="rounded border border-zinc-200 bg-white p-3.5"
                 >
                   <SectionHeader
-                    title={isTelugu ? label.te : label.en}
+                    title={label.en.toUpperCase()}
                     href={`/${locale}/categories/${catSlug}`}
-                    viewAllLabel={isTelugu ? "మరిన్ని →" : "View All →"}
+                    viewAllLabel="VIEW ALL →"
                     className="mb-2"
                   />
                   <div>

@@ -33,8 +33,7 @@ export function TrendingWidget({
     return null;
   }
 
-  const isTelugu = locale === "te";
-  const resolvedTitle = title ?? (isTelugu ? "ట్రెండింగ్" : "TRENDING");
+  const resolvedTitle = title ?? "TRENDING";
   const resolvedHref = viewAllHref ?? `/${locale}/news`;
 
   return (
@@ -52,9 +51,9 @@ export function TrendingWidget({
         </h2>
         <Link
           href={resolvedHref}
-          className="shrink-0 text-[11px] font-bold text-zinc-200 transition-colors hover:text-white hover:underline"
+          className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-zinc-200 transition-colors hover:text-white hover:underline"
         >
-          {isTelugu ? "అన్నీ →" : "View All →"}
+          VIEW ALL →
         </Link>
       </div>
 
@@ -63,13 +62,8 @@ export function TrendingWidget({
         {articles.slice(0, maxItems).map((article, index) => {
           const rank = index + 1;
           const href = `/${article.locale}/news/${article.slug}`;
-          const categoryName = isTelugu
-            ? article.category.name_te
-            : article.category.name_en;
-          const timestamp = formatRelativeIstTime(
-            article.publishedAt,
-            article.locale
-          );
+          const categoryName = article.category.name_te;
+          const timestamp = formatRelativeIstTime(article.publishedAt, "en");
 
           return (
             <li key={article.id} className="group flex items-start gap-3 p-3">

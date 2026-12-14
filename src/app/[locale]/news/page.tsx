@@ -24,7 +24,6 @@ export default async function LatestNewsPage({
     1,
     Number.parseInt(resolvedSearchParams.page ?? "1", 10) || 1
   );
-  const isTelugu = locale === "te";
 
   const result = await getPaginatedArticles({
     locale,
@@ -36,13 +35,12 @@ export default async function LatestNewsPage({
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <div className="border-b-2 border-tc-red pb-4">
-        <h1 className="text-2xl font-extrabold text-tc-black sm:text-3xl">
-          {isTelugu ? "తాజా వార్తలు" : "Latest News"}
+        <h1 className="text-2xl font-extrabold uppercase tracking-tight text-tc-black sm:text-3xl">
+          Latest News
         </h1>
         <p className="mt-1 text-sm text-tc-ink-muted">
-          {isTelugu
-            ? "తెలంగాణ, జాతీయ మరియు అంతర్జాతీయ తాజా వార్తల క్రమబద్ధమైన జాబితా."
-            : "Chronological feed of verified reports across Telangana and beyond."}
+          Chronological feed of verified Telugu reports across Telangana and
+          beyond.
         </p>
 
         <form
@@ -54,26 +52,20 @@ export default async function LatestNewsPage({
             type="search"
             name="q"
             defaultValue={query}
-            placeholder={
-              isTelugu
-                ? "వార్తలు, జిల్లాలు లేదా అంశాలను వెతకండి..."
-                : "Search headlines, topics, or districts..."
-            }
+            placeholder="Search news in Telugu..."
             className="min-h-[40px] min-w-0 flex-1 rounded border border-tc-border bg-tc-white px-4 py-2 text-sm text-tc-black focus:border-tc-red focus:outline-none"
           />
           <button
             type="submit"
             className="min-h-[40px] shrink-0 rounded bg-tc-red px-5 py-2 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
           >
-            {isTelugu ? "వెతకండి" : "Search"}
+            Search
           </button>
         </form>
 
         {query && (
           <p className="mt-3 text-sm text-tc-ink-muted">
-            {isTelugu
-              ? `"${query}" కోసం ${result.totalCount} ఫలితాలు`
-              : `${result.totalCount} result(s) for "${query}"`}
+            {result.totalCount} result(s) for &ldquo;{query}&rdquo;
           </p>
         )}
       </div>
@@ -103,12 +95,8 @@ export default async function LatestNewsPage({
             <div className="rounded-lg border border-dashed border-tc-border bg-tc-surface p-8 text-center">
               <p className="text-base font-semibold text-tc-black">
                 {query
-                  ? isTelugu
-                    ? `"${query}" కోసం వార్తలు లభించలేదు.`
-                    : `No published articles matched "${query}".`
-                  : isTelugu
-                    ? "ప్రస్తుతం ప్రచురితమైన వార్తలు లేవు."
-                    : "No published articles are available yet."}
+                  ? `No published articles matched "${query}".`
+                  : "No published articles are available yet."}
               </p>
             </div>
           )}

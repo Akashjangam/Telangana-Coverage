@@ -29,7 +29,6 @@ export default async function CategoryDetailPage({
     1,
     Number.parseInt(resolvedSearchParams.page ?? "1", 10) || 1
   );
-  const isTelugu = locale === "te";
 
   const [category, result] = await Promise.all([
     getCategoryBySlug(slug),
@@ -49,31 +48,23 @@ export default async function CategoryDetailPage({
   }
 
   const categoryTitle = category
-    ? isTelugu
-      ? category.name_te
-      : category.name_en
-    : isTelugu
-      ? fallbackLabel.te
-      : fallbackLabel.en;
+    ? category.name_en.toUpperCase()
+    : fallbackLabel.en.toUpperCase();
 
-  const categoryDescription = category
-    ? isTelugu
-      ? category.description_te
-      : category.description_en
-    : null;
+  const categoryDescription = category ? category.description_en : null;
 
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <BreadcrumbJsonLd
         items={[
-          { name: isTelugu ? "హోమ్" : "Home", path: `/${locale}` },
+          { name: "Home", path: `/${locale}` },
           { name: categoryTitle, path: `/${locale}/categories/${slug}` },
         ]}
       />
       <div className="border-b-2 border-tc-red pb-4">
         <div className="text-xs text-zinc-500">
           <Link href={`/${locale}`} className="hover:text-tc-red">
-            {isTelugu ? "హోమ్" : "Home"}
+            Home
           </Link>{" "}
           / <span>{categoryTitle}</span>
         </div>
@@ -110,14 +101,11 @@ export default async function CategoryDetailPage({
           ) : (
             <div className="rounded-lg border border-dashed border-tc-border bg-tc-surface p-8 text-center">
               <p className="text-base font-semibold text-tc-black">
-                {isTelugu
-                  ? `${categoryTitle} విభాగంలో ప్రస్తుతం ప్రచురితమైన వార్తలు లేవు.`
-                  : `No published articles found in ${categoryTitle} yet.`}
+                No published articles found in {categoryTitle} yet.
               </p>
               <p className="mt-1 text-sm text-tc-ink-muted">
-                {isTelugu
-                  ? "త్వరలో కొత్త కథనాలు ఇక్కడ ప్రచురించబడతాయి."
-                  : "New verified reports will appear here as soon as they are published."}
+                New verified reports will appear here as soon as they are
+                published.
               </p>
             </div>
           )}

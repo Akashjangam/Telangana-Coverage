@@ -93,7 +93,6 @@ export function DistrictDirectoryExplorer({
   districts,
   initialRegion,
 }: DistrictDirectoryExplorerProps) {
-  const isTelugu = locale === "te";
   const [activeRegion, setActiveRegion] = useState<RegionTabId>(
     isValidRegionTab(initialRegion) ? initialRegion : "all"
   );
@@ -142,21 +141,15 @@ export function DistrictDirectoryExplorer({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label={
-                isTelugu ? "జిల్లాను వెతకండి" : "Filter districts by name"
-              }
-              placeholder={
-                isTelugu
-                  ? "జిల్లా పేరు టైప్ చేయండి (ఉదా. ఖమ్మం, వరంగల్)..."
-                  : "Quick search district (e.g. Khammam, Warangal)..."
-              }
+              aria-label="Filter districts by name"
+              placeholder="Quick search district (e.g. Khammam, Warangal)..."
               className="w-full rounded-md border border-tc-border bg-tc-white py-2 pl-9 pr-8 text-sm text-tc-black placeholder:text-zinc-500 focus:border-tc-red focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                aria-label={isTelugu ? "శోధన క్లియర్ చేయండి" : "Clear search"}
+                aria-label="Clear search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-tc-black"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -165,16 +158,14 @@ export function DistrictDirectoryExplorer({
           </div>
 
           <p className="text-xs font-semibold text-tc-ink-muted">
-            {isTelugu
-              ? `మొత్తం ${districts.length} జిల్లాల డైరెక్టరీ`
-              : `${districts.length} Telangana Districts`}
+            {districts.length} Telangana Districts
           </p>
         </div>
 
         {/* Scrollable / Wrapped Region Filter Tabs */}
         <div
           role="tablist"
-          aria-label={isTelugu ? "ప్రాంతాల వడపోత" : "Filter by Telangana region"}
+          aria-label="Filter by Telangana region"
           className="flex flex-wrap items-center gap-1.5"
         >
           {REGION_TABS.map((tab) => {
@@ -196,7 +187,7 @@ export function DistrictDirectoryExplorer({
                     : "border-tc-border bg-tc-white text-tc-black hover:border-tc-red hover:text-tc-red"
                 )}
               >
-                {isTelugu ? tab.labelTe : tab.labelEn}{" "}
+                {tab.labelEn}{" "}
                 <span
                   className={cn(
                     "ml-1 text-[11px]",
@@ -235,11 +226,11 @@ export function DistrictDirectoryExplorer({
                   </span>
                 )}
               </div>
-              <h2 className="mt-3 text-base font-bold text-tc-black group-hover:text-tc-red">
-                {isTelugu ? district.name_te : district.name_en}
+              <h2 lang="te" className="mt-3 text-base font-bold text-tc-black group-hover:text-tc-red">
+                {district.name_te}
               </h2>
               <p className="mt-0.5 text-xs text-zinc-500">
-                {isTelugu ? district.name_en : district.name_te}
+                {district.name_en}
               </p>
             </Link>
           );
@@ -249,9 +240,7 @@ export function DistrictDirectoryExplorer({
       {visibleSlugs.size === 0 && (
         <div className="rounded-lg border border-dashed border-tc-border bg-tc-surface p-8 text-center">
           <p className="text-sm font-semibold text-tc-black">
-            {isTelugu
-              ? "మీ శోధనకు సరిపోయే జిల్లాలు లభించలేదు."
-              : "No districts matched your current filter."}
+            No districts matched your current filter.
           </p>
           <button
             type="button"
@@ -261,7 +250,7 @@ export function DistrictDirectoryExplorer({
             }}
             className="mt-3 rounded-md bg-tc-red px-4 py-1.5 text-xs font-semibold text-tc-white hover:bg-tc-red-dark"
           >
-            {isTelugu ? "అన్ని 33 జిల్లాలు చూపించు" : "Show All 33 Districts"}
+            Show All 33 Districts
           </button>
         </div>
       )}

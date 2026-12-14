@@ -72,7 +72,6 @@ export function SocialIconBar({
   size = "bar",
   className,
 }: SocialIconBarProps) {
-  const isTelugu = locale === "te";
   const tileClass = cn(
     variant === "dark"
       ? "inline-flex items-center justify-center rounded border border-zinc-700 bg-zinc-800 text-zinc-100 transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
@@ -85,7 +84,7 @@ export function SocialIconBar({
   return (
     <div
       className={cn("flex flex-wrap items-center gap-1.5", className)}
-      aria-label={isTelugu ? "సోషల్ మీడియా లింక్‌లు" : "Social media links"}
+      aria-label="Social media links"
     >
       {SOCIAL_ITEMS.map((item) => {
         const rawHref = links[item.key]?.trim();
@@ -97,12 +96,10 @@ export function SocialIconBar({
               : item.key === "whatsappUrl"
                 ? DEFAULT_WHATSAPP_CHANNEL_URL
                 : null;
-        const platformName = isTelugu ? item.labelTe : item.labelEn;
+        const platformName = item.labelEn;
 
         if (!effectiveHref) {
-          const fallbackLabel = isTelugu
-            ? `${platformName} — తెలంగాణ కవరేజ్‌ను సంప్రదించండి`
-            : `Connect with Telangana Coverage (${platformName})`;
+          const fallbackLabel = `Connect with Telangana Coverage (${platformName})`;
           return (
             <Link
               key={item.key}
@@ -116,9 +113,7 @@ export function SocialIconBar({
           );
         }
 
-        const activeLabel = isTelugu
-          ? `తెలంగాణ కవరేజ్ ${platformName}`
-          : `Telangana Coverage on ${platformName}`;
+        const activeLabel = `Telangana Coverage on ${platformName}`;
 
         return (
           <a

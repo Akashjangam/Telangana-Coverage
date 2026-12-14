@@ -14,11 +14,8 @@ export function HeaderSearchBar({
   variant = "light",
 }: HeaderSearchBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isTelugu = locale === "te";
   const isLight = variant === "light";
-  const placeholder = isTelugu
-    ? "వార్తలు, జిల్లాలు వెతకండి..."
-    : "Search news, districts...";
+  const placeholder = "Search news in Telugu...";
 
   return (
     <>
@@ -30,7 +27,7 @@ export function HeaderSearchBar({
         className="hidden shrink-0 items-center md:flex"
       >
         <label htmlFor="header-desktop-search" className="sr-only">
-          {isTelugu ? "వార్తలు వెతకండి" : "Search news"}
+          Search news in Telugu
         </label>
         <input
           id="header-desktop-search"
@@ -45,7 +42,7 @@ export function HeaderSearchBar({
         />
         <button
           type="submit"
-          aria-label={isTelugu ? "వెతకండి" : "Search"}
+          aria-label="Search"
           className={
             isLight
               ? "inline-flex h-9 items-center justify-center rounded-r border border-l-0 border-[#121212] bg-[#121212] px-3 text-white transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E]"
@@ -62,15 +59,7 @@ export function HeaderSearchBar({
         onClick={() => setMobileOpen((prev) => !prev)}
         aria-expanded={mobileOpen}
         aria-controls="header-mobile-search-panel"
-        aria-label={
-          mobileOpen
-            ? isTelugu
-              ? "సెర్చ్ మూసివేయండి"
-              : "Close search"
-            : isTelugu
-              ? "వెతకండి"
-              : "Open search"
-        }
+        aria-label={mobileOpen ? "Close search" : "Open search"}
         className={
           isLight
             ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-zinc-300 bg-white text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E] md:hidden"
@@ -101,7 +90,7 @@ export function HeaderSearchBar({
             className="flex min-w-0 items-center gap-1.5"
           >
             <label htmlFor="header-mobile-search" className="sr-only">
-              {isTelugu ? "వార్తలు వెతకండి" : "Search news"}
+              Search news in Telugu
             </label>
             <input
               id="header-mobile-search"
@@ -116,7 +105,7 @@ export function HeaderSearchBar({
               className="inline-flex h-10 shrink-0 items-center gap-1 rounded bg-[#121212] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#C8102E] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C8102E]"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isTelugu ? "వెతకండి" : "Search"}</span>
+              <span>Search</span>
             </button>
           </form>
         </div>

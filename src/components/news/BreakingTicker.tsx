@@ -93,7 +93,11 @@ function TickerItemNode({
   );
 }
 
-export function BreakingTicker({ items, locale }: BreakingTickerProps) {
+export function BreakingTicker({
+  items,
+  locale: _locale,
+}: BreakingTickerProps) {
+  void _locale;
   const [isUserPaused, setIsUserPaused] = useState(false);
   const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [isFocusPaused, setIsFocusPaused] = useState(false);
@@ -102,7 +106,6 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
     return null;
   }
 
-  const isTelugu = locale === "te";
   const hasMultiple = items.length > 1;
   const isPaused = isUserPaused || isHoverPaused || isFocusPaused;
   const durationSeconds = Math.max(22, items.length * 7);
@@ -114,7 +117,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
   return (
     <div className="w-full border-y border-zinc-200 bg-white text-[#121212]">
       <section
-        aria-label="ఫ్లాష్ న్యూస్"
+        aria-label="Flash News"
         onMouseEnter={() => setIsHoverPaused(true)}
         onMouseLeave={() => setIsHoverPaused(false)}
         onFocus={() => setIsFocusPaused(true)}
@@ -131,7 +134,7 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             aria-hidden="true"
             className="h-4 w-4 shrink-0 text-white"
           />
-          <span>ఫ్లాష్ న్యూస్</span>
+          <span>FLASH NEWS</span>
         </div>
 
         {/* Crisp White Scrolling Marquee Track */}
@@ -194,22 +197,10 @@ export function BreakingTicker({ items, locale }: BreakingTickerProps) {
             aria-pressed={isUserPaused}
             aria-label={
               isUserPaused
-                ? isTelugu
-                  ? "ఫ్లాష్ న్యూస్ టిక్కర్ కొనసాగించు"
-                  : "Play flash news ticker"
-                : isTelugu
-                  ? "ఫ్లాష్ న్యూస్ టిక్కర్ ఆపు"
-                  : "Pause flash news ticker"
+                ? "Play flash news ticker"
+                : "Pause flash news ticker"
             }
-            title={
-              isUserPaused
-                ? isTelugu
-                  ? "కొనసాగించు"
-                  : "Play"
-                : isTelugu
-                  ? "ఆపు"
-                  : "Pause"
-            }
+            title={isUserPaused ? "Play" : "Pause"}
             className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center border-l border-zinc-200 bg-zinc-50 px-3 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-[#121212] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8102E]"
           >
             {isUserPaused ? (
