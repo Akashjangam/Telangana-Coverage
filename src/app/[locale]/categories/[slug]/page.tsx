@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/news/ArticleCard";
@@ -8,8 +9,70 @@ import { getPaginatedArticles } from "@/data/articles";
 import { getCategoryBySlug, resolveCategorySlugAlias } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { CATEGORY_FALLBACK_LABELS } from "@/lib/constants/telangana";
+import {
+  buildSocialOpenGraphImage,
+  resolvePublicSiteUrl,
+} from "@/lib/utils/og-image";
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const siteUrl = resolvePublicSiteUrl();
+
+  if (!isValidLocale(locale)) {
+    return { metadataBase: new URL(siteUrl), title: "Telangana Coverage" };
+  }
+
+  const [category, result] = await Promise.all([
+    getCategoryBySlug(slug),
+    getPaginatedArticles({ locale, page: 1, pageSize: 1, categorySlug: slug }),
+  ]);
+
+  const fallbackLabel =
+    CATEGORY_FALLBACK_LABELS[slug] ??
+    CATEGORY_FALLBACK_LABELS[resolveCategorySlugAlias(slug)];
+  const categoryName = category?.name_en ?? fallbackLabel?.en ?? "News";
+  const title = `${categoryName} News | Telangana Coverage`;
+  const description =
+    category?.description_en ||
+    `Latest ${categoryName} news updates and ground reports in Telugu from Telangana Coverage.`;
+  const canonicalPath = `/${locale}/categories/${slug}`;
+  const ogImage = buildSocialOpenGraphImage(
+    result.articles[0]?.featuredImageUrl ?? null,
+    title,
+    siteUrl
+  );
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+      languages: { "te-IN": canonicalPath },
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${siteUrl}${canonicalPath}`,
+      siteName: "Telangana Coverage",
+      locale: "te_IN",
+      type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [{ url: ogImage.url, alt: title }],
+    },
+  };
+}
 
 export default async function CategoryDetailPage({
   params,

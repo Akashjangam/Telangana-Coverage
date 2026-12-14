@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SectionHeader } from "@/components/home/SectionHeader";
@@ -21,9 +22,66 @@ import { getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
 import { formatIstDateTime } from "@/lib/utils/date";
+import {
+  buildSocialOpenGraphImage,
+  resolvePublicSiteUrl,
+} from "@/lib/utils/og-image";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const siteUrl = resolvePublicSiteUrl();
+  const title = "Telangana Coverage | Latest Telangana News & Live TV";
+  const description =
+    "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Agriculture, Education, Jobs, and Live TV.";
+
+  if (!isValidLocale(locale)) {
+    return {
+      metadataBase: new URL(siteUrl),
+      title,
+    };
+  }
+
+  const homepageData = await getHomepageData(locale);
+  const featuredLeadUrl =
+    homepageData.leadStory?.featuredImageUrl ||
+    homepageData.heroSlides[0]?.featuredImageUrl ||
+    null;
+  const ogImage = buildSocialOpenGraphImage(featuredLeadUrl, title, siteUrl);
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
+    alternates: {
+      canonical: `/${locale}`,
+      languages: {
+        "te-IN": "/te",
+      },
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${siteUrl}/${locale}`,
+      siteName: "Telangana Coverage",
+      locale: "te_IN",
+      type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [{ url: ogImage.url, alt: title }],
+    },
+  };
+}
 
 const CATEGORY_LABELS: Record<
   HomepageCategorySlug,

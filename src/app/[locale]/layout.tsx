@@ -9,6 +9,10 @@ import { getActiveBreakingNews } from "@/data/breaking-news";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale, SUPPORTED_LOCALES } from "@/i18n/config";
+import {
+  buildSocialOpenGraphImage,
+  resolvePublicSiteUrl,
+} from "@/lib/utils/og-image";
 
 export function generateStaticParams() {
   return SUPPORTED_LOCALES.map((locale) => ({ locale }));
@@ -20,9 +24,11 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const siteUrl = resolvePublicSiteUrl();
+  const title = "Telangana Coverage | Latest Telangana News & Live TV";
+  const description =
+    "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Agriculture, Education, Jobs, and Live TV.";
+  const ogImage = buildSocialOpenGraphImage(null, title, siteUrl);
 
   if (!isValidLocale(locale)) {
     return {
@@ -39,9 +45,23 @@ export async function generateMetadata({
         "te-IN": "/te",
       },
     },
-    title: "Telangana Coverage | Latest Telangana News & Live TV",
-    description:
-      "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Agriculture, Education, Jobs, and Live TV.",
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `${siteUrl}/${locale}`,
+      siteName: "Telangana Coverage",
+      locale: "te_IN",
+      type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [{ url: ogImage.url, alt: title }],
+    },
   };
 }
 

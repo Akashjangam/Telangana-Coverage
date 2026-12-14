@@ -37,8 +37,12 @@ import {
   isVideoMediaUrl,
   optimizeCloudinaryImageUrl,
 } from "@/lib/utils/media";
+import {
+  buildSocialOpenGraphImage,
+  resolvePublicSiteUrl,
+} from "@/lib/utils/og-image";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
-import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
+import { getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from "@/lib/utils/youtube";
 
 export const revalidate = 60;
 
@@ -48,11 +52,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000");
+  const siteUrl = resolvePublicSiteUrl();
 
   if (!isValidLocale(locale)) {
     return {
@@ -71,11 +71,17 @@ export async function generateMetadata({
 
   const { article } = detail;
   const canonicalPath = `/${locale}/news/${article.slug}`;
+  const ogTitle = article.seoTitle || article.title;
+  const ogDescription = article.seoDescription || article.summary || undefined;
+  const shareSourceUrl =
+    article.featuredImageUrl ||
+    getYouTubeThumbnailUrl(article.youtubeVideoId, "hqdefault");
+  const ogImage = buildSocialOpenGraphImage(shareSourceUrl, ogTitle, siteUrl);
 
   return {
     metadataBase: new URL(siteUrl),
-    title: `${article.seoTitle || article.title} | Telangana Coverage`,
-    description: article.seoDescription || article.summary || undefined,
+    title: `${ogTitle} | Telangana Coverage`,
+    description: ogDescription,
     alternates: {
       canonical: canonicalPath,
       languages: {
@@ -83,12 +89,25 @@ export async function generateMetadata({
       },
     },
     openGraph: {
-      title: article.seoTitle || article.title,
-      description: article.seoDescription || article.summary || undefined,
-      images: article.featuredImageUrl
-        ? [article.featuredImageUrl]
-        : ["/images/telangana-coverage-logo.png"],
+      title: ogTitle,
+      description: ogDescription,
+      url: `${siteUrl}${canonicalPath}`,
+      siteName: "Telangana Coverage",
+      locale: "te_IN",
       type: "article",
+      publishedTime: article.publishedAt,
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ogTitle,
+      description: ogDescription,
+      images: [
+        {
+          url: ogImage.url,
+          alt: ogTitle,
+        },
+      ],
     },
   };
 }
@@ -138,11 +157,7 @@ export default async function ArticleDetailPage({
   );
   const reporterName = byline.displayName;
 
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000");
+  const siteUrl = resolvePublicSiteUrl();
   const shareUrl = `${siteUrl}/${locale}/news/${article.slug}`;
   const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeVideoId);
   const readingMinutes = estimateReadingTimeMinutes(article.content, locale);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/news/ArticleCard";
@@ -8,8 +9,69 @@ import { getPaginatedArticles } from "@/data/articles";
 import { getActiveDistricts, getDistrictBySlug } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
+import {
+  buildSocialOpenGraphImage,
+  resolvePublicSiteUrl,
+} from "@/lib/utils/og-image";
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const siteUrl = resolvePublicSiteUrl();
+
+  if (!isValidLocale(locale)) {
+    return { metadataBase: new URL(siteUrl), title: "Telangana Coverage" };
+  }
+
+  const [district, result] = await Promise.all([
+    getDistrictBySlug(slug),
+    getPaginatedArticles({ locale, page: 1, pageSize: 1, districtSlug: slug }),
+  ]);
+
+  const fallbackDistrict = TELANGANA_DISTRICTS.find((d) => d.slug === slug);
+  const nameEn = district?.name_en ?? fallbackDistrict?.name_en ?? "Telangana";
+  const nameTe = district?.name_te ?? fallbackDistrict?.name_te ?? "";
+  const title = nameTe
+    ? `${nameTe} (${nameEn} District News) | Telangana Coverage`
+    : `${nameEn} District News | Telangana Coverage`;
+  const description = `Latest local Telugu news, politics, development, and civic updates from ${nameEn} district on Telangana Coverage.`;
+  const canonicalPath = `/${locale}/districts/${slug}`;
+  const ogImage = buildSocialOpenGraphImage(
+    result.articles[0]?.featuredImageUrl ?? null,
+    title,
+    siteUrl
+  );
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+      languages: { "te-IN": canonicalPath },
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${siteUrl}${canonicalPath}`,
+      siteName: "Telangana Coverage",
+      locale: "te_IN",
+      type: "website",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [{ url: ogImage.url, alt: title }],
+    },
+  };
+}
 
 export default async function DistrictDetailPage({
   params,

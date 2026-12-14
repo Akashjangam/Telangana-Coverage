@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { Inter, Noto_Sans_Telugu } from "next/font/google";
 import { headers } from "next/headers";
 import "@/app/globals.css";
+import {
+  buildSocialOpenGraphImage,
+  resolvePublicSiteUrl,
+} from "@/lib/utils/og-image";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -16,9 +20,12 @@ const notoSansTelugu = Noto_Sans_Telugu({
   display: "swap",
 });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "http://localhost:3000";
+const siteUrl = resolvePublicSiteUrl();
+const defaultOgImage = buildSocialOpenGraphImage(
+  null,
+  "Telangana Coverage",
+  siteUrl
+);
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -34,18 +41,17 @@ export const metadata: Metadata = {
     title: "Telangana Coverage | Latest News, 33 Districts & Live TV",
     description:
       "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Crime, Agriculture, Education, Jobs, and Live TV.",
-    images: [
-      {
-        url: "/images/telangana-coverage-logo.png",
-        width: 1200,
-        height: 630,
-        alt: "Telangana Coverage",
-      },
-    ],
+    url: siteUrl,
+    siteName: "Telangana Coverage",
+    type: "website",
+    images: [defaultOgImage],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/images/telangana-coverage-logo.png"],
+    title: "Telangana Coverage | Latest News, 33 Districts & Live TV",
+    description:
+      "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Crime, Agriculture, Education, Jobs, and Live TV.",
+    images: [{ url: defaultOgImage.url, alt: "Telangana Coverage" }],
   },
 };
 
