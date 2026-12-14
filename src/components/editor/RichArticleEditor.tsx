@@ -2,8 +2,6 @@
 
 import {
   Bold,
-  ChevronDown,
-  Code2,
   Eye,
   Film,
   Heading2,
@@ -90,7 +88,7 @@ export interface RichArticleEditorProps {
 
 type CaseMode = "upper" | "title" | "lower";
 type BlockType = "p" | "h2" | "h3" | "ul" | "ol" | "quote";
-type ViewMode = "write" | "preview" | "source";
+type ViewMode = "write" | "preview";
 type MediaTab = "upload" | "url" | "gallery";
 type UrlMediaKind = "auto" | "image" | "video";
 
@@ -299,7 +297,6 @@ export function RichArticleEditor({
 
   const inWriteMode = viewMode === "write";
   const inPreviewMode = viewMode === "preview";
-  const inSourceMode = viewMode === "source";
 
   const showHint = useCallback((message: string) => {
     setStatusHint(message);
@@ -910,17 +907,6 @@ export function RichArticleEditor({
 
     refreshActiveFormats();
     syncDomToValue();
-  }
-
-  function handleToolbarHighlightToggle() {
-    if (disabled || !inWriteMode) return;
-    setHighlightMenuOpen(false);
-    restoreOrFocusEditor();
-    if (activeFormats.highlight !== null) {
-      removeHighlightAtSelection();
-    } else {
-      applyHighlightColor(null);
-    }
   }
 
   function applyCaseTransform(mode: CaseMode) {
@@ -1735,7 +1721,7 @@ export function RichArticleEditor({
             <Underline className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
-          {/* Text Color Dropdown */}
+          {/* Text Color Picker */}
           <div className="relative">
             <button
               type="button"
@@ -1764,7 +1750,6 @@ export function RichArticleEditor({
                   }}
                 />
               </span>
-              <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
             </button>
 
             {textColorOpen && inWriteMode && !disabled && (
@@ -1820,17 +1805,24 @@ export function RichArticleEditor({
             )}
           </div>
 
-          {/* Single-click Highlight Toggle + Multi-Color Picker */}
-          <div className="relative inline-flex items-center">
+          {/* Highlight Color Picker */}
+          <div className="relative">
             <button
               type="button"
               disabled={disabled || !inWriteMode}
+              aria-expanded={highlightMenuOpen}
+              aria-haspopup="menu"
               aria-pressed={activeFormats.highlight !== null}
               onMouseDown={handleToolbarMouseDown}
-              onClick={handleToolbarHighlightToggle}
-              title="Highlight / Marker (Yellow)"
+              onClick={() => {
+                setTextColorOpen(false);
+                setHighlightMenuOpen((prev) => !prev);
+              }}
+              title="Highlight / Marker Color"
               aria-label="Highlight"
-              className={getToolbarBtnClass(activeFormats.highlight !== null)}
+              className={getToolbarBtnClass(
+                highlightMenuOpen || activeFormats.highlight !== null
+              )}
             >
               <span className="flex flex-col items-center leading-none">
                 <Highlighter className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1842,22 +1834,6 @@ export function RichArticleEditor({
                   />
                 )}
               </span>
-            </button>
-            <button
-              type="button"
-              disabled={disabled || !inWriteMode}
-              aria-expanded={highlightMenuOpen}
-              aria-haspopup="menu"
-              onMouseDown={handleToolbarMouseDown}
-              onClick={() => {
-                setTextColorOpen(false);
-                setHighlightMenuOpen((prev) => !prev);
-              }}
-              title="Highlight Colors"
-              aria-label="Highlight Colors"
-              className="inline-flex h-7 items-center justify-center rounded border border-transparent px-0.5 text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-white hover:text-[#C8102E] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <ChevronDown className="h-3 w-3" aria-hidden="true" />
             </button>
 
             {highlightMenuOpen && inWriteMode && !disabled && (
@@ -2045,7 +2021,7 @@ export function RichArticleEditor({
           </button>
         </div>
 
-        {/* Live Write / Preview / Source Toggle */}
+        {/* Live Write / Preview Toggle */}
         <div
           role="tablist"
           aria-label="Editor view mode"
@@ -2085,27 +2061,6 @@ export function RichArticleEditor({
           >
             <Eye className="h-3 w-3" aria-hidden="true" />
             <span>Preview</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={inSourceMode}
-            onClick={() => {
-              setMediaOpen(false);
-              setTextColorOpen(false);
-              setHighlightMenuOpen(false);
-              setViewMode("source");
-            }}
-            title="Inspect or edit Markdown source"
-            className={cn(
-              "inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold transition-colors",
-              inSourceMode
-                ? "bg-zinc-700 text-white"
-                : "text-zinc-600 hover:text-[#121212]"
-            )}
-          >
-            <Code2 className="h-3 w-3" aria-hidden="true" />
-            <span>Source</span>
           </button>
         </div>
       </div>
@@ -2354,7 +2309,7 @@ export function RichArticleEditor({
         </div>
       )}
 
-      {/* Editor Body: Live WYSIWYG Write Surface, Clean Newsroom Preview, or Source */}
+      {/* Editor Body: Live WYSIWYG Write Surface or Clean Newsroom Preview */}
       {inWriteMode && (
         <div className="relative">
           {showPlaceholder && placeholder && (
@@ -2457,22 +2412,6 @@ export function RichArticleEditor({
             </p>
           )}
         </div>
-      )}
-
-      {inSourceMode && (
-        <textarea
-          id={id ? `${id}-source` : undefined}
-          lang={lang}
-          rows={rows}
-          disabled={disabled}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className={cn(
-            "block w-full resize-y border-0 bg-zinc-50/70 px-3.5 py-3 font-mono text-xs leading-relaxed text-[#121212] placeholder:text-zinc-400 focus:outline-none disabled:cursor-not-allowed disabled:text-zinc-600",
-            textareaClassName
-          )}
-        />
       )}
 
       {/* Compact Formatting Footer */}
