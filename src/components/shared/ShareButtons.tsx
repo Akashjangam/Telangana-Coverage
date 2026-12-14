@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Check, Link2, Share2 } from "lucide-react";
+import { Check, ClipboardCheck, Copy, Link2, Share2 } from "lucide-react";
 import {
   FacebookLineIcon,
   SOCIAL_TILE_BASE_CLASSES,
@@ -12,60 +12,45 @@ import {
 } from "@/components/shared/social-icons";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
+import {
+  buildWhatsAppNewsShareText,
+  copyTextWithFallback,
+} from "@/lib/utils/share";
 
 interface ShareButtonsProps {
   title: string;
+  subheadline?: string | null;
+  summary?: string | null;
   url?: string;
+  whatsappChannelUrl?: string | null;
   locale: Locale;
   variant?: "bar" | "compact";
   className?: string;
 }
 
-async function copyTextWithFallback(value: string): Promise<boolean> {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(value);
-      return true;
-    } catch {
-      // Fallback to textarea copy below
-    }
-  }
-
-  if (typeof document === "undefined") {
-    return false;
-  }
-
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = value;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.select();
-    const copied = document.execCommand("copy");
-    document.body.removeChild(textarea);
-    return copied;
-  } catch {
-    return false;
-  }
-}
-
 export function ShareButtons({
   title,
+  subheadline,
+  summary,
   url = "",
+  whatsappChannelUrl,
   locale: _locale,
   variant = "bar",
   className,
 }: ShareButtonsProps) {
   void _locale;
   const [copied, setCopied] = useState(false);
+  const [copiedPost, setCopiedPost] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyPostTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
+      }
+      if (copyPostTimerRef.current) {
+        clearTimeout(copyPostTimerRef.current);
       }
     };
   }, []);
@@ -100,6 +85,24 @@ export function ShareButtons({
     copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   }
 
+  function showCopiedPostBadge() {
+    setCopiedPost(true);
+    if (copyPostTimerRef.current) {
+      clearTimeout(copyPostTimerRef.current);
+    }
+    copyPostTimerRef.current = setTimeout(() => setCopiedPost(false), 2200);
+  }
+
+  function buildWhatsAppMessage(shareUrl: string): string {
+    return buildWhatsAppNewsShareText({
+      title,
+      subheadline,
+      summary,
+      url: shareUrl,
+      whatsappChannelUrl,
+    });
+  }
+
   async function copyShareUrl() {
     const shareUrl = getShareUrl();
     const didCopy = await copyTextWithFallback(shareUrl);
@@ -108,12 +111,23 @@ export function ShareButtons({
     }
   }
 
+  async function handleCopyPostClick(e: MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    const shareUrl = getShareUrl();
+    const didCopy = await copyTextWithFallback(buildWhatsAppMessage(shareUrl));
+    if (didCopy) {
+      showCopiedPostBadge();
+    }
+  }
+
   function handleWhatsAppShare(e: MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
     e.stopPropagation();
     const shareUrl = getShareUrl();
+    const formattedMessage = buildWhatsAppMessage(shareUrl);
     window.open(
-      `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title}\n${shareUrl}`)}`,
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(formattedMessage)}`,
       "_blank",
       "noopener,noreferrer"
     );
@@ -284,6 +298,26 @@ export function ShareButtons({
       >
         <Share2 className={iconSizeClass} strokeWidth={1.75} aria-hidden="true" />
       </button>
+
+      {!isCompact && (
+        <button
+          type="button"
+          onClick={handleCopyPostClick}
+          className={cn(
+            "ml-1 inline-flex min-h-[34px] items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold transition-colors",
+            copiedPost
+              ? "border-emerald-600/40 bg-emerald-50 text-emerald-700"
+              : "border-[#25D366]/40 bg-white text-[#128C7E] hover:border-[#25D366] hover:bg-[#25D366]/10"
+          )}
+        >
+          {copiedPost ? (
+            <ClipboardCheck className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          )}
+          <span>{copiedPost ? "Copied Post!" : "Copy WhatsApp Post"}</span>
+        </button>
+      )}
     </div>
   );
 }

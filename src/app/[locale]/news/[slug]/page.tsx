@@ -42,6 +42,7 @@ import {
   resolvePublicSiteUrl,
 } from "@/lib/utils/og-image";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
+import { buildSocialShareDescription } from "@/lib/utils/share";
 import { getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from "@/lib/utils/youtube";
 
 export const revalidate = 60;
@@ -72,7 +73,11 @@ export async function generateMetadata({
   const { article } = detail;
   const canonicalPath = `/${locale}/news/${article.slug}`;
   const ogTitle = article.seoTitle || article.title;
-  const ogDescription = article.seoDescription || article.summary || undefined;
+  const ogDescription = buildSocialShareDescription(
+    article.seoDescription,
+    article.summary,
+    article.content
+  );
   const shareSourceUrl =
     article.featuredImageUrl ||
     getYouTubeThumbnailUrl(article.youtubeVideoId, "hqdefault");
@@ -366,7 +371,10 @@ export default async function ArticleDetailPage({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5">
             <ShareButtons
               title={article.title}
+              subheadline={article.subtitle}
+              summary={article.summary}
               url={shareUrl}
+              whatsappChannelUrl={whatsappChannelUrl}
               locale={locale}
               variant="bar"
             />
@@ -422,7 +430,10 @@ export default async function ArticleDetailPage({
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-tc-border bg-tc-surface px-3.5 py-2.5">
             <ShareButtons
               title={article.title}
+              subheadline={article.subtitle}
+              summary={article.summary}
               url={shareUrl}
+              whatsappChannelUrl={whatsappChannelUrl}
               locale={locale}
               variant="bar"
             />

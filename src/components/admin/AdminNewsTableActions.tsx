@@ -1,14 +1,18 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { ClipboardCheck, Copy, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import {
   publishArticleAction,
   updateArticleLifecycleAction,
 } from "@/lib/admin/actions";
+import {
+  buildWhatsAppNewsShareText,
+  copyTextWithFallback,
+} from "@/lib/utils/share";
 import type { ArticleStatus } from "@/types/database";
 
 interface AdminNewsTableActionsProps {
@@ -17,6 +21,11 @@ interface AdminNewsTableActionsProps {
   status: ArticleStatus;
   isLead: boolean;
   isSupporting: boolean;
+  title?: string;
+  subtitle?: string | null;
+  summary?: string | null;
+  siteUrl?: string;
+  whatsappChannelUrl?: string | null;
 }
 
 export function AdminNewsTableActions({
@@ -25,13 +34,55 @@ export function AdminNewsTableActions({
   status,
   isLead,
   isSupporting,
+  title,
+  subtitle,
+  summary,
+  siteUrl,
+  whatsappChannelUrl,
 }: AdminNewsTableActionsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [showSchedule, setShowSchedule] = useState(false);
   const [scheduledFor, setScheduledFor] = useState("");
+  const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleCopyWhatsAppPost() {
+    const resolvedBase =
+      siteUrl?.replace(/\/+$/, "") ||
+      (typeof window !== "undefined" ? window.location.origin : "");
+    const articleUrl = `${resolvedBase}/te/news/${slug}`;
+    const postText = buildWhatsAppNewsShareText({
+      title: title || slug,
+      subheadline: subtitle,
+      summary,
+      url: articleUrl,
+      whatsappChannelUrl,
+    });
+
+    const didCopy = await copyTextWithFallback(postText);
+    if (!didCopy) {
+      setErrorText("Unable to copy WhatsApp post to clipboard.");
+      return;
+    }
+
+    setErrorText(null);
+    setCopiedWhatsApp(true);
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = setTimeout(() => setCopiedWhatsApp(false), 2200);
+  }
 
   function runPublish(mode: "now" | "schedule") {
     setErrorText(null);
@@ -147,6 +198,24 @@ export function AdminNewsTableActions({
             >
               Live ↗
             </Link>
+            <button
+              type="button"
+              onClick={handleCopyWhatsAppPost}
+              className={
+                copiedWhatsApp
+                  ? "inline-flex items-center gap-1 rounded border border-emerald-600/40 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700"
+                  : "inline-flex items-center gap-1 rounded border border-[#25D366]/50 bg-white px-2.5 py-1 text-xs font-bold text-[#128C7E] transition-colors hover:border-[#25D366] hover:bg-[#25D366]/10"
+              }
+            >
+              {copiedWhatsApp ? (
+                <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>
+                {copiedWhatsApp ? "Copied Post!" : "Copy WhatsApp Post"}
+              </span>
+            </button>
             <button
               type="button"
               disabled={isPending}

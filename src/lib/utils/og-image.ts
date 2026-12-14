@@ -1,7 +1,7 @@
 import { isFallbackLogoUrl, isVideoMediaUrl } from "@/lib/utils/media";
 
 const DEFAULT_PRODUCTION_SITE_URL = "https://telanganacoverage.in";
-const OG_TRANSFORM = "c_fill,g_auto,w_1200,h_630,f_jpg,q_80";
+const OG_TRANSFORM = "c_fill,g_auto,w_1200,h_630,f_jpg,q_85";
 const RASTER_EXT_RE = /\.(webp|avif|png|jpeg|jpg|heic|bmp|tiff)(\?.*)?$/i;
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v)(\?.*)?$/i;
 

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { AdminNewsTableActions } from "@/components/admin/AdminNewsTableActions";
+import { getPublicSiteSettings } from "@/data/site-settings";
 import { getAdminNewsList } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/guards";
+import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
 import { STATUS_BADGE_STYLES } from "@/lib/reporter/queries";
 import { cn } from "@/lib/utils/cn";
 import { formatIstDateTime } from "@/lib/utils/date";
+import { resolvePublicSiteUrl } from "@/lib/utils/og-image";
 
 const NEWS_FILTERS: ReadonlyArray<{ key: string; label: string }> = [
   { key: "all", label: "All" },
@@ -25,7 +28,14 @@ export default async function AdminNewsManagementPage({
   const resolved = await searchParams;
   const activeFilter = resolved.status || "all";
 
-  const articles = await getAdminNewsList(activeFilter);
+  const [articles, siteSettings] = await Promise.all([
+    getAdminNewsList(activeFilter),
+    getPublicSiteSettings(),
+  ]);
+
+  const siteUrl = resolvePublicSiteUrl();
+  const whatsappChannelUrl =
+    siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
 
   return (
     <div className="space-y-6">
@@ -138,6 +148,11 @@ export default async function AdminNewsManagementPage({
                           status={article.status}
                           isLead={article.isLead}
                           isSupporting={article.isSupporting}
+                          title={article.titleTe || article.titleEn || article.slug}
+                          subtitle={article.subtitleTe}
+                          summary={article.summaryTe}
+                          siteUrl={siteUrl}
+                          whatsappChannelUrl={whatsappChannelUrl}
                         />
                       </td>
                     </tr>

@@ -35,6 +35,8 @@ export interface AdminArticleSummary {
   reporterName: string;
   reporterEmail: string;
   titleTe: string;
+  subtitleTe: string | null;
+  summaryTe: string | null;
   titleEn: string;
   teComplete: boolean;
   enComplete: boolean;
@@ -115,6 +117,7 @@ interface RawAdminArticleRow {
   article_translations: Array<{
     locale: string;
     title: string | null;
+    subtitle: string | null;
     summary: string | null;
     content: string | null;
   }> | null;
@@ -176,6 +179,8 @@ function mapAdminArticleSummary(row: RawAdminArticleRow): AdminArticleSummary {
     reporterName: author?.full_name ?? "Editorial Desk",
     reporterEmail: author?.email ?? "",
     titleTe: te?.title ?? "",
+    subtitleTe: te?.subtitle ?? null,
+    summaryTe: te?.summary ?? null,
     titleEn: en?.title ?? "",
     teComplete,
     enComplete,
@@ -198,7 +203,7 @@ const ADMIN_SUMMARY_SELECT = `
   category:categories!articles_category_id_fkey ( name_en ),
   district:districts!articles_district_id_fkey ( name_en ),
   author:profiles!articles_author_id_fkey ( full_name, email ),
-  article_translations ( locale, title, summary, content )
+  article_translations ( locale, title, subtitle, summary, content )
 `;
 
 export async function getAdminDashboardData(): Promise<{
