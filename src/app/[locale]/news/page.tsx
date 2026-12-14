@@ -1,9 +1,31 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/news/ArticleCard";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { Pagination } from "@/components/shared/Pagination";
 import { getPaginatedArticles } from "@/data/articles";
 import { isValidLocale } from "@/i18n/config";
+import { buildPublicListingMetadata } from "@/lib/seo/metadata";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) {
+    return { title: "Latest News | Telangana Coverage" };
+  }
+
+  return buildPublicListingMetadata({
+    locale,
+    path: "/news",
+    title:
+      "Latest Telangana News in Telugu | తాజా తెలంగాణ వార్తలు - Telangana Coverage",
+    description:
+      "Chronological feed of verified breaking and latest Telugu news reports across Telangana and all 33 districts.",
+  });
+}
 
 export default async function LatestNewsPage({
   params,

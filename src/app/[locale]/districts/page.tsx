@@ -1,12 +1,35 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DistrictDirectoryExplorer } from "@/components/districts/DistrictDirectoryExplorer";
 import { AdSlot } from "@/components/shared/AdSlot";
+import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import { getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
+import { buildPublicListingMetadata } from "@/lib/seo/metadata";
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) {
+    return { title: "33 Telangana Districts | Telangana Coverage" };
+  }
+
+  return buildPublicListingMetadata({
+    locale,
+    path: "/districts",
+    title:
+      "All 33 Telangana Districts News in Telugu | తెలంగాణ 33 జిల్లాల వార్తలు - Telangana Coverage",
+    description:
+      "Browse verified Telugu news across all 33 districts of Telangana — Hyderabad, Khammam, Warangal, Karimnagar, Nizamabad, Nalgonda, and more.",
+  });
+}
 
 export default async function DistrictsDirectoryPage({
   params,
@@ -36,6 +59,12 @@ export default async function DistrictsDirectoryPage({
 
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Home", path: `/${locale}` },
+          { name: "33 Districts", path: `/${locale}/districts` },
+        ]}
+      />
       <div className="border-b-2 border-tc-red pb-4">
         <div className="text-xs text-zinc-500">
           <Link href={`/${locale}`} className="hover:text-tc-red">

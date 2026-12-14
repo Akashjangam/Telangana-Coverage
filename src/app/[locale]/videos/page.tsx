@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { YouTubeFacadePlayer } from "@/components/media/YouTubeFacadePlayer";
 import { AdSlot } from "@/components/shared/AdSlot";
@@ -5,9 +6,30 @@ import { Pagination } from "@/components/shared/Pagination";
 import { YouTubeLineIcon } from "@/components/shared/social-icons";
 import { getPaginatedVideos } from "@/data/media-ads";
 import { isValidLocale } from "@/i18n/config";
+import { buildPublicListingMetadata } from "@/lib/seo/metadata";
 import { formatIstDateTime } from "@/lib/utils/date";
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) {
+    return { title: "Video Gallery | Telangana Coverage" };
+  }
+
+  return buildPublicListingMetadata({
+    locale,
+    path: "/videos",
+    title:
+      "Telangana Video News & Bulletins | వీడియో వార్తలు - Telangana Coverage",
+    description:
+      "Watch special Telugu video reports, district ground dispatches, interviews, and bulletins from Telangana Coverage.",
+  });
+}
 
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@TelanganaCoverage";
 

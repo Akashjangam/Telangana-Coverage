@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/news/ArticleCard";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import { Pagination } from "@/components/shared/Pagination";
@@ -9,6 +10,8 @@ import { getPaginatedArticles } from "@/data/articles";
 import { getActiveDistricts, getDistrictBySlug } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
+import { buildCollectionPageJsonLd } from "@/lib/seo/collection-schema";
+import { PUBLIC_INDEX_ROBOTS } from "@/lib/seo/metadata";
 import {
   buildSocialOpenGraphImage,
   resolvePublicSiteUrl,
@@ -37,9 +40,9 @@ export async function generateMetadata({
   const nameEn = district?.name_en ?? fallbackDistrict?.name_en ?? "Telangana";
   const nameTe = district?.name_te ?? fallbackDistrict?.name_te ?? "";
   const title = nameTe
-    ? `${nameTe} (${nameEn} District News) | Telangana Coverage`
-    : `${nameEn} District News | Telangana Coverage`;
-  const description = `Latest local Telugu news, politics, development, and civic updates from ${nameEn} district on Telangana Coverage.`;
+    ? `${nameEn} Latest News in Telugu | ${nameTe} తాజా వార్తలు - Telangana Coverage`
+    : `${nameEn} Latest News in Telugu - Telangana Coverage`;
+  const description = `Latest ${nameEn}${nameTe ? ` (${nameTe})` : ""} district news in Telugu — local politics, crime, development, agriculture, and civic updates on Telangana Coverage.`;
   const canonicalPath = `/${locale}/districts/${slug}`;
   const ogImage = buildSocialOpenGraphImage(
     result.articles[0]?.featuredImageUrl ?? null,
@@ -51,6 +54,7 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title,
     description,
+    robots: PUBLIC_INDEX_ROBOTS,
     alternates: {
       canonical: canonicalPath,
       languages: { "te-IN": canonicalPath },
@@ -115,6 +119,18 @@ export default async function DistrictDetailPage({
   const allDistricts =
     dbDistricts.length > 0 ? dbDistricts : TELANGANA_DISTRICTS;
 
+  const siteUrl = resolvePublicSiteUrl();
+  const pageUrl = `${siteUrl}/${locale}/districts/${slug}`;
+  const collectionJsonLd = buildCollectionPageJsonLd({
+    siteUrl,
+    locale,
+    pageUrl,
+    name: `${districtNameEn} Latest News in Telugu | ${districtTitle}`,
+    description: `Latest Telugu news dispatches and local coverage from ${districtNameEn} (${districtTitle}) district, Telangana.`,
+    articles: result.articles,
+    spatialCoverageName: `${districtNameEn}, Telangana, India`,
+  });
+
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
       <BreadcrumbJsonLd
@@ -127,6 +143,7 @@ export default async function DistrictDetailPage({
           { name: districtTitle, path: `/${locale}/districts/${slug}` },
         ]}
       />
+      <JsonLdScript data={collectionJsonLd} />
       <div className="border-b-2 border-tc-red pb-4">
         <div className="text-xs text-zinc-500">
           <Link href={`/${locale}`} className="hover:text-tc-red">

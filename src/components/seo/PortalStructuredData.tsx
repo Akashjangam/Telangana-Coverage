@@ -1,5 +1,7 @@
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import type { PublicSiteSettings } from "@/data/site-settings";
 import type { Locale } from "@/i18n/config";
+import { resolvePublicSiteUrl } from "@/lib/utils/og-image";
 
 interface PortalStructuredDataProps {
   locale: Locale;
@@ -7,25 +9,21 @@ interface PortalStructuredDataProps {
 }
 
 const DEFAULT_YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@TelanganaCoverage";
+export const BRAND_SCHEMA_LOGO_PATH = "/telangana-coverage-logo.png";
 
 export function PortalStructuredData({
   locale,
   siteSettings,
 }: PortalStructuredDataProps) {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000");
-
+  const siteUrl = resolvePublicSiteUrl();
   const canonicalHomeUrl = `${siteUrl}/${locale}`;
   const editorialPolicyUrl = `${siteUrl}/${locale}/editorial-policy`;
 
   const resolvedLogoUrl = siteSettings.logoUrl
     ? siteSettings.logoUrl.startsWith("http")
       ? siteSettings.logoUrl
-      : `${siteUrl}${siteSettings.logoUrl}`
-    : `${siteUrl}/images/telangana-coverage-logo.png`;
+      : `${siteUrl}${siteSettings.logoUrl.startsWith("/") ? siteSettings.logoUrl : `/${siteSettings.logoUrl}`}`
+    : `${siteUrl}${BRAND_SCHEMA_LOGO_PATH}`;
 
   const sameAs = Array.from(
     new Set(
@@ -45,22 +43,27 @@ export function PortalStructuredData({
         "@type": "NewsMediaOrganization",
         "@id": `${siteUrl}/#organization`,
         name: siteSettings.brandNameEn || "Telangana Coverage",
-        alternateName: [
-          siteSettings.brandNameEn,
-          siteSettings.brandNameTe,
-          "Telangana Coverage",
-        ],
+        alternateName: Array.from(
+          new Set(
+            [
+              siteSettings.brandNameEn,
+              siteSettings.brandNameTe,
+              "Telangana Coverage",
+              "తెలంగాణ కవరేజ్",
+            ].filter(Boolean)
+          )
+        ),
         url: canonicalHomeUrl,
-        ...(resolvedLogoUrl
-          ? {
-              logo: {
-                "@type": "ImageObject",
-                url: resolvedLogoUrl,
-              },
-            }
-          : {}),
+        logo: {
+          "@type": "ImageObject",
+          url: resolvedLogoUrl,
+        },
         publishingPrinciples: editorialPolicyUrl,
         correctionsPolicy: editorialPolicyUrl,
+        areaServed: {
+          "@type": "AdministrativeArea",
+          name: "Telangana, India",
+        },
         sameAs,
       },
       {
@@ -68,7 +71,8 @@ export function PortalStructuredData({
         "@id": `${siteUrl}/${locale}#website`,
         url: canonicalHomeUrl,
         name: siteSettings.brandNameEn || "Telangana Coverage",
-        inLanguage: "te-IN",
+        alternateName: siteSettings.brandNameTe || "తెలంగాణ కవరేజ్",
+        inLanguage: "te",
         publisher: {
           "@id": `${siteUrl}/#organization`,
         },
@@ -84,12 +88,5 @@ export function PortalStructuredData({
     ],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-      }}
-    />
-  );
+  return <JsonLdScript data={jsonLd} />;
 }

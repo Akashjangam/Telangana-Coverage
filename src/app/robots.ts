@@ -1,16 +1,26 @@
 import type { MetadataRoute } from "next";
+import { resolvePublicSiteUrl } from "@/lib/utils/og-image";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const siteUrl = resolvePublicSiteUrl();
 
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/admin/", "/reporter/", "/auth/", "/api/"],
-    },
-    sitemap: `${siteUrl}/sitemap.xml`,
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: [
+          "/admin",
+          "/admin/",
+          "/reporter",
+          "/reporter/",
+          "/auth",
+          "/auth/",
+          "/api",
+          "/api/",
+        ],
+      },
+    ],
+    sitemap: [`${siteUrl}/sitemap.xml`, `${siteUrl}/news-sitemap.xml`],
   };
 }

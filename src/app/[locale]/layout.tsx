@@ -9,6 +9,7 @@ import { getActiveBreakingNews } from "@/data/breaking-news";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale, SUPPORTED_LOCALES } from "@/i18n/config";
+import { PUBLIC_INDEX_ROBOTS } from "@/lib/seo/metadata";
 import {
   buildSocialOpenGraphImage,
   resolvePublicSiteUrl,
@@ -40,6 +41,7 @@ export async function generateMetadata({
   return {
     metadataBase: new URL(siteUrl),
     manifest: "/manifest.webmanifest",
+    robots: PUBLIC_INDEX_ROBOTS,
     alternates: {
       canonical: `/${locale}`,
       languages: {

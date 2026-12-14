@@ -16,6 +16,8 @@ import { AuthorAttributionCard } from "@/components/news/AuthorAttributionCard";
 import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { AdSlot } from "@/components/shared/AdSlot";
 import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { BRAND_SCHEMA_LOGO_PATH } from "@/components/seo/PortalStructuredData";
 import { BreadcrumbJsonLd } from "@/components/shared/BreadcrumbJsonLd";
 import { ShareButtons } from "@/components/shared/ShareButtons";
 import { WhatsAppLineIcon } from "@/components/shared/social-icons";
@@ -28,6 +30,7 @@ import {
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
 import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
+import { PUBLIC_INDEX_ROBOTS } from "@/lib/seo/metadata";
 import { resolveArticleByline } from "@/lib/utils/author";
 import { formatIstDateTime } from "@/lib/utils/date";
 import {
@@ -42,7 +45,10 @@ import {
   resolvePublicSiteUrl,
 } from "@/lib/utils/og-image";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
-import { buildSocialShareDescription } from "@/lib/utils/share";
+import {
+  buildSocialShareDescription,
+  stripArticleFormatting,
+} from "@/lib/utils/share";
 import { getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from "@/lib/utils/youtube";
 
 export const revalidate = 60;
@@ -72,7 +78,7 @@ export async function generateMetadata({
 
   const { article } = detail;
   const canonicalPath = `/${locale}/news/${article.slug}`;
-  const ogTitle = article.seoTitle || article.title;
+  const ogTitle = stripArticleFormatting(article.seoTitle || article.title);
   const ogDescription = buildSocialShareDescription(
     article.seoDescription,
     article.summary,
@@ -87,6 +93,7 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title: `${ogTitle} | Telangana Coverage`,
     description: ogDescription,
+    robots: PUBLIC_INDEX_ROBOTS,
     alternates: {
       canonical: canonicalPath,
       languages: {
@@ -101,6 +108,8 @@ export async function generateMetadata({
       locale: "te_IN",
       type: "article",
       publishedTime: article.publishedAt,
+      modifiedTime: article.updatedAt || article.publishedAt,
+      section: article.category.name_en,
       images: [ogImage],
     },
     twitter: {
@@ -195,15 +204,73 @@ export default async function ArticleDetailPage({
     .filter((item) => item.id !== article.id)
     .slice(0, 5);
 
-  const newsArticleJsonLd = {
+  const shareSourceUrl =
+    article.featuredImageUrl ||
+    getYouTubeThumbnailUrl(article.youtubeVideoId, "hqdefault");
+  const schemaImage = buildSocialOpenGraphImage(
+    shareSourceUrl,
+    article.title,
+    siteUrl
+  );
+  const schemaDescription = buildSocialShareDescription(
+    article.seoDescription,
+    article.summary,
+    article.content
+  );
+  const authorProfileUrl = article.district
+    ? `${siteUrl}/${locale}/districts/${article.district.slug}`
+    : `${siteUrl}/${locale}/about`;
+  const publisherLogoUrl = `${siteUrl}${BRAND_SCHEMA_LOGO_PATH}`;
+
+  const newsArticleJsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
-    headline: article.title,
-    description: article.summary || article.seoDescription || undefined,
-    image: article.featuredImageUrl ? [article.featuredImageUrl] : undefined,
+    headline: stripArticleFormatting(article.title),
+    ...(article.subtitle
+      ? { alternativeHeadline: stripArticleFormatting(article.subtitle) }
+      : {}),
+    ...(schemaDescription ? { description: schemaDescription } : {}),
+    image: [
+      {
+        "@type": "ImageObject",
+        url: schemaImage.url,
+        width: schemaImage.width,
+        height: schemaImage.height,
+      },
+    ],
     datePublished: article.publishedAt,
-    dateModified: article.publishedAt,
-    inLanguage: locale === "te" ? "te-IN" : "en-IN",
+    dateModified: article.updatedAt || article.publishedAt,
+    inLanguage: "te",
+    articleSection: categoryName,
+    keywords: [
+      categoryName,
+      article.category.name_en,
+      ...(article.district
+        ? [article.district.name_te, article.district.name_en]
+        : []),
+      "Telangana News",
+    ],
+    contentLocation: article.district
+      ? {
+          "@type": "Place",
+          name: `${article.district.name_en}, Telangana`,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: article.district.name_en,
+            addressRegion: "Telangana",
+            addressCountry: "IN",
+          },
+        }
+      : {
+          "@type": "Place",
+          name: "Telangana, India",
+          address: {
+            "@type": "PostalAddress",
+            addressRegion: "Telangana",
+            addressCountry: "IN",
+          },
+        },
+    isAccessibleForFree: true,
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": shareUrl,
@@ -211,10 +278,18 @@ export default async function ArticleDetailPage({
     author: {
       "@type": "Person",
       name: reporterName,
+      url: authorProfileUrl,
+      ...(byline.roleLine ? { jobTitle: byline.roleLine } : {}),
     },
     publisher: {
-      "@type": "Organization",
+      "@type": "NewsMediaOrganization",
+      "@id": `${siteUrl}/#organization`,
       name: "Telangana Coverage",
+      url: `${siteUrl}/${locale}`,
+      logo: {
+        "@type": "ImageObject",
+        url: publisherLogoUrl,
+      },
     },
   };
 
@@ -238,12 +313,7 @@ export default async function ArticleDetailPage({
           { name: article.title, path: `/${locale}/news/${article.slug}` },
         ]}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(newsArticleJsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLdScript data={newsArticleJsonLd} />
 
       {/* Breadcrumb */}
       <nav

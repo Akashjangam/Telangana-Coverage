@@ -30,6 +30,7 @@ export async function proxy(request: NextRequest) {
     pathname === "/manifest.json" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
+    pathname === "/news-sitemap.xml" ||
     pathname === "/icon" ||
     pathname === "/apple-icon" ||
     pathname === "/favicon.ico"
@@ -101,6 +102,7 @@ export async function proxy(request: NextRequest) {
   if (
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
+    pathname === "/news-sitemap.xml" ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/manifest.json" ||
     pathname === "/icon" ||

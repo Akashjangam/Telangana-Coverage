@@ -11,22 +11,30 @@ import {
   DEFAULT_ACTIVE_CATEGORIES,
   TELANGANA_DISTRICTS,
 } from "@/lib/constants/telangana";
+import { resolvePublicSiteUrl } from "@/lib/utils/og-image";
 
 export async function generateMetadata({
+  params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ q?: string }>;
 }): Promise<Metadata> {
-  const resolvedSearch = await searchParams;
+  const [{ locale }, resolvedSearch] = await Promise.all([params, searchParams]);
   const query = (resolvedSearch.q ?? "").trim();
+  const siteUrl = resolvePublicSiteUrl();
+  const canonicalPath = isValidLocale(locale) ? `/${locale}/search` : "/te/search";
 
   return {
+    metadataBase: new URL(siteUrl),
     title: query
       ? `Search: "${query}" | Telangana Coverage`
       : "Search News | Telangana Coverage",
     description:
       "Search published Telugu news articles across categories and all 33 Telangana districts.",
+    alternates: {
+      canonical: canonicalPath,
+    },
     robots: {
       index: false,
       follow: true,

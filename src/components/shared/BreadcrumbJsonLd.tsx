@@ -1,3 +1,6 @@
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { resolvePublicSiteUrl } from "@/lib/utils/og-image";
+
 interface BreadcrumbItem {
   name: string;
   path: string;
@@ -8,9 +11,7 @@ interface BreadcrumbJsonLdProps {
 }
 
 export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const siteUrl = resolvePublicSiteUrl();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -25,12 +26,5 @@ export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
     })),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-      }}
-    />
-  );
+  return <JsonLdScript data={jsonLd} />;
 }

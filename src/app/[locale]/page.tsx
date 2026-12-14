@@ -22,6 +22,7 @@ import { getActiveDistricts } from "@/data/taxonomy";
 import { isValidLocale } from "@/i18n/config";
 import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
 import { formatIstDateTime } from "@/lib/utils/date";
+import { PUBLIC_INDEX_ROBOTS } from "@/lib/seo/metadata";
 import {
   buildSocialOpenGraphImage,
   resolvePublicSiteUrl,
@@ -59,6 +60,7 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title,
     description,
+    robots: PUBLIC_INDEX_ROBOTS,
     alternates: {
       canonical: `/${locale}`,
       languages: {
@@ -145,6 +147,9 @@ export default async function HomePage({
 
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-7 lg:px-8">
+      <h1 className="sr-only">
+        Telangana Coverage — Latest Telangana Telugu News Across 33 Districts
+      </h1>
       {/* 1. Visible Top Leaderboard Ad Slot (renders editorial ad frame when unscheduled) */}
       <AdSlot placement="homepage_hero_top" locale={locale} />
 

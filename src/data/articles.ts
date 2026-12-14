@@ -58,6 +58,7 @@ export interface PublishedArticle {
   isSupporting: boolean;
   viewCount: number;
   publishedAt: string;
+  updatedAt: string;
   category: ArticleCategoryInfo;
   district: ArticleDistrictInfo | null;
   author: ArticleAuthorInfo | null;
@@ -123,6 +124,7 @@ interface RawTranslationRow {
   content?: string;
   seo_title?: string | null;
   seo_description?: string | null;
+  updated_at?: string | null;
 }
 
 interface RawArticleRow {
@@ -137,6 +139,7 @@ interface RawArticleRow {
   is_supporting?: boolean;
   view_count: number;
   published_at: string | null;
+  updated_at?: string | null;
   created_at: string;
   category: ArticleCategoryInfo | ArticleCategoryInfo[] | null;
   district: ArticleDistrictInfo | ArticleDistrictInfo[] | null;
@@ -167,6 +170,7 @@ const ARTICLE_SELECT = `
   is_supporting,
   view_count,
   published_at,
+  updated_at,
   created_at,
   category:categories!articles_category_id_fkey (
     id,
@@ -191,7 +195,8 @@ const ARTICLE_SELECT = `
     locale,
     slug,
     title,
-    summary
+    summary,
+    updated_at
   )
 `;
 
@@ -325,6 +330,11 @@ function mapRawArticle(
     isSupporting: row.is_supporting ?? false,
     viewCount: row.view_count,
     publishedAt: row.published_at ?? row.created_at,
+    updatedAt:
+      translation.updated_at ||
+      row.updated_at ||
+      row.published_at ||
+      row.created_at,
     category,
     district: pickSingle(row.district),
     author,
@@ -704,6 +714,7 @@ const fetchArticleBySlugCached = unstable_cache(
           is_supporting,
           view_count,
           published_at,
+          updated_at,
           created_at,
           category:categories!articles_category_id_fkey (
             id,
@@ -733,7 +744,8 @@ const fetchArticleBySlugCached = unstable_cache(
             summary,
             content,
             seo_title,
-            seo_description
+            seo_description,
+            updated_at
           )
         `
         )

@@ -1,45 +1,49 @@
 import type { MetadataRoute } from "next";
 import { getActiveCategories, getActiveDistricts } from "@/data/taxonomy";
-import { SUPPORTED_LOCALES } from "@/i18n/config";
-import { TELANGANA_DISTRICTS } from "@/lib/constants/telangana";
+import { DEFAULT_LOCALE } from "@/i18n/config";
+import {
+  DEFAULT_ACTIVE_CATEGORIES,
+  TELANGANA_DISTRICTS,
+} from "@/lib/constants/telangana";
 import { createPublicClient } from "@/lib/supabase/public";
+import { resolvePublicSiteUrl } from "@/lib/utils/og-image";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const siteUrl = resolvePublicSiteUrl();
+  const locale = DEFAULT_LOCALE;
   const now = new Date();
 
   const entries: MetadataRoute.Sitemap = [];
 
-  // Core static localized routes
-  const staticPaths = [
-    "",
-    "/news",
-    "/districts",
-    "/videos",
-    "/live",
-    "/about",
-    "/contact",
-    "/privacy",
-    "/terms",
-    "/editorial-policy",
+  const staticRoutes: Array<{
+    path: string;
+    changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
+    priority: number;
+  }> = [
+    { path: "", changeFrequency: "hourly", priority: 1.0 },
+    { path: "/news", changeFrequency: "hourly", priority: 0.9 },
+    { path: "/districts", changeFrequency: "hourly", priority: 0.85 },
+    { path: "/videos", changeFrequency: "daily", priority: 0.8 },
+    { path: "/live", changeFrequency: "daily", priority: 0.8 },
+    { path: "/about", changeFrequency: "monthly", priority: 0.5 },
+    { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
+    { path: "/editorial-policy", changeFrequency: "monthly", priority: 0.5 },
+    { path: "/privacy", changeFrequency: "yearly", priority: 0.4 },
+    { path: "/terms", changeFrequency: "yearly", priority: 0.4 },
   ];
 
-  for (const locale of SUPPORTED_LOCALES) {
-    for (const path of staticPaths) {
-      entries.push({
-        url: `${siteUrl}/${locale}${path}`,
-        lastModified: now,
-        changeFrequency: path === "" || path === "/news" ? "hourly" : "daily",
-        priority: path === "" ? 1.0 : 0.8,
-      });
-    }
+  for (const route of staticRoutes) {
+    entries.push({
+      url: `${siteUrl}/${locale}${route.path}`,
+      lastModified: now,
+      changeFrequency: route.changeFrequency,
+      priority: route.priority,
+    });
   }
 
-  const [dbDistricts, categories] = await Promise.all([
+  const [dbDistricts, dbCategories] = await Promise.all([
     getActiveDistricts(),
     getActiveCategories(),
   ]);
@@ -49,29 +53,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ? dbDistricts.map((d) => d.slug)
       : TELANGANA_DISTRICTS.map((d) => d.slug);
 
-  for (const locale of SUPPORTED_LOCALES) {
-    for (const slug of districtSlugs) {
-      entries.push({
-        url: `${siteUrl}/${locale}/districts/${slug}`,
-        lastModified: now,
-        changeFrequency: "hourly",
-        priority: 0.75,
-      });
-    }
+  for (const slug of districtSlugs) {
+    entries.push({
+      url: `${siteUrl}/${locale}/districts/${slug}`,
+      lastModified: now,
+      changeFrequency: "hourly",
+      priority: 0.8,
+    });
   }
 
-  for (const locale of SUPPORTED_LOCALES) {
-    for (const category of categories) {
-      entries.push({
-        url: `${siteUrl}/${locale}/categories/${category.slug}`,
-        lastModified: now,
-        changeFrequency: "hourly",
-        priority: 0.75,
-      });
-    }
+  const categorySlugs =
+    dbCategories.length > 0
+      ? dbCategories.map((c) => c.slug)
+      : DEFAULT_ACTIVE_CATEGORIES.map((c) => c.slug);
+
+  for (const slug of categorySlugs) {
+    entries.push({
+      url: `${siteUrl}/${locale}/categories/${slug}`,
+      lastModified: now,
+      changeFrequency: "hourly",
+      priority: 0.8,
+    });
   }
 
-  // Published articles from public.article_translations
   try {
     const supabase = createPublicClient();
     const nowIso = now.toISOString();
@@ -93,7 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .eq("status", "published")
       .lte("published_at", nowIso)
       .order("published_at", { ascending: false })
-      .limit(1000);
+      .limit(5000);
 
     if (!error && data) {
       for (const row of data as Array<{
@@ -106,22 +110,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           updated_at: string;
         }> | null;
       }>) {
-        for (const trans of row.article_translations ?? []) {
-          if (trans.locale !== "te") continue;
-          const articleSlug = trans.slug || row.slug;
-          entries.push({
-            url: `${siteUrl}/${trans.locale}/news/${articleSlug}`,
-            lastModified: new Date(
-              trans.updated_at || row.published_at || row.updated_at
-            ),
-            changeFrequency: "weekly",
-            priority: 0.9,
-          });
-        }
+        const trans = row.article_translations?.find(
+          (item) => item.locale === locale
+        );
+        if (!trans) continue;
+
+        const articleSlug = trans.slug || row.slug;
+        entries.push({
+          url: `${siteUrl}/${locale}/news/${articleSlug}`,
+          lastModified: new Date(
+            trans.updated_at || row.updated_at || row.published_at || now
+          ),
+          changeFrequency: "daily",
+          priority: 0.9,
+        });
       }
     }
   } catch {
-    // Graceful fallback if Supabase credentials are not yet populated
+    // Graceful fallback when Supabase is unreachable during build
   }
 
   return entries;
