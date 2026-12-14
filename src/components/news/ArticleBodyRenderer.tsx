@@ -3,8 +3,11 @@ import { Fragment, type ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
 import {
   extractEmbeddedMediaUrls,
-  parseInlineMediaLine,
+  isSafeInlineMediaUrl,
+  parseRichArticleBlocks,
+  validateSafeHexColor,
   type InlineMediaBlock,
+  type RichArticleBlock,
 } from "@/lib/utils/article-media";
 import { cn } from "@/lib/utils/cn";
 import {
@@ -24,14 +27,7 @@ export interface InArticleMediaItem {
   caption?: string | null;
 }
 
-type RichBlock =
-  | { type: "heading"; level: 2 | 3; text: string }
-  | { type: "blockquote"; lines: string[] }
-  | { type: "ul"; items: string[] }
-  | { type: "ol"; items: string[] }
-  | { type: "hr" }
-  | { type: "media"; media: InlineMediaBlock }
-  | { type: "paragraph"; text: string };
+type RichBlock = RichArticleBlock;
 
 interface ArticleBodyRendererProps {
   content: string;
@@ -41,24 +37,6 @@ interface ArticleBodyRendererProps {
   autoEmbedMedia?: InArticleMediaItem[];
   additionalMedia?: InArticleMediaItem[];
   className?: string;
-}
-
-const HORIZONTAL_RULE_REGEX = /^([-*_])\1{2,}$/;
-
-function isSafeLinkHref(raw: string): boolean {
-  const trimmed = raw.trim();
-  return (
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("http://") ||
-    (trimmed.startsWith("/") && !trimmed.startsWith("//"))
-  );
-}
-
-const SAFE_HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
-
-function validateSafeHexColor(raw: string | undefined): string | null {
-  const candidate = raw?.trim() ?? "";
-  return SAFE_HEX_COLOR_RE.test(candidate) ? candidate : null;
 }
 
 /**
@@ -97,7 +75,7 @@ function renderInlineTokens(
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       if (linkMatch) {
         const [, label, href] = linkMatch;
-        if (isSafeLinkHref(href)) {
+        if (isSafeInlineMediaUrl(href)) {
           const isExternal =
             href.trim().startsWith("http://") ||
             href.trim().startsWith("https://");
@@ -168,8 +146,12 @@ function renderInlineTokens(
             style={validatedBg ? { backgroundColor: validatedBg } : undefined}
             className={
               validatedBg
-                ? "rounded-sm px-1 py-0.5 text-tc-black"
-                : "rounded-sm bg-amber-200/80 px-1 py-0.5 text-tc-black"
+                ? inColorContext
+                  ? "rounded-sm px-1 py-0.5 text-inherit"
+                  : "rounded-sm px-1 py-0.5 text-tc-black"
+                : inColorContext
+                  ? "rounded-sm bg-amber-200/80 px-1 py-0.5 text-inherit"
+                  : "rounded-sm bg-amber-200/80 px-1 py-0.5 text-tc-black"
             }
           >
             {renderInlineTokens(inner, tokenKey, depth + 1, inColorContext)}
@@ -236,108 +218,6 @@ function renderInlineTokens(
   }
 
   return nodes;
-}
-
-function parseRichBlocks(rawContent: string): RichBlock[] {
-  const lines = rawContent.replace(/\r\n/g, "\n").split("\n");
-  const blocks: RichBlock[] = [];
-  let i = 0;
-
-  while (i < lines.length) {
-    const trimmed = lines[i].trim();
-
-    if (!trimmed) {
-      i += 1;
-      continue;
-    }
-
-    if (HORIZONTAL_RULE_REGEX.test(trimmed)) {
-      blocks.push({ type: "hr" });
-      i += 1;
-      continue;
-    }
-
-    const mediaBlock = parseInlineMediaLine(trimmed);
-    if (mediaBlock) {
-      blocks.push({ type: "media", media: mediaBlock });
-      i += 1;
-      continue;
-    }
-
-    if (trimmed.startsWith("### ")) {
-      blocks.push({ type: "heading", level: 3, text: trimmed.slice(4).trim() });
-      i += 1;
-      continue;
-    }
-
-    if (trimmed.startsWith("## ") || trimmed.startsWith("# ")) {
-      const text = trimmed.startsWith("## ")
-        ? trimmed.slice(3).trim()
-        : trimmed.slice(2).trim();
-      blocks.push({ type: "heading", level: 2, text });
-      i += 1;
-      continue;
-    }
-
-    if (trimmed.startsWith(">")) {
-      const quoteLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith(">")) {
-        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
-        i += 1;
-      }
-      blocks.push({ type: "blockquote", lines: quoteLines });
-      continue;
-    }
-
-    if (/^[-*•]\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*•]\s+/, ""));
-        i += 1;
-      }
-      blocks.push({ type: "ul", items });
-      continue;
-    }
-
-    if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
-        i += 1;
-      }
-      blocks.push({ type: "ol", items });
-      continue;
-    }
-
-    const paragraphLines: string[] = [];
-    while (i < lines.length) {
-      const lineTrimmed = lines[i].trim();
-      if (
-        !lineTrimmed ||
-        HORIZONTAL_RULE_REGEX.test(lineTrimmed) ||
-        parseInlineMediaLine(lineTrimmed) !== null ||
-        lineTrimmed.startsWith("# ") ||
-        lineTrimmed.startsWith("## ") ||
-        lineTrimmed.startsWith("### ") ||
-        lineTrimmed.startsWith(">") ||
-        /^[-*•]\s+/.test(lineTrimmed) ||
-        /^\d+\.\s+/.test(lineTrimmed)
-      ) {
-        break;
-      }
-      paragraphLines.push(lineTrimmed);
-      i += 1;
-    }
-
-    if (paragraphLines.length > 0) {
-      blocks.push({
-        type: "paragraph",
-        text: paragraphLines.join("\n"),
-      });
-    }
-  }
-
-  return blocks;
 }
 
 function toInlineMediaBlock(item: InArticleMediaItem): InlineMediaBlock {
@@ -679,7 +559,7 @@ export function ArticleBodyRenderer({
   additionalMedia = [],
   className,
 }: ArticleBodyRendererProps) {
-  const rawBlocks = parseRichBlocks(content);
+  const rawBlocks = parseRichArticleBlocks(content);
   const isTelugu = locale === "te";
   const bodyLineHeight = isTelugu ? "leading-[1.85]" : "leading-[1.75]";
 

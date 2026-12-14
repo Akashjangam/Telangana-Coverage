@@ -18,6 +18,25 @@ const MARKDOWN_MEDIA_LINE_RE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 const SHORTCODE_MEDIA_LINE_RE =
   /^\{\{media:(image|video)\|([^|}\s]+)(?:\|([^}]*))?\}\}$/i;
 
+export type RichArticleBlock =
+  | { type: "heading"; level: 2 | 3; text: string }
+  | { type: "blockquote"; lines: string[] }
+  | { type: "ul"; items: string[] }
+  | { type: "ol"; items: string[] }
+  | { type: "hr" }
+  | { type: "media"; media: InlineMediaBlock }
+  | { type: "paragraph"; text: string };
+
+export const HORIZONTAL_RULE_LINE_RE = /^([-*_])\1{2,}$/;
+export const SAFE_HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function validateSafeHexColor(
+  raw: string | null | undefined
+): string | null {
+  const candidate = raw?.trim() ?? "";
+  return SAFE_HEX_COLOR_RE.test(candidate) ? candidate.toLowerCase() : null;
+}
+
 export function isSafeInlineMediaUrl(raw: string): boolean {
   const trimmed = raw.trim();
   return (
@@ -135,4 +154,116 @@ export function formatInlineMediaToken(options: {
     return `![video:${cleanCaption}](${cleanUrl})`;
   }
   return `![${cleanCaption}](${cleanUrl})`;
+}
+
+/**
+ * Parse stored article body content (Markdown + inline media tokens) into structured blocks.
+ * Shared between ArticleBodyRenderer and the WYSIWYG editor initializer for 1:1 fidelity.
+ */
+export function parseRichArticleBlocks(
+  rawContent: string
+): RichArticleBlock[] {
+  const lines = rawContent.replace(/\r\n/g, "\n").split("\n");
+  const blocks: RichArticleBlock[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    if (HORIZONTAL_RULE_LINE_RE.test(trimmed)) {
+      blocks.push({ type: "hr" });
+      i += 1;
+      continue;
+    }
+
+    const mediaBlock = parseInlineMediaLine(trimmed);
+    if (mediaBlock) {
+      blocks.push({ type: "media", media: mediaBlock });
+      i += 1;
+      continue;
+    }
+
+    if (trimmed.startsWith("### ")) {
+      blocks.push({
+        type: "heading",
+        level: 3,
+        text: trimmed.slice(4).trim(),
+      });
+      i += 1;
+      continue;
+    }
+
+    if (trimmed.startsWith("## ") || trimmed.startsWith("# ")) {
+      const text = trimmed.startsWith("## ")
+        ? trimmed.slice(3).trim()
+        : trimmed.slice(2).trim();
+      blocks.push({ type: "heading", level: 2, text });
+      i += 1;
+      continue;
+    }
+
+    if (trimmed.startsWith(">")) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i += 1;
+      }
+      blocks.push({ type: "blockquote", lines: quoteLines });
+      continue;
+    }
+
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ""));
+        i += 1;
+      }
+      blocks.push({ type: "ul", items });
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+        i += 1;
+      }
+      blocks.push({ type: "ol", items });
+      continue;
+    }
+
+    const paragraphLines: string[] = [];
+    while (i < lines.length) {
+      const lineTrimmed = lines[i].trim();
+      if (
+        !lineTrimmed ||
+        HORIZONTAL_RULE_LINE_RE.test(lineTrimmed) ||
+        parseInlineMediaLine(lineTrimmed) !== null ||
+        lineTrimmed.startsWith("# ") ||
+        lineTrimmed.startsWith("## ") ||
+        lineTrimmed.startsWith("### ") ||
+        lineTrimmed.startsWith(">") ||
+        /^[-*•]\s+/.test(lineTrimmed) ||
+        /^\d+\.\s+/.test(lineTrimmed)
+      ) {
+        break;
+      }
+      paragraphLines.push(lineTrimmed);
+      i += 1;
+    }
+
+    if (paragraphLines.length > 0) {
+      blocks.push({
+        type: "paragraph",
+        text: paragraphLines.join("\n"),
+      });
+    }
+  }
+
+  return blocks;
 }
