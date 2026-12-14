@@ -994,7 +994,7 @@ export function ArticleEditorForm({
                   content={previewData.content}
                   locale={previewLocale}
                   bodyId="reporter-preview-body"
-                  additionalMedia={galleryMedia.map((item) => ({
+                  autoEmbedMedia={galleryMedia.map((item) => ({
                     id: item.id,
                     publicUrl: item.url,
                     alt: item.fileName,

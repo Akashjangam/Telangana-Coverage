@@ -168,7 +168,7 @@ export default async function ArticleDetailPage({
   const youtubeEmbedUrl = getYouTubeEmbedUrl(article.youtubeVideoId);
   const readingMinutes = estimateReadingTimeMinutes(article.content, locale);
 
-  const inArticleMediaItems: InArticleMediaItem[] = galleryMedia.map((media) => ({
+  const autoEmbedMedia: InArticleMediaItem[] = galleryMedia.map((media) => ({
     id: media.id,
     publicUrl: media.public_url,
     alt:
@@ -424,7 +424,7 @@ export default async function ArticleDetailPage({
               locale={locale}
               bodyId="article-body-content"
               inArticleAd={<AdSlot placement="in_article" locale={locale} />}
-              additionalMedia={inArticleMediaItems}
+              autoEmbedMedia={autoEmbedMedia}
             />
           </ArticleCopyProtection>
 

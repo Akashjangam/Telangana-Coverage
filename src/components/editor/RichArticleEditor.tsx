@@ -1167,7 +1167,7 @@ export function RichArticleEditor({
                 content={value}
                 locale={lang}
                 bodyId={id ? `${id}-preview` : undefined}
-                additionalMedia={galleryItems.map((item) => ({
+                autoEmbedMedia={galleryItems.map((item) => ({
                   id: item.id,
                   publicUrl: item.url,
                   alt: item.fileName,

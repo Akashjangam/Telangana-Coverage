@@ -37,6 +37,7 @@ interface ArticleBodyRendererProps {
   locale: Locale;
   bodyId?: string;
   inArticleAd?: ReactNode;
+  autoEmbedMedia?: InArticleMediaItem[];
   additionalMedia?: InArticleMediaItem[];
   className?: string;
 }
@@ -384,9 +385,142 @@ function renderMediaFigure(
   );
 }
 
+function hasBalancedInlineMarkers(chunk: string): boolean {
+  const boldMatches = chunk.match(/\*\*/g)?.length ?? 0;
+  if (boldMatches % 2 !== 0) return false;
+  const uOpen = chunk.match(/<u>/gi)?.length ?? 0;
+  const uClose = chunk.match(/<\/u>/gi)?.length ?? 0;
+  if (uOpen !== uClose) return false;
+  const markOpen = chunk.match(/<mark>/gi)?.length ?? 0;
+  const markClose = chunk.match(/<\/mark>/gi)?.length ?? 0;
+  return markOpen === markClose;
+}
+
+/**
+ * When an article has only a single long paragraph and auto-embedded media is present,
+ * split cleanly at newline or natural sentence boundaries (।, ., ?, !) into balanced chunks
+ * so images/videos can be interleaved in the middle of the story.
+ */
+function expandSingleLongParagraphForMedia(
+  blocks: RichBlock[],
+  mediaCount: number
+): RichBlock[] {
+  if (mediaCount <= 0 || blocks.length !== 1 || blocks[0].type !== "paragraph") {
+    return blocks;
+  }
+
+  const rawText = blocks[0].text.trim();
+  if (!rawText) {
+    return blocks;
+  }
+
+  // First try splitting on single line breaks if the writer used \n instead of \n\n
+  if (rawText.includes("\n")) {
+    const lineParagraphs = rawText
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lineParagraphs.length > 1) {
+      return lineParagraphs.map((text) => ({ type: "paragraph", text }));
+    }
+  }
+
+  if (rawText.length <= 250) {
+    return blocks;
+  }
+
+  const sentences = rawText
+    .split(/(?<=[।\u0965.?!])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (sentences.length < 2) {
+    return blocks;
+  }
+
+  const targetChunks = Math.min(mediaCount + 1, sentences.length);
+  const totalLength = sentences.reduce((sum, s) => sum + s.length, 0);
+
+  if (targetChunks === 2) {
+    const targetSplit = totalLength * 0.4;
+    let bestIdx = -1;
+    let bestDiff = Number.POSITIVE_INFINITY;
+    let running = 0;
+
+    for (let i = 0; i < sentences.length - 1; i++) {
+      running += sentences[i].length + 1;
+      const candidateLeft = sentences.slice(0, i + 1).join(" ");
+      if (!hasBalancedInlineMarkers(candidateLeft)) {
+        continue;
+      }
+      const diff = Math.abs(running - targetSplit);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+
+    if (bestIdx !== -1) {
+      return [
+        { type: "paragraph", text: sentences.slice(0, bestIdx + 1).join(" ") },
+        { type: "paragraph", text: sentences.slice(bestIdx + 1).join(" ") },
+      ];
+    }
+    return blocks;
+  }
+
+  const chunks: string[] = [];
+  let currentSentences: string[] = [];
+  let runningTotal = 0;
+
+  for (let i = 0; i < sentences.length; i++) {
+    currentSentences.push(sentences[i]);
+    runningTotal += sentences[i].length + 1;
+
+    const chunksLeftToCreate = targetChunks - chunks.length;
+    const sentencesRemaining = sentences.length - 1 - i;
+
+    if (chunksLeftToCreate > 1 && sentencesRemaining >= chunksLeftToCreate - 1) {
+      const threshold = (totalLength * (chunks.length + 1)) / targetChunks;
+      const candidateText = currentSentences.join(" ");
+      if (
+        (runningTotal >= threshold || sentencesRemaining === chunksLeftToCreate - 1) &&
+        hasBalancedInlineMarkers(candidateText)
+      ) {
+        chunks.push(candidateText);
+        currentSentences = [];
+      }
+    }
+  }
+
+  if (currentSentences.length > 0) {
+    chunks.push(currentSentences.join(" "));
+  }
+
+  if (chunks.length < 2) {
+    return blocks;
+  }
+
+  return chunks.map((text) => ({ type: "paragraph", text }));
+}
+
+function getBlockCharLength(block: RichBlock): number {
+  if (block.type === "paragraph" || block.type === "heading") {
+    return block.text.length;
+  }
+  if (block.type === "blockquote") {
+    return block.lines.join(" ").length;
+  }
+  if (block.type === "ul" || block.type === "ol") {
+    return block.items.join(" ").length;
+  }
+  return 0;
+}
+
 /**
  * Compute where to interleave remaining non-embedded additional media items
- * cleanly between paragraphs/content blocks (never splitting a heading from its paragraph).
+ * cleanly between paragraphs/content blocks (weighted by story length so media lands
+ * around ~35-45% for a single item and evenly across the article for multiple items).
  */
 function distributeAdditionalMedia(
   blocks: RichBlock[],
@@ -424,17 +558,44 @@ function distributeAdditionalMedia(
     return { afterBlockMap, trailingItems: [] };
   }
 
+  // Compute cumulative character length at each block index
+  const cumulativeLengths: number[] = [];
+  let totalChars = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    totalChars += getBlockCharLength(blocks[i]);
+    cumulativeLengths.push(totalChars);
+  }
+
   const L = eligibleMidSlots.length;
   const k = Math.min(mediaItems.length, L);
   const chosenSlots: number[] = [];
+  let minSlotCursor = 0;
 
-  if (k === 1) {
-    chosenSlots.push(eligibleMidSlots[Math.min(1, L - 1)]);
-  } else {
-    for (let j = 0; j < k; j++) {
-      const slotPos = Math.floor(((j + 0.5) * L) / k);
-      chosenSlots.push(eligibleMidSlots[slotPos]);
+  for (let j = 0; j < k; j++) {
+    const ratio = k === 1 ? 0.4 : (j + 1) / (k + 1);
+    const targetChars = totalChars * ratio;
+    const maxSlotCursor = L - (k - j);
+
+    let bestPos = minSlotCursor;
+    if (totalChars > 0) {
+      let bestDiff = Number.POSITIVE_INFINITY;
+      for (let pos = minSlotCursor; pos <= maxSlotCursor; pos++) {
+        const blockIdx = eligibleMidSlots[pos];
+        const diff = Math.abs(cumulativeLengths[blockIdx] - targetChars);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestPos = pos;
+        }
+      }
+    } else {
+      bestPos = Math.min(
+        maxSlotCursor,
+        Math.max(minSlotCursor, Math.floor(((j + 0.5) * L) / k))
+      );
     }
+
+    chosenSlots.push(eligibleMidSlots[bestPos]);
+    minSlotCursor = bestPos + 1;
   }
 
   for (let j = 0; j < k; j++) {
@@ -460,17 +621,18 @@ export function ArticleBodyRenderer({
   locale,
   bodyId = "article-body-content",
   inArticleAd,
+  autoEmbedMedia = [],
   additionalMedia = [],
   className,
 }: ArticleBodyRendererProps) {
-  const blocks = parseRichBlocks(content);
+  const rawBlocks = parseRichBlocks(content);
   const isTelugu = locale === "te";
   const bodyLineHeight = isTelugu ? "leading-[1.85]" : "leading-[1.75]";
-  const adAfterIndex = blocks.length > 1 ? 1 : 0;
 
   const embeddedUrls = extractEmbeddedMediaUrls(content);
   const seenAdditional = new Set<string>();
-  const filteredAdditionalMedia = additionalMedia.filter((item) => {
+  const combinedMedia = [...autoEmbedMedia, ...additionalMedia];
+  const filteredAdditionalMedia = combinedMedia.filter((item) => {
     const cleanUrl = item.publicUrl?.trim();
     if (!cleanUrl || embeddedUrls.has(cleanUrl) || seenAdditional.has(cleanUrl)) {
       return false;
@@ -478,6 +640,12 @@ export function ArticleBodyRenderer({
     seenAdditional.add(cleanUrl);
     return true;
   });
+
+  const blocks = expandSingleLongParagraphForMedia(
+    rawBlocks,
+    filteredAdditionalMedia.length
+  );
+  const adAfterIndex = blocks.length > 1 ? 1 : 0;
 
   const { afterBlockMap, trailingItems } = distributeAdditionalMedia(
     blocks,
