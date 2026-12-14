@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -36,6 +37,7 @@ export function ApprovalReviewPanel({
 }: ApprovalReviewPanelProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [activeAction, setActiveAction] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
   const [isLead, setIsLead] = useState(initialPlacement?.isLead ?? false);
   const [isSupporting, setIsSupporting] = useState(
@@ -89,6 +91,7 @@ export function ApprovalReviewPanel({
       setIsBreaking(placementOverride.isBreaking);
     }
 
+    setActiveAction(decision);
     startTransition(async () => {
       try {
         const result = await reviewArticleAction({
@@ -113,6 +116,8 @@ export function ApprovalReviewPanel({
           type: "error",
           text: formatAdminError(err, "Failed to submit review decision."),
         });
+      } finally {
+        setActiveAction(null);
       }
     });
   }
@@ -141,6 +146,7 @@ export function ApprovalReviewPanel({
 
   function handlePublishNow() {
     setBanner(null);
+    setActiveAction("publish");
     startTransition(async () => {
       try {
         const result = await publishArticleAction({
@@ -161,6 +167,8 @@ export function ApprovalReviewPanel({
           type: "error",
           text: formatAdminError(err, "Failed to publish article."),
         });
+      } finally {
+        setActiveAction(null);
       }
     });
   }
@@ -318,27 +326,48 @@ export function ApprovalReviewPanel({
           type="button"
           disabled={isPending}
           onClick={() => handleDecision("approved")}
-          className="rounded bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isPending ? "Working..." : getApproveButtonLabel()}
+          {isPending && activeAction === "approved" && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending && activeAction === "approved"
+              ? "Approving..."
+              : getApproveButtonLabel()}
+          </span>
         </button>
 
         <button
           type="button"
           disabled={isPending}
           onClick={() => handleDecision("changes_requested")}
-          className="rounded bg-amber-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-amber-700 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded bg-amber-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Request Changes
+          {isPending && activeAction === "changes_requested" && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending && activeAction === "changes_requested"
+              ? "Sending..."
+              : "Request Changes"}
+          </span>
         </button>
 
         <button
           type="button"
           disabled={isPending}
           onClick={() => handleDecision("rejected")}
-          className="rounded border border-[#C8102E] bg-white px-4 py-2 text-sm font-bold text-[#C8102E] transition-colors hover:bg-[#C8102E] hover:text-white disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded border border-[#C8102E] bg-white px-4 py-2 text-sm font-bold text-[#C8102E] transition-colors hover:bg-[#C8102E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Reject
+          {isPending && activeAction === "rejected" && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending && activeAction === "rejected"
+              ? "Rejecting..."
+              : "Reject"}
+          </span>
         </button>
 
         {currentStatus === "approved" && (
@@ -346,9 +375,16 @@ export function ApprovalReviewPanel({
             type="button"
             disabled={isPending}
             onClick={handlePublishNow}
-            className="ml-auto rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
+            className="ml-auto inline-flex items-center gap-1.5 rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Publish Now →
+            {isPending && activeAction === "publish" && (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>
+              {isPending && activeAction === "publish"
+                ? "Publishing..."
+                : "Publish Now →"}
+            </span>
           </button>
         )}
       </div>

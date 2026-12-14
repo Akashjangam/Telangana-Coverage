@@ -51,6 +51,7 @@ export function TrendingWidget({
         </h2>
         <Link
           href={resolvedHref}
+          prefetch={true}
           className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-zinc-200 transition-colors hover:text-white hover:underline"
         >
           VIEW ALL →
@@ -69,6 +70,7 @@ export function TrendingWidget({
             <li key={article.id} className="group flex items-start gap-3 p-3">
               <Link
                 href={href}
+                prefetch={true}
                 className="relative h-[54px] w-[72px] shrink-0 overflow-hidden rounded border border-tc-border bg-white"
               >
                 {(() => {
@@ -119,7 +121,7 @@ export function TrendingWidget({
 
               <div className="min-w-0 flex-1">
                 <h3 className="line-clamp-2 text-xs font-bold leading-snug text-tc-black sm:text-sm">
-                  <Link href={href} className="transition-colors hover:text-tc-red">
+                  <Link href={href} prefetch={true} className="transition-colors hover:text-tc-red">
                     {article.title}
                   </Link>
                 </h3>

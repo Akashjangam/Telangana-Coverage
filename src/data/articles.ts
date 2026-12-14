@@ -118,11 +118,11 @@ interface RawTranslationRow {
   locale: string;
   slug: string | null;
   title: string;
-  subtitle: string | null;
+  subtitle?: string | null;
   summary: string | null;
-  content: string;
-  seo_title: string | null;
-  seo_description: string | null;
+  content?: string;
+  seo_title?: string | null;
+  seo_description?: string | null;
 }
 
 interface RawArticleRow {
@@ -185,18 +185,13 @@ const ARTICLE_SELECT = `
     full_name,
     full_name_te,
     avatar_url,
-    role,
-    bio
+    role
   ),
   article_translations!inner (
     locale,
     slug,
     title,
-    subtitle,
-    summary,
-    content,
-    seo_title,
-    seo_description
+    summary
   )
 `;
 
@@ -316,11 +311,11 @@ function mapRawArticle(
     canonicalSlug: row.slug,
     locale,
     title: translation.title,
-    subtitle: translation.subtitle,
+    subtitle: translation.subtitle ?? null,
     summary: translation.summary,
-    content: translation.content,
-    seoTitle: translation.seo_title,
-    seoDescription: translation.seo_description,
+    content: translation.content ?? "",
+    seoTitle: translation.seo_title ?? null,
+    seoDescription: translation.seo_description ?? null,
     featuredImageUrl: rawFeaturedImage,
     isFallbackImage: !rawFeaturedImage || isFallbackLogoUrl(rawFeaturedImage),
     youtubeVideoId: row.youtube_video_id ?? null,
@@ -758,13 +753,15 @@ const fetchArticleBySlugCached = unstable_cache(
       }
 
       const raw = data as unknown as RawArticleRow;
-      const singleAuthorsMap = await fetchPublicAuthorsMap([raw]);
-      const article = mapRawArticle(raw, locale, singleAuthorsMap);
-
-      if (!article) {
+      const categoryObj = pickSingle(raw.category);
+      const primaryTrans = raw.article_translations?.find(
+        (t) => t.locale === locale
+      );
+      if (!categoryObj || !primaryTrans) {
         return null;
       }
 
+      const districtObj = pickSingle(raw.district);
       const altTranslation = raw.article_translations?.find(
         (t) => t.locale === alternateLocale
       );
@@ -772,36 +769,45 @@ const fetchArticleBySlugCached = unstable_cache(
         ? altTranslation.slug || raw.slug
         : null;
 
-      // Parallelize gallery media, related category stories, and same-district stories
-      const [mediaRes, relatedRes, districtRes] = await Promise.all([
-        supabase
-          .from("media")
-          .select("*")
-          .eq("article_id", article.id)
-          .order("created_at", { ascending: true }),
-        supabase
-          .from("articles")
-          .select(ARTICLE_SELECT)
-          .eq("status", "published")
-          .lte("published_at", nowIso)
-          .eq("category_id", article.category.id)
-          .eq("article_translations.locale", locale)
-          .neq("id", article.id)
-          .order("published_at", { ascending: false, nullsFirst: false })
-          .limit(4),
-        article.district
-          ? supabase
-              .from("articles")
-              .select(ARTICLE_SELECT)
-              .eq("status", "published")
-              .lte("published_at", nowIso)
-              .eq("district_id", article.district.id)
-              .eq("article_translations.locale", locale)
-              .neq("id", article.id)
-              .order("published_at", { ascending: false, nullsFirst: false })
-              .limit(4)
-          : Promise.resolve({ data: null }),
-      ]);
+      // Parallelize primary author lookup, gallery media, related category stories, and same-district stories
+      const [singleAuthorsMap, mediaRes, relatedRes, districtRes] =
+        await Promise.all([
+          fetchPublicAuthorsMap([raw]),
+          supabase
+            .from("media")
+            .select(
+              "id, article_id, uploader_id, file_name, storage_path, public_url, mime_type, size_bytes, width, height, alt_text_en, alt_text_te, caption_en, caption_te, created_at"
+            )
+            .eq("article_id", raw.id)
+            .order("created_at", { ascending: true }),
+          supabase
+            .from("articles")
+            .select(ARTICLE_SELECT)
+            .eq("status", "published")
+            .lte("published_at", nowIso)
+            .eq("category_id", categoryObj.id)
+            .eq("article_translations.locale", locale)
+            .neq("id", raw.id)
+            .order("published_at", { ascending: false, nullsFirst: false })
+            .limit(4),
+          districtObj
+            ? supabase
+                .from("articles")
+                .select(ARTICLE_SELECT)
+                .eq("status", "published")
+                .lte("published_at", nowIso)
+                .eq("district_id", districtObj.id)
+                .eq("article_translations.locale", locale)
+                .neq("id", raw.id)
+                .order("published_at", { ascending: false, nullsFirst: false })
+                .limit(4)
+            : Promise.resolve({ data: null }),
+        ]);
+
+      const article = mapRawArticle(raw, locale, singleAuthorsMap);
+      if (!article) {
+        return null;
+      }
 
       const galleryMedia = ((mediaRes.data as MediaItem[] | null) ?? []).filter(
         (item) => item.public_url !== article.featuredImageUrl

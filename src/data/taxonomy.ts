@@ -4,13 +4,18 @@ import { CACHE_TAGS } from "@/lib/cache/tags";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { Category, District } from "@/types/database";
 
+const CATEGORY_SELECT =
+  "id, name_en, name_te, slug, description_en, description_te, display_order, is_active, created_at";
+const DISTRICT_SELECT =
+  "id, name_en, name_te, slug, region, display_order, is_active, created_at";
+
 const fetchActiveCategoriesCached = unstable_cache(
   async (): Promise<Category[]> => {
     try {
       const supabase = createPublicClient();
       const { data, error } = await supabase
         .from("categories")
-        .select("*")
+        .select(CATEGORY_SELECT)
         .eq("is_active", true)
         .order("display_order", { ascending: true });
 
@@ -33,7 +38,7 @@ const fetchActiveDistrictsCached = unstable_cache(
       const supabase = createPublicClient();
       const { data, error } = await supabase
         .from("districts")
-        .select("*")
+        .select(DISTRICT_SELECT)
         .eq("is_active", true)
         .order("display_order", { ascending: true });
 

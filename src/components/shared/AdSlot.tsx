@@ -3,7 +3,10 @@ import Link from "next/link";
 import { getActiveAdByPlacement } from "@/data/media-ads";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
-import { isExternalHttpUrl } from "@/lib/utils/media";
+import {
+  isExternalHttpUrl,
+  optimizeCloudinaryImageUrl,
+} from "@/lib/utils/media";
 import type { AdPlacement } from "@/types/database";
 
 interface AdSlotProps {
@@ -166,6 +169,8 @@ export async function AdSlot({
     );
   }
 
+  const optimizedAdImageUrl = optimizeCloudinaryImageUrl(ad.image_url);
+
   return (
     <div className={cn("flex w-full flex-col items-center", className)}>
       <span className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
@@ -182,11 +187,11 @@ export async function AdSlot({
         )}
       >
         <Image
-          src={ad.image_url}
+          src={optimizedAdImageUrl}
           alt={ad.alt_text || ad.title}
           width={isHorizontal ? 1200 : 600}
           height={isHorizontal ? 300 : 500}
-          unoptimized={isExternalHttpUrl(ad.image_url)}
+          unoptimized={isExternalHttpUrl(optimizedAdImageUrl)}
           sizes={spec.sizes}
           className={
             isHorizontal

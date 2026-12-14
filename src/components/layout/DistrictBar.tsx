@@ -21,6 +21,7 @@ export async function DistrictBar({ locale, districts: initialDistricts }: Distr
       <div className="mx-auto flex w-full max-w-[1320px] items-center gap-2 px-4 py-1.5 sm:px-6 lg:px-8">
         <Link
           href={`/${locale}/districts`}
+          prefetch={true}
           className="inline-flex min-h-[36px] shrink-0 items-center rounded bg-[#121212] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#C8102E] sm:min-h-0 sm:py-0.5"
         >
           33 Districts
@@ -31,6 +32,7 @@ export async function DistrictBar({ locale, districts: initialDistricts }: Distr
             <Link
               key={district.slug}
               href={`/${locale}/districts/${district.slug}`}
+              prefetch={true}
               lang="te"
               className="inline-flex min-h-[36px] shrink-0 items-center rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-[#121212] whitespace-nowrap transition-colors hover:border-[#C8102E] hover:text-[#C8102E] sm:min-h-0 sm:py-0.5"
             >

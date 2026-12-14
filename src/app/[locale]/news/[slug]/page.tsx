@@ -35,6 +35,7 @@ import {
   isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
+  optimizeCloudinaryImageUrl,
 } from "@/lib/utils/media";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
@@ -331,7 +332,9 @@ export default async function ArticleDetailPage({
             ) : (
               <div className="mt-4 overflow-hidden rounded-md border border-tc-border bg-[#F8F9FA]">
                 <Image
-                  src={article.featuredImageUrl}
+                  src={optimizeCloudinaryImageUrl(article.featuredImageUrl, {
+                    width: 1400,
+                  })}
                   alt={article.title}
                   width={1200}
                   height={800}

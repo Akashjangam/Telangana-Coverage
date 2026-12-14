@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
+import { SubmitButton } from "@/components/shared/SubmitButton";
 import { cn } from "@/lib/utils/cn";
 import type { Profile } from "@/types/database";
 
@@ -64,6 +65,7 @@ export function NewsroomShell({
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <Link
               href={dashboardHref}
+              prefetch={true}
               className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
             >
               <div className="shrink-0 rounded-sm bg-white px-2.5 py-1">
@@ -121,12 +123,12 @@ export function NewsroomShell({
             </Link>
 
             <form action={signOutAction}>
-              <button
-                type="submit"
+              <SubmitButton
+                pendingLabel="Signing out..."
                 className="inline-flex min-h-[36px] items-center rounded border border-[#C8102E]/60 bg-[#C8102E] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#9E0B22]"
               >
                 Sign Out
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </div>
@@ -154,6 +156,7 @@ export function NewsroomShell({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
               className={cn(
                 "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-b-2 px-3 py-2 text-xs transition-colors",
                 isActive
@@ -189,6 +192,7 @@ export function NewsroomShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
                   className={cn(
                     "flex items-center border-l-4 px-3 py-2.5 text-sm transition-colors",
                     isActive

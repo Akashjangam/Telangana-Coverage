@@ -62,5 +62,47 @@ export function getCloudinaryVideoPosterUrl(
   if (!trimmed.includes("res.cloudinary.com") || !trimmed.includes("/video/upload/")) {
     return null;
   }
-  return trimmed.replace(VIDEO_EXTENSION_RE, ".jpg$2");
+  const posterUrl = trimmed.replace(VIDEO_EXTENSION_RE, ".jpg$2");
+  return posterUrl.replace("/video/upload/", "/video/upload/f_auto,q_auto/");
+}
+
+/**
+ * Inject Cloudinary automatic format & quality delivery transforms (`f_auto,q_auto`
+ * and optional `w_<width>,c_limit`) onto `res.cloudinary.com` image URLs so
+ * public pages serve lightweight WebP/AVIF assets cleanly.
+ */
+export function optimizeCloudinaryImageUrl(
+  url: string | null | undefined,
+  options?: { width?: number }
+): string {
+  const trimmed = url?.trim() ?? "";
+  if (!trimmed) return "";
+
+  if (
+    !trimmed.includes("res.cloudinary.com/") ||
+    !trimmed.includes("/image/upload/")
+  ) {
+    return trimmed;
+  }
+
+  const marker = "/image/upload/";
+  const idx = trimmed.indexOf(marker);
+  if (idx === -1) return trimmed;
+
+  const prefix = trimmed.slice(0, idx + marker.length);
+  const rest = trimmed.slice(idx + marker.length);
+  if (!rest) return trimmed;
+
+  // Already carries f_auto / q_auto transforms
+  const firstSegment = rest.split("/")[0] ?? "";
+  if (firstSegment.includes("f_auto") && firstSegment.includes("q_auto")) {
+    return trimmed;
+  }
+
+  const transforms = ["f_auto", "q_auto"];
+  if (options?.width && options.width > 0) {
+    transforms.push(`w_${Math.round(options.width)}`, "c_limit");
+  }
+
+  return `${prefix}${transforms.join(",")}/${rest}`;
 }

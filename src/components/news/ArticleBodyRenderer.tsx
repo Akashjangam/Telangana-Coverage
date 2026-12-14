@@ -13,6 +13,7 @@ import {
   isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
+  optimizeCloudinaryImageUrl,
 } from "@/lib/utils/media";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 
@@ -362,7 +363,7 @@ function renderMediaFigure(
         </div>
       ) : (
         <Image
-          src={media.url}
+          src={optimizeCloudinaryImageUrl(media.url, { width: 1400 })}
           alt={resolvedAlt}
           width={1200}
           height={800}

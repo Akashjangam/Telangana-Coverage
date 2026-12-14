@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useState,
@@ -35,6 +36,7 @@ export function OwnerProfileForm({ initialProfile }: OwnerProfileFormProps) {
   const [designation, setDesignation] = useState(initialProfile.designation);
   const [avatarUrl, setAvatarUrl] = useState(initialProfile.avatarUrl);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -47,11 +49,13 @@ export function OwnerProfileForm({ initialProfile }: OwnerProfileFormProps) {
     if (!file) return;
 
     setBanner(null);
+    setUploadProgress(0);
     setUploadingAvatar(true);
     try {
       const uploaded = await uploadMediaViaApi(file, {
         folder: "avatars",
         allowVideo: false,
+        onProgress: (percent) => setUploadProgress(percent),
       });
       if (!uploaded.ok) {
         setBanner({ type: "error", text: uploaded.error });
@@ -65,6 +69,7 @@ export function OwnerProfileForm({ initialProfile }: OwnerProfileFormProps) {
       });
     } finally {
       setUploadingAvatar(false);
+      setUploadProgress(0);
     }
   }
 
@@ -162,12 +167,17 @@ export function OwnerProfileForm({ initialProfile }: OwnerProfileFormProps) {
             bar and article bylines.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="cursor-pointer rounded bg-[#121212] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C8102E]">
-              {uploadingAvatar
-                ? "Uploading Photo..."
-                : avatarUrl
-                  ? "Replace Photo"
-                  : "Upload Photo"}
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#121212] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C8102E]">
+              {uploadingAvatar && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              )}
+              <span>
+                {uploadingAvatar
+                  ? `Uploading ${uploadProgress}%`
+                  : avatarUrl
+                    ? "Replace Photo"
+                    : "Upload Photo"}
+              </span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
@@ -249,13 +259,18 @@ export function OwnerProfileForm({ initialProfile }: OwnerProfileFormProps) {
         <button
           type="submit"
           disabled={isPending || uploadingAvatar}
-          className="rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isPending
-            ? "Saving..."
-            : uploadingAvatar
-              ? "Waiting for photo..."
-              : "Save Editor-in-Chief Profile"}
+          {isPending && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending
+              ? "Saving..."
+              : uploadingAvatar
+                ? `Uploading ${uploadProgress}%...`
+                : "Save Editor-in-Chief Profile"}
+          </span>
         </button>
       </div>
     </form>

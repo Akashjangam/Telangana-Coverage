@@ -14,6 +14,7 @@ import {
   isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
+  optimizeCloudinaryImageUrl,
 } from "@/lib/utils/media";
 
 interface MainNewsCarouselProps {
@@ -104,6 +105,7 @@ export function MainNewsCarousel({
         <article className="group relative overflow-hidden rounded border border-zinc-200 bg-[#121212]">
           <Link
             href={`/${activeSlide.locale}/news/${activeSlide.slug}`}
+            prefetch={true}
             className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
           >
             <div className="relative aspect-video w-full overflow-hidden bg-[#121212]">
@@ -137,13 +139,17 @@ export function MainNewsCarousel({
                   );
                 }
                 if (!isFallback && displaySrc) {
+                  const optimizedSlideSrc = optimizeCloudinaryImageUrl(
+                    displaySrc,
+                    { width: 1200 }
+                  );
                   return (
                     <>
                       <Image
-                        src={displaySrc}
+                        src={optimizedSlideSrc}
                         alt={activeSlide.title}
                         fill
-                        unoptimized={isExternalHttpUrl(displaySrc)}
+                        unoptimized={isExternalHttpUrl(optimizedSlideSrc)}
                         sizes="(max-width: 1024px) 100vw, 66vw"
                         onLoad={(e) => {
                           const img = e.currentTarget;

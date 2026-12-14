@@ -13,6 +13,7 @@ import {
   Link2,
   List,
   ListOrdered,
+  Loader2,
   Minus,
   Pencil,
   Quote,
@@ -174,6 +175,7 @@ export function RichArticleEditor({
   const [mediaUrlInput, setMediaUrlInput] = useState("");
   const [urlKind, setUrlKind] = useState<UrlMediaKind>("auto");
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [mediaError, setMediaError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -546,9 +548,12 @@ export function RichArticleEditor({
     if (!file || disabled) return;
 
     setMediaError(null);
+    setUploadProgress(0);
     setUploadingMedia(true);
     try {
-      const uploaded = await uploadMediaViaApi(file);
+      const uploaded = await uploadMediaViaApi(file, {
+        onProgress: (percent) => setUploadProgress(percent),
+      });
       if (!uploaded.ok) {
         setMediaError(uploaded.error);
         return;
@@ -575,6 +580,7 @@ export function RichArticleEditor({
       );
     } finally {
       setUploadingMedia(false);
+      setUploadProgress(0);
     }
   }
 
@@ -992,11 +998,24 @@ export function RichArticleEditor({
 
           {mediaTab === "upload" && (
             <label className="flex cursor-pointer flex-col items-center justify-center rounded border border-dashed border-zinc-300 bg-white px-4 py-4 text-center transition-colors hover:border-[#C8102E]">
-              <span className="text-xs font-bold text-[#121212]">
-                {uploadingMedia
-                  ? "Uploading to Cloudinary & inserting..."
-                  : "Click to upload Image (max 10 MB) or Video (max 100 MB)"}
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#121212]">
+                {uploadingMedia && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C8102E]" aria-hidden="true" />
+                )}
+                <span>
+                  {uploadingMedia
+                    ? `Uploading to Cloudinary & inserting... ${uploadProgress}%`
+                    : "Click to upload Image (max 10 MB) or Video (max 100 MB)"}
+                </span>
               </span>
+              {uploadingMedia && (
+                <div className="mt-2 h-1.5 w-44 max-w-full overflow-hidden rounded-full bg-zinc-200">
+                  <div
+                    className="h-full bg-[#C8102E] transition-all duration-150"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              )}
               <span className="mt-0.5 text-[11px] text-zinc-500">
                 JPG, PNG, WebP, GIF, AVIF or MP4, WebM, MOV — inserted right at
                 your cursor

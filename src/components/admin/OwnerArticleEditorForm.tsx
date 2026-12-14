@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
@@ -101,7 +102,12 @@ export function OwnerArticleEditorForm({
   );
 
   const [uploadingFeatured, setUploadingFeatured] = useState(false);
+  const [featuredProgress, setFeaturedProgress] = useState(0);
   const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [galleryProgress, setGalleryProgress] = useState(0);
+  const [savingIntent, setSavingIntent] = useState<
+    "draft" | "approved" | "published" | null
+  >(null);
   const teEditorRef = useRef<RichArticleEditorHandle | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -140,7 +146,7 @@ export function OwnerArticleEditorForm({
         {banner.needsRefresh && (
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => router.refresh()}
             className="shrink-0 rounded bg-[#121212] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C8102E]"
           >
             Refresh Page
@@ -156,9 +162,12 @@ export function OwnerArticleEditorForm({
     if (!file) return;
 
     setBanner(null);
+    setFeaturedProgress(0);
     setUploadingFeatured(true);
     try {
-      const uploaded = await uploadMediaViaApi(file);
+      const uploaded = await uploadMediaViaApi(file, {
+        onProgress: (percent) => setFeaturedProgress(percent),
+      });
       if (!uploaded.ok) {
         setBanner({ type: "error", text: uploaded.error });
         return;
@@ -172,6 +181,7 @@ export function OwnerArticleEditorForm({
       });
     } finally {
       setUploadingFeatured(false);
+      setFeaturedProgress(0);
     }
   }
 
@@ -181,10 +191,17 @@ export function OwnerArticleEditorForm({
     if (files.length === 0) return;
 
     setBanner(null);
+    setGalleryProgress(0);
     setUploadingGallery(true);
     try {
-      for (const file of files) {
-        const uploaded = await uploadMediaViaApi(file);
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        const uploaded = await uploadMediaViaApi(file, {
+          onProgress: (percent) => {
+            const overall = Math.round(((i + percent / 100) / files.length) * 100);
+            setGalleryProgress(overall);
+          },
+        });
         if (!uploaded.ok) {
           setBanner({ type: "error", text: uploaded.error });
           break;
@@ -213,6 +230,7 @@ export function OwnerArticleEditorForm({
       });
     } finally {
       setUploadingGallery(false);
+      setGalleryProgress(0);
     }
   }
 
@@ -226,6 +244,7 @@ export function OwnerArticleEditorForm({
     }
 
     setBanner(null);
+    setSavingIntent(intent);
     startTransition(async () => {
       try {
         const result = await saveOwnerArticleAction({
@@ -272,6 +291,8 @@ export function OwnerArticleEditorForm({
             : rawMessage,
           needsRefresh: isDeploymentSkew,
         });
+      } finally {
+        setSavingIntent(null);
       }
     });
   }
@@ -470,8 +491,13 @@ export function OwnerArticleEditorForm({
                   />
                 )}
                 <div className="absolute right-2 top-2 flex items-center gap-1.5">
-                  <label className="cursor-pointer rounded bg-[#121212]/85 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#121212]">
-                    {uploadingFeatured ? "Uploading..." : "Replace"}
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#121212]/85 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#121212]">
+                    {uploadingFeatured && (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    )}
+                    <span>
+                      {uploadingFeatured ? `Uploading ${featuredProgress}%` : "Replace"}
+                    </span>
                     <input
                       type="file"
                       accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
@@ -495,11 +521,24 @@ export function OwnerArticleEditorForm({
               </div>
             ) : (
               <label className="flex cursor-pointer flex-col items-center justify-center rounded border border-dashed border-zinc-200 bg-[#F4F4F5] p-6 text-center transition-colors hover:border-[#C8102E]">
-                <span className="text-sm font-bold text-[#121212]">
-                  {uploadingFeatured
-                    ? "Uploading featured media..."
-                    : "Upload Featured Image or Video"}
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-[#121212]">
+                  {uploadingFeatured && (
+                    <Loader2 className="h-4 w-4 animate-spin text-[#C8102E]" aria-hidden="true" />
+                  )}
+                  <span>
+                    {uploadingFeatured
+                      ? `Uploading featured media... ${featuredProgress}%`
+                      : "Upload Featured Image or Video"}
+                  </span>
                 </span>
+                {uploadingFeatured && (
+                  <div className="mt-2 h-1.5 w-48 max-w-full overflow-hidden rounded-full bg-zinc-200">
+                    <div
+                      className="h-full bg-[#C8102E] transition-all duration-150"
+                      style={{ width: `${featuredProgress}%` }}
+                    />
+                  </div>
+                )}
                 <input
                   type="file"
                   accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
@@ -541,8 +580,15 @@ export function OwnerArticleEditorForm({
               <span className="text-xs font-bold uppercase tracking-wider text-[#121212]">
                 Gallery Media ({galleryMedia.length})
               </span>
-              <label className="cursor-pointer rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]">
-                {uploadingGallery ? "Uploading..." : "+ Add Gallery Image / Video"}
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]">
+                {uploadingGallery && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C8102E]" aria-hidden="true" />
+                )}
+                <span>
+                  {uploadingGallery
+                    ? `Uploading ${galleryProgress}%`
+                    : "+ Add Gallery Image / Video"}
+                </span>
                 <input
                   type="file"
                   accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
@@ -616,31 +662,50 @@ export function OwnerArticleEditorForm({
           type="button"
           disabled={isPending || uploadingFeatured || uploadingGallery}
           onClick={() => handleSave("draft")}
-          className="rounded border border-zinc-200 bg-white px-4 py-2 text-sm font-bold text-[#121212] transition-colors hover:border-[#121212] disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-4 py-2 text-sm font-bold text-[#121212] transition-colors hover:border-[#121212] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Save as Draft
+          {isPending && savingIntent === "draft" && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending && savingIntent === "draft"
+              ? "Saving Draft..."
+              : "Save as Draft"}
+          </span>
         </button>
 
         <button
           type="button"
           disabled={isPending || uploadingFeatured || uploadingGallery}
           onClick={() => handleSave("approved")}
-          className="rounded border border-emerald-600 bg-white px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded border border-emerald-600 bg-white px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Save as Approved
+          {isPending && savingIntent === "approved" && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending && savingIntent === "approved"
+              ? "Approving..."
+              : "Save as Approved"}
+          </span>
         </button>
 
         <button
           type="button"
           disabled={isPending || uploadingFeatured || uploadingGallery}
           onClick={() => handleSave("published")}
-          className="rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded bg-[#C8102E] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isPending
-            ? "Saving..."
-            : currentStatus === "published"
-              ? "Update & Publish Live"
-              : "Publish Live"}
+          {isPending && savingIntent === "published" && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending && savingIntent === "published"
+              ? "Publishing..."
+              : currentStatus === "published"
+                ? "Update & Publish Live"
+                : "Publish Live"}
+          </span>
         </button>
       </div>
     </div>

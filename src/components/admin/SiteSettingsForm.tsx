@@ -71,6 +71,7 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
   );
 
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoProgress, setLogoProgress] = useState(0);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
@@ -82,9 +83,12 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
     if (!file) return;
 
     setBanner(null);
+    setLogoProgress(0);
     setUploadingLogo(true);
     try {
-      const uploaded = await uploadImageViaApi(file);
+      const uploaded = await uploadImageViaApi(file, {
+        onProgress: (percent) => setLogoProgress(percent),
+      });
       if (!uploaded.ok) {
         setBanner({ type: "error", text: uploaded.error });
         return;
@@ -92,6 +96,7 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
       setLogoUrl(uploaded.url);
     } finally {
       setUploadingLogo(false);
+      setLogoProgress(0);
     }
   }
 
@@ -218,7 +223,7 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
                 Logo URL
               </label>
               <label className="cursor-pointer text-xs font-bold text-[#C8102E] hover:underline">
-                {uploadingLogo ? "Uploading..." : "Upload Logo"}
+                {uploadingLogo ? `Uploading ${logoProgress}%` : "Upload Logo"}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"

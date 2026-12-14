@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
@@ -30,6 +31,7 @@ export function MediaLibraryManager({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -42,11 +44,18 @@ export function MediaLibraryManager({
     if (files.length === 0) return;
 
     setBanner(null);
+    setUploadProgress(0);
     setUploading(true);
     try {
       let uploadedCount = 0;
-      for (const file of files) {
-        const uploaded = await uploadMediaViaApi(file);
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        const uploaded = await uploadMediaViaApi(file, {
+          onProgress: (percent) => {
+            const overall = Math.round(((i + percent / 100) / files.length) * 100);
+            setUploadProgress(overall);
+          },
+        });
         if (!uploaded.ok) {
           setBanner({ type: "error", text: uploaded.error });
           return;
@@ -61,6 +70,7 @@ export function MediaLibraryManager({
       router.refresh();
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   }
 
@@ -115,8 +125,13 @@ export function MediaLibraryManager({
           </p>
         </div>
 
-        <label className="cursor-pointer rounded bg-[#C8102E] px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22]">
-          {uploading ? "Uploading..." : "+ Upload Image / Video"}
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#C8102E] px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22]">
+          {uploading && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {uploading ? `Uploading ${uploadProgress}%` : "+ Upload Image / Video"}
+          </span>
           <input
             type="file"
             accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"

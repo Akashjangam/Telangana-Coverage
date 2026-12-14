@@ -57,7 +57,7 @@ export function ArticleCard({
           className
         )}
       >
-        <Link href={href} className="block">
+        <Link href={href} prefetch={true} className="block">
           <div
             className={cn(
               "relative aspect-video w-full overflow-hidden border-b border-tc-border",
@@ -112,7 +112,7 @@ export function ArticleCard({
           </div>
 
           <h1 className="mt-2 break-words text-xl font-extrabold leading-snug tracking-tight text-tc-black sm:text-2xl lg:text-[28px]">
-            <Link href={href} className="transition-colors hover:text-tc-red">
+            <Link href={href} prefetch={true} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
           </h1>
@@ -164,6 +164,7 @@ export function ArticleCard({
         {(featureThumbUrl || (isVideoFeature && rawMediaUrl)) && (
           <Link
             href={href}
+            prefetch={true}
             className={cn(
               "relative h-14 w-20 shrink-0 overflow-hidden rounded border border-tc-border",
               hasRealPhoto || (isVideoFeature && rawMediaUrl)
@@ -202,7 +203,7 @@ export function ArticleCard({
             )}
           </div>
           <h3 className="mt-0.5 line-clamp-2 break-words text-sm font-bold leading-snug text-tc-black">
-            <Link href={href} className="transition-colors hover:text-tc-red">
+            <Link href={href} prefetch={true} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
           </h3>
@@ -226,6 +227,7 @@ export function ArticleCard({
       >
         <Link
           href={href}
+          prefetch={true}
           className={cn(
             "relative aspect-video w-full overflow-hidden border-b border-zinc-200",
             hasRealPhoto || (isVideoFeature && rawMediaUrl)
@@ -260,7 +262,7 @@ export function ArticleCard({
 
         <div className="flex flex-1 flex-col justify-between p-3.5">
           <h3 className="line-clamp-2 break-words text-sm font-bold leading-snug text-tc-black">
-            <Link href={href} className="transition-colors hover:text-tc-red">
+            <Link href={href} prefetch={true} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
           </h3>
@@ -317,6 +319,7 @@ export function ArticleCard({
     >
       <Link
         href={href}
+        prefetch={true}
         className={cn(
           "relative m-2 h-20 w-28 shrink-0 overflow-hidden rounded border border-tc-border sm:m-0 sm:h-auto sm:min-h-[112px] sm:w-44 sm:rounded-none sm:border-0 sm:border-r",
           hasRealPhoto || (isVideoFeature && rawMediaUrl)
@@ -368,7 +371,7 @@ export function ArticleCard({
           </div>
 
           <h2 className="mt-1 line-clamp-2 break-words text-sm font-bold leading-snug text-tc-black sm:text-base">
-            <Link href={href} className="transition-colors hover:text-tc-red">
+            <Link href={href} prefetch={true} className="transition-colors hover:text-tc-red">
               {article.title}
             </Link>
           </h2>

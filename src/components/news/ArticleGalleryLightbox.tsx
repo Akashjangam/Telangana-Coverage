@@ -9,6 +9,7 @@ import {
   isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
+  optimizeCloudinaryImageUrl,
 } from "@/lib/utils/media";
 
 export interface GalleryLightboxItem {
@@ -112,7 +113,9 @@ export function ArticleGalleryLightbox({
                   </div>
                 ) : (
                   <Image
-                    src={item.publicUrl}
+                    src={optimizeCloudinaryImageUrl(item.publicUrl, {
+                      width: 800,
+                    })}
                     alt={resolvedAlt}
                     fill
                     unoptimized={isExternalHttpUrl(item.publicUrl)}
@@ -170,7 +173,9 @@ export function ArticleGalleryLightbox({
 
             <div className="relative aspect-video w-full bg-black">
               <Image
-                src={activeItem.publicUrl}
+                src={optimizeCloudinaryImageUrl(activeItem.publicUrl, {
+                  width: 1600,
+                })}
                 alt={activeItem.alt?.trim() || activeItem.caption?.trim() || fallbackAlt}
                 fill
                 sizes="100vw"

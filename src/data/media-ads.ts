@@ -22,6 +22,15 @@ const PLACEMENT_ALIASES: Partial<Record<AdPlacement, AdPlacement[]>> = {
   footer: ["footer", "footer_banner"],
 };
 
+const BREAKING_NEWS_SELECT =
+  "id, text_en, text_te, article_id, link_url, priority, is_active, starts_at, expires_at, created_by, created_at, updated_at";
+const VIDEO_SELECT =
+  "id, title_en, title_te, description_en, description_te, youtube_url, youtube_video_id, thumbnail_url, category_id, district_id, is_featured, is_published, display_order, published_at, created_by, created_at, updated_at";
+const LIVE_STREAM_SELECT =
+  "id, title_en, title_te, youtube_url, youtube_video_id, is_live, started_at, ended_at, updated_by, created_at, updated_at";
+const AD_SELECT =
+  "id, title, placement, sponsor_name, image_url, target_url, alt_text, is_active, starts_at, ends_at, created_at, updated_at";
+
 const fetchBreakingNewsCached = unstable_cache(
   async (limit: number): Promise<BreakingNewsItem[]> => {
     try {
@@ -30,7 +39,7 @@ const fetchBreakingNewsCached = unstable_cache(
 
       const { data, error } = await supabase
         .from("breaking_news")
-        .select("*")
+        .select(BREAKING_NEWS_SELECT)
         .eq("is_active", true)
         .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
         .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
@@ -57,7 +66,7 @@ const fetchPublishedVideosCached = unstable_cache(
       const supabase = createPublicClient();
       const { data, error } = await supabase
         .from("videos")
-        .select("*")
+        .select(VIDEO_SELECT)
         .eq("is_published", true)
         .order("is_featured", { ascending: false })
         .order("published_at", { ascending: false })
@@ -82,7 +91,7 @@ const fetchActiveLiveStreamCached = unstable_cache(
       const supabase = createPublicClient();
       const { data, error } = await supabase
         .from("live_streams")
-        .select("*")
+        .select(LIVE_STREAM_SELECT)
         .eq("is_live", true)
         .order("started_at", { ascending: false, nullsFirst: false })
         .limit(1)
@@ -110,7 +119,7 @@ const fetchActiveAdByPlacementCached = unstable_cache(
 
       const { data, error } = await supabase
         .from("advertisements")
-        .select("*")
+        .select(AD_SELECT)
         .in("placement", placements)
         .eq("is_active", true)
         .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
@@ -171,7 +180,7 @@ const fetchPaginatedVideosCached = unstable_cache(
 
       const { data, count, error } = await supabase
         .from("videos")
-        .select("*", { count: "exact" })
+        .select(VIDEO_SELECT, { count: "exact" })
         .eq("is_published", true)
         .order("is_featured", { ascending: false })
         .order("published_at", { ascending: false })

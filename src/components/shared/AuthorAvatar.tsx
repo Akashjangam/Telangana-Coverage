@@ -4,7 +4,10 @@ import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import { getAuthorInitials } from "@/lib/utils/author";
-import { isExternalHttpUrl } from "@/lib/utils/media";
+import {
+  isExternalHttpUrl,
+  optimizeCloudinaryImageUrl,
+} from "@/lib/utils/media";
 
 interface AuthorAvatarProps {
   name: string;
@@ -30,7 +33,7 @@ export function AuthorAvatar({
   size = "sm",
   className,
 }: AuthorAvatarProps) {
-  const cleanUrl = avatarUrl?.trim() || "";
+  const cleanUrl = optimizeCloudinaryImageUrl(avatarUrl, { width: 160 });
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = Boolean(cleanUrl && failedUrl !== cleanUrl);
   const resolvedInitials = initials || getAuthorInitials(name);

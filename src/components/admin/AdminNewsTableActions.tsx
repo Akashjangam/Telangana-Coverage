@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -27,12 +28,14 @@ export function AdminNewsTableActions({
 }: AdminNewsTableActionsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [activeAction, setActiveAction] = useState<string | null>(null);
   const [showSchedule, setShowSchedule] = useState(false);
   const [scheduledFor, setScheduledFor] = useState("");
   const [errorText, setErrorText] = useState<string | null>(null);
 
   function runPublish(mode: "now" | "schedule") {
     setErrorText(null);
+    setActiveAction(`publish:${mode}`);
     startTransition(async () => {
       try {
         const result = await publishArticleAction({
@@ -48,6 +51,8 @@ export function AdminNewsTableActions({
         router.refresh();
       } catch (err) {
         setErrorText(formatAdminError(err, "Unable to publish article."));
+      } finally {
+        setActiveAction(null);
       }
     });
   }
@@ -69,6 +74,7 @@ export function AdminNewsTableActions({
     }
 
     setErrorText(null);
+    setActiveAction(action);
     startTransition(async () => {
       try {
         const result = await updateArticleLifecycleAction({ articleId, action });
@@ -79,6 +85,8 @@ export function AdminNewsTableActions({
         router.refresh();
       } catch (err) {
         setErrorText(formatAdminError(err, "Unable to update article."));
+      } finally {
+        setActiveAction(null);
       }
     });
   }
@@ -108,9 +116,16 @@ export function AdminNewsTableActions({
               type="button"
               disabled={isPending}
               onClick={() => runPublish("now")}
-              className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Publish Now
+              {isPending && activeAction === "publish:now" && (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              )}
+              <span>
+                {isPending && activeAction === "publish:now"
+                  ? "Publishing..."
+                  : "Publish Now"}
+              </span>
             </button>
             <button
               type="button"
@@ -136,9 +151,12 @@ export function AdminNewsTableActions({
               type="button"
               disabled={isPending}
               onClick={() => runLifecycle("unpublish")}
-              className="rounded border border-amber-500 bg-white px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded border border-amber-500 bg-white px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Unpublish
+              {isPending && activeAction === "unpublish" && (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              )}
+              <span>Unpublish</span>
             </button>
           </>
         )}
@@ -184,9 +202,14 @@ export function AdminNewsTableActions({
           type="button"
           disabled={isPending}
           onClick={() => runLifecycle("delete")}
-          className="rounded border border-[#C8102E]/40 bg-white px-2.5 py-1 text-xs font-bold text-[#C8102E] transition-colors hover:bg-[#C8102E] hover:text-white disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded border border-[#C8102E]/40 bg-white px-2.5 py-1 text-xs font-bold text-[#C8102E] transition-colors hover:bg-[#C8102E] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Delete
+          {isPending && activeAction === "delete" && (
+            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+          )}
+          <span>
+            {isPending && activeAction === "delete" ? "Deleting..." : "Delete"}
+          </span>
         </button>
       </div>
 

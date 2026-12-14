@@ -1,3 +1,5 @@
+import { compressImageFileClient } from "@/lib/cloudinary/client-compress";
+
 export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
 
@@ -149,27 +151,82 @@ type DirectUploadOutcome =
   | { kind: "result"; result: UploadClientResult }
   | { kind: "fallback" };
 
+interface XhrUploadResult {
+  status: number;
+  responseText: string;
+}
+
+function postFormDataWithProgress(
+  url: string,
+  formData: FormData,
+  onUploadProgress?: (fraction: number) => void
+): Promise<XhrUploadResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+
+    if (xhr.upload && onUploadProgress) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onUploadProgress(Math.min(1, Math.max(0, event.loaded / event.total)));
+        }
+      };
+    }
+
+    xhr.onload = () => {
+      resolve({
+        status: xhr.status,
+        responseText: xhr.responseText ?? "",
+      });
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error during direct Cloudinary upload."));
+    };
+
+    xhr.onabort = () => {
+      reject(new Error("Upload was aborted."));
+    };
+
+    xhr.send(formData);
+  });
+}
+
+function safeParseJsonText(rawText: string): Record<string, unknown> | null {
+  if (!rawText) return null;
+  try {
+    return JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 async function tryDirectCloudinaryUpload(
   file: File,
-  folder?: "news-media" | "ad-banners" | "avatars"
+  folder?: "news-media" | "ad-banners" | "avatars",
+  onProgress?: (percent: number) => void
 ): Promise<DirectUploadOutcome> {
   const isVideo = detectIsVideoFile(file);
   const resourceType: "image" | "video" = isVideo ? "video" : "image";
   const resolvedMime = resolveClientMimeType(file);
 
+  onProgress?.(10);
+
   let sigRes: Response;
   try {
-    sigRes = await fetch("/api/cloudinary/signature", {
+    sigRes = await fetch("/api/cloudinary/sign", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         folder: folder ?? "news-media",
-        resourceType,
+        resourceType: "auto",
       }),
     });
   } catch {
     return { kind: "fallback" };
   }
+
+  onProgress?.(18);
 
   const { json: sigJson, rawText: sigRaw } = await readParsedResponse(sigRes);
   if (
@@ -208,31 +265,31 @@ async function tryDirectCloudinaryUpload(
     };
   }
 
-  const uploadResourceType =
-    sigJson.resourceType === "video" || sigJson.resourceType === "image"
-      ? sigJson.resourceType
-      : resourceType;
-
-  let cloudRes: Response;
+  let xhrRes: XhrUploadResult;
   try {
-    cloudRes = await fetch(
-      `https://api.cloudinary.com/v1_1/${encodeURIComponent(sigJson.cloudName)}/${uploadResourceType}/upload`,
-      { method: "POST", body: cloudForm }
+    xhrRes = await postFormDataWithProgress(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(sigJson.cloudName)}/auto/upload`,
+      cloudForm,
+      (fraction) => {
+        const pct = Math.min(95, Math.round(18 + fraction * 77));
+        onProgress?.(pct);
+      }
     );
   } catch {
     // If browser firewall/adblocker blocks api.cloudinary.com, fall back to server upload
     return { kind: "fallback" };
   }
 
-  const { json: cloudJson, rawText: cloudRaw } =
-    await readParsedResponse(cloudRes);
+  const cloudRaw = xhrRes.responseText;
+  const cloudJson = safeParseJsonText(cloudRaw);
   const cloudErrorObj =
     cloudJson && typeof cloudJson.error === "object" && cloudJson.error !== null
       ? (cloudJson.error as Record<string, unknown>)
       : null;
 
   if (
-    !cloudRes.ok ||
+    xhrRes.status < 200 ||
+    xhrRes.status >= 300 ||
     !cloudJson ||
     typeof cloudJson.secure_url !== "string" ||
     typeof cloudJson.public_id !== "string"
@@ -243,7 +300,7 @@ async function tryDirectCloudinaryUpload(
       (typeof cloudJson?.error === "string" && cloudJson.error.trim()) ||
       (typeof cloudJson?.message === "string" && cloudJson.message.trim()) ||
       (cloudRaw.trim() ? cloudRaw.trim().slice(0, 300) : "") ||
-      `Direct Cloudinary upload failed (HTTP ${cloudRes.status}).`;
+      `Direct Cloudinary upload failed (HTTP ${xhrRes.status}).`;
     return {
       kind: "result",
       result: {
@@ -252,6 +309,8 @@ async function tryDirectCloudinaryUpload(
       },
     };
   }
+
+  onProgress?.(97);
 
   const registerRes = await fetch("/api/reporter/upload", {
     method: "POST",
@@ -268,6 +327,8 @@ async function tryDirectCloudinaryUpload(
   });
   const { json: registerJson } = await readParsedResponse(registerRes);
 
+  onProgress?.(100);
+
   return {
     kind: "result",
     result: {
@@ -276,7 +337,7 @@ async function tryDirectCloudinaryUpload(
       publicId: cloudJson.public_id,
       mediaId:
         typeof registerJson?.mediaId === "string" ? registerJson.mediaId : null,
-      resourceType: isVideo ? "video" : "image",
+      resourceType,
       mimeType: resolvedMime,
     },
   };
@@ -284,16 +345,17 @@ async function tryDirectCloudinaryUpload(
 
 /**
  * Shared client upload helper for Admin and Reporter portals.
- * Validates file type/size locally (images up to 10 MB, videos up to 100 MB),
- * uploads directly to Cloudinary using `/api/cloudinary/signature`, and falls back
- * to server-side Cloudinary upload via `/api/reporter/upload` only when
- * browser-to-Cloudinary requests fail at the network layer.
+ * Compresses large images client-side (maxWidth: 1600px, WebP/JPEG 0.82),
+ * obtains a short-lived signature from `/api/cloudinary/sign`, uploads directly
+ * from the browser to Cloudinary with real-time XHR progress (`onProgress`), and
+ * falls back to `/api/reporter/upload` only when direct browser access fails.
  */
 export async function uploadMediaViaApi(
   file: File,
   options?: {
     folder?: "news-media" | "ad-banners" | "avatars";
     allowVideo?: boolean;
+    onProgress?: (percent: number) => void;
   }
 ): Promise<UploadClientResult> {
   const allowVideo = options?.allowVideo ?? options?.folder !== "ad-banners";
@@ -302,17 +364,28 @@ export async function uploadMediaViaApi(
     return { ok: false, error: validationError };
   }
 
+  options?.onProgress?.(2);
+
   const isVideo = detectIsVideoFile(file);
-  const resolvedMime = resolveClientMimeType(file);
+  const uploadFile = isVideo
+    ? file
+    : await compressImageFileClient(file, { maxWidth: 1600, quality: 0.82 });
+  const resolvedMime = resolveClientMimeType(uploadFile);
+
+  options?.onProgress?.(8);
 
   try {
-    const directAttempt = await tryDirectCloudinaryUpload(file, options?.folder);
+    const directAttempt = await tryDirectCloudinaryUpload(
+      uploadFile,
+      options?.folder,
+      options?.onProgress
+    );
     if (directAttempt.kind === "result") {
       return directAttempt.result;
     }
 
     const body = new FormData();
-    body.append("file", file);
+    body.append("file", uploadFile);
     if (options?.folder) {
       body.append("folder", options.folder);
     }
@@ -332,6 +405,8 @@ export async function uploadMediaViaApi(
         `Upload failed (HTTP ${response.status}).`;
       return { ok: false, error: errorMsg };
     }
+
+    options?.onProgress?.(100);
 
     return {
       ok: true,

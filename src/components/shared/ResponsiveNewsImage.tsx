@@ -7,6 +7,7 @@ import {
   BRAND_FALLBACK_LOGO_SRC,
   isExternalHttpUrl,
   isFallbackLogoUrl,
+  optimizeCloudinaryImageUrl,
 } from "@/lib/utils/media";
 
 interface ResponsiveNewsImageProps {
@@ -38,7 +39,9 @@ export function ResponsiveNewsImage({
 
   const detectedUltraWide = Boolean(trimmedSrc) && ultraWideSrc === trimmedSrc;
   const shouldContain = urlIsFallback || detectedUltraWide;
-  const displaySrc = urlIsFallback ? BRAND_FALLBACK_LOGO_SRC : trimmedSrc;
+  const displaySrc = urlIsFallback
+    ? BRAND_FALLBACK_LOGO_SRC
+    : optimizeCloudinaryImageUrl(trimmedSrc);
 
   function handleImageLoad(event: SyntheticEvent<HTMLImageElement>) {
     if (shouldContain) return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useActionState, useState, type ChangeEvent } from "react";
 import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
 import {
@@ -35,6 +36,7 @@ export function ProfileEditForm({
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
   const [fullNamePreview, setFullNamePreview] = useState(initialFullName);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   async function handleAvatarUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -43,11 +45,13 @@ export function ProfileEditForm({
     if (!file) return;
 
     setUploadError(null);
+    setUploadProgress(0);
     setUploadingAvatar(true);
     try {
       const uploaded = await uploadMediaViaApi(file, {
         folder: "avatars",
         allowVideo: false,
+        onProgress: (percent) => setUploadProgress(percent),
       });
       if (!uploaded.ok) {
         setUploadError(uploaded.error);
@@ -60,6 +64,7 @@ export function ProfileEditForm({
       );
     } finally {
       setUploadingAvatar(false);
+      setUploadProgress(0);
     }
   }
 
@@ -117,12 +122,17 @@ export function ProfileEditForm({
             on published stories.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="cursor-pointer rounded bg-[#121212] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C8102E]">
-              {uploadingAvatar
-                ? "Uploading Photo..."
-                : avatarUrl
-                  ? "Replace Photo"
-                  : "Upload Photo"}
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#121212] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#C8102E]">
+              {uploadingAvatar && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              )}
+              <span>
+                {uploadingAvatar
+                  ? `Uploading ${uploadProgress}%`
+                  : avatarUrl
+                    ? "Replace Photo"
+                    : "Upload Photo"}
+              </span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
@@ -220,13 +230,18 @@ export function ProfileEditForm({
       <button
         type="submit"
         disabled={isPending || uploadingAvatar}
-        className="rounded bg-[#C8102E] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded bg-[#C8102E] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isPending
-          ? "Saving..."
-          : uploadingAvatar
-            ? "Waiting for photo..."
-            : "Save Profile"}
+        {isPending && (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        )}
+        <span>
+          {isPending
+            ? "Saving..."
+            : uploadingAvatar
+              ? `Uploading ${uploadProgress}%...`
+              : "Save Profile"}
+        </span>
       </button>
     </form>
   );

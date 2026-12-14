@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useActionState } from "react";
 import {
   submitFeedback,
@@ -193,9 +194,11 @@ export function ContactForm({ locale, districts }: ContactFormProps) {
       <button
         type="submit"
         disabled={isPending}
-        className="rounded bg-tc-red px-6 py-2.5 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark disabled:opacity-60"
+        aria-busy={isPending || undefined}
+        className="inline-flex items-center justify-center gap-2 rounded bg-tc-red px-6 py-2.5 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isPending ? "Sending..." : "Send Message"}
+        {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        <span>{isPending ? "Sending..." : "Send Message"}</span>
       </button>
     </form>
   );

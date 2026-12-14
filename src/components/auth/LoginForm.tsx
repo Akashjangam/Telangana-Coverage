@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
@@ -253,9 +253,13 @@ export function LoginForm({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="w-full rounded bg-[#C8102E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
+                  aria-busy={isPending || undefined}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded bg-[#C8102E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isPending ? "Signing in..." : "Sign In"}
+                  {isPending && (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>{isPending ? "Signing in..." : "Sign In"}</span>
                 </button>
               </form>
             </>
@@ -309,9 +313,15 @@ export function LoginForm({
                 <button
                   type="submit"
                   disabled={resetPending}
-                  className="w-full rounded bg-[#C8102E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:opacity-60"
+                  aria-busy={resetPending || undefined}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded bg-[#C8102E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9E0B22] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {resetPending ? "Sending Reset Link..." : "Send Reset Link"}
+                  {resetPending && (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>
+                    {resetPending ? "Sending Reset Link..." : "Send Reset Link"}
+                  </span>
                 </button>
 
                 <button

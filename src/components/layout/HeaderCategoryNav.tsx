@@ -41,6 +41,7 @@ export function HeaderCategoryNav({
       <div className="mx-auto flex w-full max-w-[1320px] items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8 no-scrollbar">
         <Link
           href={`/${locale}`}
+          prefetch={true}
           aria-current={isHomeActive ? "page" : undefined}
           className={cn(
             baseItemClass,
@@ -67,6 +68,7 @@ export function HeaderCategoryNav({
             <Link
               key={category.slug}
               href={href}
+              prefetch={true}
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 baseItemClass,
@@ -81,6 +83,7 @@ export function HeaderCategoryNav({
 
         <Link
           href={`/${locale}/videos`}
+          prefetch={true}
           aria-current={isVideosActive ? "page" : undefined}
           className={cn(
             baseItemClass,
@@ -93,6 +96,7 @@ export function HeaderCategoryNav({
 
         <Link
           href={`/${locale}/live`}
+          prefetch={true}
           aria-current={isLiveActive ? "page" : undefined}
           className={cn(
             baseItemClass,

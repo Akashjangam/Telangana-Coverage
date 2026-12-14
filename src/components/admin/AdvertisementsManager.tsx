@@ -111,6 +111,7 @@ export function AdvertisementsManager({
   const [endDate, setEndDate] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -148,9 +149,13 @@ export function AdvertisementsManager({
     if (!file) return;
 
     setBanner(null);
+    setUploadProgress(0);
     setUploading(true);
     try {
-      const uploaded = await uploadImageViaApi(file, { folder: "ad-banners" });
+      const uploaded = await uploadImageViaApi(file, {
+        folder: "ad-banners",
+        onProgress: (percent) => setUploadProgress(percent),
+      });
       if (!uploaded.ok) {
         setBanner({ type: "error", text: uploaded.error });
         return;
@@ -158,6 +163,7 @@ export function AdvertisementsManager({
       setBannerImageUrl(uploaded.url);
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   }
 
@@ -384,7 +390,7 @@ export function AdvertisementsManager({
                 Banner Image URL *
               </label>
               <label className="cursor-pointer text-xs font-bold text-[#C8102E] hover:underline">
-                {uploading ? "Uploading..." : "Upload Image"}
+                {uploading ? `Uploading ${uploadProgress}%` : "Upload Image"}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
