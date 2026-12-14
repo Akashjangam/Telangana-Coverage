@@ -1,9 +1,8 @@
-import { Clock } from "lucide-react";
+import { Clock, Eye } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { after } from "next/server";
 import { SectionHeader } from "@/components/home/SectionHeader";
 import {
   ArticleBodyRenderer,
@@ -12,6 +11,7 @@ import {
 import { ArticleCard } from "@/components/news/ArticleCard";
 import { ArticleCopyProtection } from "@/components/news/ArticleCopyProtection";
 import { ArticleReaderControls } from "@/components/news/ArticleReaderControls";
+import { ArticleViewTracker } from "@/components/news/ArticleViewTracker";
 import { AuthorAttributionCard } from "@/components/news/AuthorAttributionCard";
 import { TrendingWidget } from "@/components/news/TrendingWidget";
 import { AdSlot } from "@/components/shared/AdSlot";
@@ -25,7 +25,6 @@ import {
   getArticleBySlug,
   getHomepageData,
   getTrendingArticles,
-  incrementArticleViews,
 } from "@/data/articles";
 import { getPublicSiteSettings } from "@/data/site-settings";
 import { isValidLocale } from "@/i18n/config";
@@ -45,6 +44,7 @@ import {
   resolvePublicSiteUrl,
 } from "@/lib/utils/og-image";
 import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
+import { formatViewsLabel } from "@/lib/utils/views";
 import {
   buildSocialShareDescription,
   stripArticleFormatting,
@@ -158,9 +158,6 @@ export default async function ArticleDetailPage({
     relatedArticles,
     districtArticles,
   } = detail;
-
-  // Schedule view count increment after response so SSR/ISR is never blocked
-  after(() => incrementArticleViews(article.id));
 
   const categoryName = article.category.name_te;
   const districtName = article.district ? article.district.name_te : null;
@@ -314,6 +311,7 @@ export default async function ArticleDetailPage({
         ]}
       />
       <JsonLdScript data={newsArticleJsonLd} />
+      <ArticleViewTracker articleId={article.id} />
 
       {/* Breadcrumb */}
       <nav
@@ -393,6 +391,11 @@ export default async function ArticleDetailPage({
             <span className="inline-flex items-center gap-1 font-medium text-tc-ink-muted">
               <Clock className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
               <span>{readingMinutes} min read</span>
+            </span>
+            <span>•</span>
+            <span className="inline-flex items-center gap-1 font-medium text-tc-ink-muted tabular-nums">
+              <Eye className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+              <span>{formatViewsLabel(article.viewCount)}</span>
             </span>
           </div>
 

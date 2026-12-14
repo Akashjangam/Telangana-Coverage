@@ -1,9 +1,11 @@
+import { Eye } from "lucide-react";
 import Link from "next/link";
 import type { PublishedArticle } from "@/data/articles";
 import { ResponsiveNewsImage } from "@/components/shared/ResponsiveNewsImage";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
+import { formatViewsLabel } from "@/lib/utils/views";
 import {
   getCloudinaryVideoPosterUrl,
   isFallbackLogoUrl,
@@ -132,6 +134,11 @@ export function TrendingWidget({
                   <time dateTime={article.publishedAt} className="text-zinc-500">
                     {timestamp}
                   </time>
+                  <span className="text-zinc-400">•</span>
+                  <span className="inline-flex items-center gap-1 tabular-nums text-zinc-500">
+                    <Eye className="h-3 w-3" aria-hidden="true" />
+                    <span>{formatViewsLabel(article.viewCount)}</span>
+                  </span>
                 </div>
               </div>
             </li>

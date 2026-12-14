@@ -52,9 +52,9 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
     siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
 
   return (
-    <header className="w-full max-w-full bg-white">
+    <>
       {/* Top Utility Bar (#121212 Neutral Charcoal) */}
-      <div className="bg-[#121212] text-white text-[11px]">
+      <div className="w-full max-w-full bg-[#121212] text-white text-[11px]">
         <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-2 px-4 py-1.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 text-zinc-300">
             <span className="truncate font-medium">{istDate}</span>
@@ -85,8 +85,8 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
         </div>
       </div>
 
-      {/* Left-Aligned Broadsheet Masthead Row */}
-      <div className="border-b border-zinc-200 bg-white">
+      {/* Left-Aligned Broadsheet Masthead Row (sticky mobile header bar; scrolls away on desktop) */}
+      <header className="sticky top-0 z-40 w-full max-w-full border-b border-zinc-200 bg-white shadow-sm md:static md:shadow-none">
         <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-6 lg:px-8">
           {/* Left: Brand Logo */}
           <Link
@@ -147,13 +147,13 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Crisp White Sticky Category Bar with Crimson Underline Active Tab */}
       <HeaderCategoryNav locale={locale} categories={drawerCategories} />
 
       {/* Compact 33-District Selector Strip */}
       <DistrictBar locale={locale} districts={resolvedDistricts} />
-    </header>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { Eye } from "lucide-react";
 import Link from "next/link";
 import type { PublishedArticle } from "@/data/articles";
 import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
@@ -6,6 +7,7 @@ import { ShareButtons } from "@/components/shared/ShareButtons";
 import { resolveArticleByline } from "@/lib/utils/author";
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeIstTime } from "@/lib/utils/date";
+import { formatViewCount, formatViewsLabel } from "@/lib/utils/views";
 import {
   getCloudinaryVideoPosterUrl,
   isFallbackLogoUrl,
@@ -138,6 +140,11 @@ export function ArticleCard({
               <time dateTime={article.publishedAt} className="shrink-0">
                 {timestamp}
               </time>
+              <span>•</span>
+              <span className="inline-flex shrink-0 items-center gap-1 tabular-nums text-zinc-500">
+                <Eye className="h-3 w-3" aria-hidden="true" />
+                <span>{formatViewsLabel(article.viewCount)}</span>
+              </span>
             </div>
             {shouldShowShare && (
               <ShareButtons
@@ -207,10 +214,15 @@ export function ArticleCard({
               {article.title}
             </Link>
           </h3>
-          <div className="mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
             <time dateTime={article.publishedAt} className="shrink-0">
               {timestamp}
             </time>
+            <span>•</span>
+            <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+              <Eye className="h-3 w-3" aria-hidden="true" />
+              <span>{formatViewsLabel(article.viewCount)}</span>
+            </span>
           </div>
         </div>
       </article>
@@ -292,16 +304,25 @@ export function ArticleCard({
             </time>
           </div>
 
-          <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
-            <AuthorAvatar
-              name={reporterName}
-              avatarUrl={byline.avatarUrl}
-              initials={byline.initials}
-              size="xs"
-              className="h-4 w-4 text-[8px]"
-            />
-            <span className="truncate font-medium text-tc-ink-muted">
-              {reporterName}
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <AuthorAvatar
+                name={reporterName}
+                avatarUrl={byline.avatarUrl}
+                initials={byline.initials}
+                size="xs"
+                className="h-4 w-4 text-[8px]"
+              />
+              <span className="truncate font-medium text-tc-ink-muted">
+                {reporterName}
+              </span>
+            </div>
+            <span
+              className="inline-flex shrink-0 items-center gap-1 tabular-nums text-zinc-500"
+              title={formatViewsLabel(article.viewCount)}
+            >
+              <Eye className="h-3 w-3" aria-hidden="true" />
+              <span>{formatViewCount(article.viewCount)}</span>
             </span>
           </div>
         </div>
@@ -398,6 +419,11 @@ export function ArticleCard({
             <time dateTime={article.publishedAt} className="shrink-0">
               {timestamp}
             </time>
+            <span>•</span>
+            <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+              <Eye className="h-3 w-3" aria-hidden="true" />
+              <span>{formatViewsLabel(article.viewCount)}</span>
+            </span>
           </div>
           {shouldShowShare && (
             <ShareButtons

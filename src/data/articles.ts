@@ -862,13 +862,16 @@ export const getArticleBySlug = cache(async (locale: Locale, slug: string) =>
   fetchArticleBySlugCached(locale, slug)
 );
 
-export async function incrementArticleViews(articleId: string): Promise<void> {
+export async function incrementArticleViews(articleId: string): Promise<boolean> {
   try {
-    const supabase = createPublicClient();
-    await supabase.rpc("increment_article_views", {
+    const supabase = isServiceRoleConfigured()
+      ? createAdminClient()
+      : createPublicClient();
+    const { error } = await supabase.rpc("increment_article_views", {
       p_article_id: articleId,
     });
+    return !error;
   } catch {
-    // Non-blocking view counter increment
+    return false;
   }
 }
