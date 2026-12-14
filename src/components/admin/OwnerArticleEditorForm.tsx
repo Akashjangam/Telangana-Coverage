@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
+import { RichArticleEditor } from "@/components/editor/RichArticleEditor";
 import { saveOwnerArticleAction } from "@/lib/admin/actions";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import { cn } from "@/lib/utils/cn";
@@ -318,15 +319,28 @@ export function OwnerArticleEditorForm({
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#121212]">
+          <label
+            htmlFor={`owner-${lang}-content`}
+            className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
+          >
             {isTelugu ? "పూర్తి వార్త (Full Article Content) *" : "Full Article Content *"}
           </label>
-          <textarea
+          <RichArticleEditor
+            id={`owner-${lang}-content`}
+            name={`${lang}_content`}
             lang={lang}
-            rows={10}
+            rows={12}
             value={draft.content}
-            onChange={(e) => setDraft({ ...draft, content: e.target.value })}
-            className={cn(inputClass, "leading-relaxed")}
+            onChange={(nextContent) =>
+              setDraft({ ...draft, content: nextContent })
+            }
+            placeholder={
+              isTelugu
+                ? "పూర్తి వార్తా కథనాన్ని పేరాలు, శీర్షికలు, బుల్లెట్లతో రాయండి..."
+                : "Write the full article with headings, highlights, quotes, and lists..."
+            }
+            previewTitle={draft.title}
+            previewSummary={draft.summary}
           />
         </div>
       </div>

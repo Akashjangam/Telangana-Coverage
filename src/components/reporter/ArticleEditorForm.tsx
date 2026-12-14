@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
+import { RichArticleEditor } from "@/components/editor/RichArticleEditor";
+import { ArticleBodyRenderer } from "@/components/news/ArticleBodyRenderer";
 import {
   EDITORIAL_PRIORITY_OPTIONS,
   getEditorialPriorityMeta,
@@ -336,25 +338,33 @@ export function ArticleEditorForm({
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[#121212]">
+            <label
+              htmlFor={`reporter-${lang}-content`}
+              className="text-xs font-bold uppercase tracking-wider text-[#121212]"
+            >
               {isTelugu ? "పూర్తి వార్త (Full Article Content) *" : "Full Article Content *"}
             </label>
             <span className="text-[11px] tabular-nums text-zinc-500">
               {draft.content.trim().length} chars (min 50)
             </span>
           </div>
-          <textarea
+          <RichArticleEditor
+            id={`reporter-${lang}-content`}
+            name={`${lang}_content`}
             lang={lang}
-            rows={10}
+            rows={12}
             disabled={isReadOnly}
             value={draft.content}
-            onChange={(e) => setDraft({ ...draft, content: e.target.value })}
+            onChange={(nextContent) =>
+              setDraft({ ...draft, content: nextContent })
+            }
             placeholder={
               isTelugu
                 ? "పూర్తి వార్తా నివేదికను పేరాలుగా రాయండి..."
                 : "Write the full verified news dispatch separated by paragraphs..."
             }
-            className={cn(inputClass, "leading-relaxed")}
+            previewTitle={draft.title}
+            previewSummary={draft.summary}
           />
         </div>
       </div>
@@ -942,9 +952,18 @@ export function ArticleEditorForm({
                 </div>
               )}
 
-              <div className="whitespace-pre-line space-y-3 text-sm text-zinc-700">
-                {previewData.content || "(No article content entered yet)"}
-              </div>
+              {previewData.content.trim() ? (
+                <ArticleBodyRenderer
+                  content={previewData.content}
+                  locale={previewLocale}
+                  bodyId="reporter-preview-body"
+                  className="mt-0 text-sm sm:text-base"
+                />
+              ) : (
+                <p className="text-sm text-zinc-500">
+                  (No article content entered yet)
+                </p>
+              )}
             </div>
           </div>
         </div>

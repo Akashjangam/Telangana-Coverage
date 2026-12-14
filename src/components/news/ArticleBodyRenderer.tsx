@@ -7,6 +7,7 @@ type RichBlock =
   | { type: "blockquote"; lines: string[] }
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
+  | { type: "hr" }
   | { type: "paragraph"; text: string };
 
 interface ArticleBodyRendererProps {
@@ -16,6 +17,8 @@ interface ArticleBodyRendererProps {
   inArticleAd?: ReactNode;
   className?: string;
 }
+
+const HORIZONTAL_RULE_REGEX = /^([-*_])\1{2,}$/;
 
 function isSafeLinkHref(raw: string): boolean {
   const trimmed = raw.trim();
@@ -27,12 +30,21 @@ function isSafeLinkHref(raw: string): boolean {
 }
 
 /**
- * Pure React inline tokenizer supporting **bold**, *italic*, and [text](url).
+ * Pure React inline tokenizer supporting **bold**, *italic*, ***bold+italic***,
+ * <u>underline</u>, <mark>highlight</mark>, <strong>, <em>, and [text](url).
  * Never injects raw HTML strings (XSS-safe by construction).
  */
-function renderInlineTokens(text: string, keyPrefix: string): ReactNode[] {
+function renderInlineTokens(
+  text: string,
+  keyPrefix: string,
+  depth = 0
+): ReactNode[] {
+  if (depth >= 4 || !text) {
+    return [text];
+  }
+
   const tokenRegex =
-    /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*)/g;
+    /(\[[^\]]+\]\([^)]+\)|<u>[\s\S]+?<\/u>|<mark>[\s\S]+?<\/mark>|<strong>[\s\S]+?<\/strong>|<em>[\s\S]+?<\/em>|\*\*\*[^\n]+?\*\*\*|\*\*[^\n]+?\*\*|\*[^\s*\n](?:[^*\n]*[^\s*\n])?\*)/gi;
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -72,16 +84,61 @@ function renderInlineTokens(text: string, keyPrefix: string): ReactNode[] {
       } else {
         nodes.push(token);
       }
-    } else if (token.startsWith("**") && token.endsWith("**")) {
+    } else if (/^<u>[\s\S]+<\/u>$/i.test(token)) {
+      const inner = token.slice(3, -4);
+      nodes.push(
+        <u
+          key={tokenKey}
+          className="underline decoration-tc-black/70 decoration-[1.5px] underline-offset-2"
+        >
+          {renderInlineTokens(inner, tokenKey, depth + 1)}
+        </u>
+      );
+    } else if (/^<mark>[\s\S]+<\/mark>$/i.test(token)) {
+      const inner = token.slice(6, -7);
+      nodes.push(
+        <mark
+          key={tokenKey}
+          className="rounded-sm bg-amber-200/80 px-1 py-0.5 text-tc-black"
+        >
+          {renderInlineTokens(inner, tokenKey, depth + 1)}
+        </mark>
+      );
+    } else if (/^<strong>[\s\S]+<\/strong>$/i.test(token)) {
+      const inner = token.slice(8, -9);
       nodes.push(
         <strong key={tokenKey} className="font-bold text-tc-black">
-          {token.slice(2, -2)}
+          {renderInlineTokens(inner, tokenKey, depth + 1)}
         </strong>
       );
-    } else if (token.startsWith("*") && token.endsWith("*")) {
+    } else if (/^<em>[\s\S]+<\/em>$/i.test(token)) {
+      const inner = token.slice(4, -5);
       nodes.push(
         <em key={tokenKey} className="italic">
-          {token.slice(1, -1)}
+          {renderInlineTokens(inner, tokenKey, depth + 1)}
+        </em>
+      );
+    } else if (token.startsWith("***") && token.endsWith("***") && token.length > 6) {
+      const inner = token.slice(3, -3);
+      nodes.push(
+        <strong key={tokenKey} className="font-bold text-tc-black">
+          <em className="italic">
+            {renderInlineTokens(inner, tokenKey, depth + 1)}
+          </em>
+        </strong>
+      );
+    } else if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
+      const inner = token.slice(2, -2);
+      nodes.push(
+        <strong key={tokenKey} className="font-bold text-tc-black">
+          {renderInlineTokens(inner, tokenKey, depth + 1)}
+        </strong>
+      );
+    } else if (token.startsWith("*") && token.endsWith("*") && token.length > 2) {
+      const inner = token.slice(1, -1);
+      nodes.push(
+        <em key={tokenKey} className="italic">
+          {renderInlineTokens(inner, tokenKey, depth + 1)}
         </em>
       );
     } else {
@@ -107,6 +164,12 @@ function parseRichBlocks(rawContent: string): RichBlock[] {
     const trimmed = lines[i].trim();
 
     if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    if (HORIZONTAL_RULE_REGEX.test(trimmed)) {
+      blocks.push({ type: "hr" });
       i += 1;
       continue;
     }
@@ -161,6 +224,7 @@ function parseRichBlocks(rawContent: string): RichBlock[] {
       const lineTrimmed = lines[i].trim();
       if (
         !lineTrimmed ||
+        HORIZONTAL_RULE_REGEX.test(lineTrimmed) ||
         lineTrimmed.startsWith("# ") ||
         lineTrimmed.startsWith("## ") ||
         lineTrimmed.startsWith("### ") ||
@@ -211,7 +275,9 @@ export function ArticleBodyRenderer({
         const key = `block-${idx}`;
         let node: ReactNode = null;
 
-        if (block.type === "heading") {
+        if (block.type === "hr") {
+          node = <hr className="my-5 border-t-2 border-tc-border" />;
+        } else if (block.type === "heading") {
           node =
             block.level === 2 ? (
               <h2 className="pt-2 text-xl font-extrabold leading-snug text-tc-black sm:text-2xl">

@@ -9,6 +9,7 @@ export function estimateReadingTimeMinutes(
   locale: Locale
 ): number {
   const plainText = content
+    .replace(/<\/?(?:u|mark|strong|em)>/gi, "")
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
     .replace(/[#>*_`~-]/g, " ")
     .trim();

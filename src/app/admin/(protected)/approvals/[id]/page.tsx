@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApprovalReviewPanel } from "@/components/admin/ApprovalReviewPanel";
+import { ArticleBodyRenderer } from "@/components/news/ArticleBodyRenderer";
 import { getAdminApprovalDetail } from "@/lib/admin/queries";
 import { requireOwner } from "@/lib/auth/guards";
 import { STATUS_BADGE_STYLES } from "@/lib/reporter/queries";
@@ -181,9 +182,12 @@ export default async function AdminApprovalReviewPage({
                   {detail.te.summary}
                 </div>
               )}
-              <div className="whitespace-pre-line text-sm text-zinc-700">
-                {detail.te.content}
-              </div>
+              <ArticleBodyRenderer
+                content={detail.te.content}
+                locale="te"
+                bodyId="approval-review-te-body"
+                className="mt-2 text-sm"
+              />
             </>
           ) : (
             <p className="text-sm font-medium text-[#C8102E]">
@@ -216,9 +220,12 @@ export default async function AdminApprovalReviewPage({
                   {detail.en.summary}
                 </div>
               )}
-              <div className="whitespace-pre-line text-sm text-zinc-700">
-                {detail.en.content}
-              </div>
+              <ArticleBodyRenderer
+                content={detail.en.content}
+                locale="en"
+                bodyId="approval-review-en-body"
+                className="mt-2 text-sm"
+              />
             </>
           ) : (
             <p className="text-sm font-medium text-[#C8102E]">
