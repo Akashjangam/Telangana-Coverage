@@ -524,9 +524,8 @@ export default async function ArticleDetailPage({
                 Follow Telangana Coverage on WhatsApp for instant district alerts
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#16A34A] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide text-white transition-colors group-hover:bg-[#15803D]">
-              <span>Join WhatsApp</span>
-              <span aria-hidden="true">→</span>
+            <span className="inline-flex shrink-0 items-center rounded bg-[#16A34A] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide text-white transition-colors group-hover:bg-[#15803D]">
+              Join WhatsApp
             </span>
           </a>
 
@@ -538,7 +537,7 @@ export default async function ArticleDetailPage({
                   <SectionHeader
                     title={`MORE ${article.district.name_en.toUpperCase()} DISTRICT NEWS`}
                     href={`/${locale}/districts/${article.district.slug}`}
-                    viewAllLabel="VIEW ALL →"
+                    viewAllLabel="VIEW ALL"
                   />
                   <div className="space-y-2.5">
                     {districtArticles.map((item) => (
@@ -557,7 +556,7 @@ export default async function ArticleDetailPage({
                   <SectionHeader
                     title="MORE LATEST NEWS"
                     href={`/${locale}/news`}
-                    viewAllLabel="VIEW ALL →"
+                    viewAllLabel="VIEW ALL"
                   />
                   <div className="space-y-2.5">
                     {moreLatestNews.map((item) => (
@@ -585,7 +584,7 @@ export default async function ArticleDetailPage({
               <SectionHeader
                 title="RELATED NEWS"
                 href={`/${locale}/categories/${article.category.slug}`}
-                viewAllLabel="VIEW ALL →"
+                viewAllLabel="VIEW ALL"
                 className="mb-2"
               />
               <div>
@@ -605,7 +604,7 @@ export default async function ArticleDetailPage({
               <SectionHeader
                 title={`MORE FROM ${article.district.name_en.toUpperCase()}`}
                 href={`/${locale}/districts/${article.district.slug}`}
-                viewAllLabel="VIEW ALL →"
+                viewAllLabel="VIEW ALL"
                 className="mb-2"
               />
               <div>

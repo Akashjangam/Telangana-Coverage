@@ -132,7 +132,7 @@ export default async function ContactPage({
                 href={`/${locale}/editorial-policy`}
                 className="text-tc-red hover:underline"
               >
-                Editorial Policy →
+                Editorial Policy
               </Link>
               {whatsappUrl && (
                 <a
@@ -141,7 +141,7 @@ export default async function ContactPage({
                   rel="noopener noreferrer"
                   className="text-emerald-700 hover:underline"
                 >
-                  WhatsApp →
+                  WhatsApp
                 </a>
               )}
             </div>

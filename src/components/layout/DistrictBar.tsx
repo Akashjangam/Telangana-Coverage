@@ -45,7 +45,7 @@ export async function DistrictBar({ locale, districts: initialDistricts }: Distr
           href={`/${locale}/districts`}
           className="hidden shrink-0 text-[11px] font-bold text-[#C8102E] hover:underline sm:inline-block"
         >
-          All →
+          All
         </Link>
       </div>
     </div>

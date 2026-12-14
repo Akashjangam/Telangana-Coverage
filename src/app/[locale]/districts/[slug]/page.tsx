@@ -213,7 +213,7 @@ export default async function DistrictDetailPage({
                 href={`/${locale}/districts`}
                 className="text-xs font-semibold text-tc-red hover:underline"
               >
-                VIEW ALL →
+                VIEW ALL
               </Link>
             </div>
             <ul className="mt-3 grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto pr-1 text-xs">

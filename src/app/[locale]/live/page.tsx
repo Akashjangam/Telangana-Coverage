@@ -96,7 +96,7 @@ export default async function LiveTvPage({
             href={`/${locale}/videos`}
             className="inline-flex min-h-[40px] items-center rounded border border-tc-border bg-tc-surface px-4 py-2 text-xs font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red sm:text-sm"
           >
-            All Videos →
+            All Videos
           </Link>
         </div>
       </div>
@@ -183,7 +183,7 @@ export default async function LiveTvPage({
                           href={`/${locale}/videos`}
                           className="mt-1 inline-block text-xs font-semibold text-tc-red hover:underline"
                         >
-                          Watch in gallery →
+                          Watch in gallery
                         </Link>
                       )}
                     </li>

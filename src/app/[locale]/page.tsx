@@ -168,7 +168,7 @@ export default async function HomePage({
             <SectionHeader
               title="LATEST"
               href={`/${locale}/news`}
-              viewAllLabel="VIEW ALL →"
+              viewAllLabel="VIEW ALL"
             />
             {latestGridStories.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
@@ -195,7 +195,7 @@ export default async function HomePage({
             <SectionHeader
               title="TELANGANA STATE NEWS"
               href={`/${locale}/categories/telangana`}
-              viewAllLabel="VIEW ALL →"
+              viewAllLabel="VIEW ALL"
             />
             {telanganaLead ? (
               <div className="space-y-3">
@@ -224,7 +224,7 @@ export default async function HomePage({
             <SectionHeader
               title="LATEST VIDEO NEWS"
               href={`/${locale}/videos`}
-              viewAllLabel="VIEW ALL →"
+              viewAllLabel="VIEW ALL"
             />
 
             {videos.length > 0 ? (
@@ -366,7 +366,7 @@ export default async function HomePage({
             <SectionHeader
               title="33 DISTRICTS NEWS"
               href={`/${locale}/districts`}
-              viewAllLabel="VIEW ALL →"
+              viewAllLabel="VIEW ALL"
               className="mb-3"
             />
 
@@ -402,7 +402,7 @@ export default async function HomePage({
                   <SectionHeader
                     title={label.en.toUpperCase()}
                     href={`/${locale}/categories/${catSlug}`}
-                    viewAllLabel="VIEW ALL →"
+                    viewAllLabel="VIEW ALL"
                     className="mb-2"
                   />
                   <div>

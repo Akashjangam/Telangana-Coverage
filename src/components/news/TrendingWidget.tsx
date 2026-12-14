@@ -54,7 +54,7 @@ export function TrendingWidget({
           prefetch={true}
           className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-zinc-200 transition-colors hover:text-white hover:underline"
         >
-          VIEW ALL →
+          VIEW ALL
         </Link>
       </div>
 

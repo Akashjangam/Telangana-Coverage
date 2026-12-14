@@ -118,19 +118,14 @@ export default async function AdminDashboardPage() {
             <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-600">
               {card.label}
             </p>
-            <div className="mt-3 flex items-baseline justify-between gap-2">
-              <p
-                className={cn(
-                  "text-2xl font-extrabold tabular-nums tracking-tight",
-                  card.accent ? "text-[#C8102E]" : "text-[#121212]"
-                )}
-              >
-                {card.value}
-              </p>
-              <span className="text-[11px] font-semibold text-zinc-400 transition-colors group-hover:text-[#C8102E]">
-                →
-              </span>
-            </div>
+            <p
+              className={cn(
+                "mt-3 text-2xl font-extrabold tabular-nums tracking-tight",
+                card.accent ? "text-[#C8102E]" : "text-[#121212]"
+              )}
+            >
+              {card.value}
+            </p>
           </Link>
         ))}
       </div>
@@ -146,7 +141,7 @@ export default async function AdminDashboardPage() {
               href="/admin/approvals"
               className="shrink-0 text-xs font-bold text-[#C8102E] hover:underline"
             >
-              Open full queue →
+              Open full queue
             </Link>
           </div>
 
@@ -219,7 +214,7 @@ export default async function AdminDashboardPage() {
               href="/admin/audit-logs"
               className="shrink-0 text-xs font-bold text-[#C8102E] hover:underline"
             >
-              All logs →
+              All logs
             </Link>
           </div>
 

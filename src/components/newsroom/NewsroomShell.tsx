@@ -119,7 +119,7 @@ export function NewsroomShell({
               href="/te"
               className="inline-flex min-h-[36px] items-center rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition-colors hover:border-[#C8102E] hover:text-white"
             >
-              View Live Site ↗
+              View Live Site
             </Link>
 
             <form action={signOutAction}>

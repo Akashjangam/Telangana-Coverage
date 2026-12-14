@@ -139,7 +139,7 @@ export default async function ReporterArticlesPage({
                             target="_blank"
                             className="text-xs font-bold text-[#121212] hover:text-[#C8102E] hover:underline"
                           >
-                            View Public ↗
+                            View Public
                           </Link>
                         )}
                       </td>

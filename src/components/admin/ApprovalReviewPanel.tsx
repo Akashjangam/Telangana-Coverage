@@ -383,7 +383,7 @@ export function ApprovalReviewPanel({
             <span>
               {isPending && activeAction === "publish"
                 ? "Publishing..."
-                : "Publish Now →"}
+                : "Publish Now"}
             </span>
           </button>
         )}

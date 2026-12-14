@@ -113,7 +113,7 @@ export default async function EditorialPolicyPage({
             href={`/${locale}/contact`}
             className="inline-block rounded bg-tc-red px-4 py-2 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
           >
-            Report a Correction →
+            Report a Correction
           </Link>
         </section>
       </div>

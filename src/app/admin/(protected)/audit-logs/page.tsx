@@ -28,7 +28,7 @@ function renderStatusTransition(metadata: Record<string, unknown>) {
           {prev}
         </span>
       )}
-      {prev && next && <span className="text-zinc-400">→</span>}
+      {prev && next && <span className="text-zinc-400">to</span>}
       {next && (
         <span className="rounded bg-[#C8102E]/10 px-2 py-0.5 text-[#C8102E]">
           {next}

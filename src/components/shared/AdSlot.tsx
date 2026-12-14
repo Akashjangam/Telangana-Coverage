@@ -162,7 +162,7 @@ export async function AdSlot({
             href={`/${locale}/contact`}
             className="inline-flex shrink-0 items-center justify-center rounded border border-[#C8102E]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#C8102E] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
-            Contact Ad Desk →
+            Contact Ad Desk
           </Link>
         </div>
       </aside>

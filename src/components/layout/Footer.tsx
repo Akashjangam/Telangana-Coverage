@@ -120,7 +120,7 @@ export async function Footer({ locale, categories }: FooterProps) {
               href={`/${locale}/contact`}
               className="inline-flex items-center rounded bg-[#C8102E] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-white transition-colors hover:bg-[#9E0B22]"
             >
-              Advertise With Us →
+              Advertise With Us
             </Link>
           </div>
         </div>
@@ -186,7 +186,7 @@ export async function Footer({ locale, categories }: FooterProps) {
               href={`/${locale}/districts`}
               className="inline-flex items-center rounded border border-zinc-700 bg-[#18181B] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-[#C8102E] hover:bg-[#C8102E]"
             >
-              View All 33 Districts →
+              View All 33 Districts
             </Link>
           </div>
         </div>

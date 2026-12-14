@@ -310,7 +310,7 @@ export default function ResetPasswordPage() {
               ← Owner Sign In
             </Link>
             <Link href="/reporter/login" className="font-medium hover:text-[#C8102E]">
-              Reporter Sign In →
+              Reporter Sign In
             </Link>
           </div>
         </div>

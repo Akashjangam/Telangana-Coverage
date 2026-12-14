@@ -365,7 +365,7 @@ export function SiteSettingsForm({ initialSettings }: SiteSettingsFormProps) {
                 rel="noopener noreferrer"
                 className="text-xs font-bold text-[#15803D] hover:underline"
               >
-                Open Channel ↗
+                Open Channel
               </a>
             </div>
             <input

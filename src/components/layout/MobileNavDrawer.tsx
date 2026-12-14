@@ -201,7 +201,7 @@ export function MobileNavDrawer({
                     onClick={closeDrawer}
                     className="col-span-2 rounded-md border border-tc-border bg-tc-surface px-3 py-2 text-center text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
                   >
-                    All 33 Telangana Districts →
+                    All 33 Telangana Districts
                   </Link>
                 </nav>
               </div>
@@ -242,7 +242,7 @@ export function MobileNavDrawer({
                     onClick={closeDrawer}
                     className="text-xs font-bold text-tc-red hover:underline"
                   >
-                    All 33 →
+                    All 33
                   </Link>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
