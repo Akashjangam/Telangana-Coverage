@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 
-export type CloudinaryResourceType = "image" | "video" | "auto";
+export type CloudinaryResourceType = "image";
 
 export interface CloudinaryUploadResult {
   secureUrl: string;
   publicId: string;
   width: number;
   height: number;
-  resourceType: "image" | "video";
+  resourceType: "image";
 }
 
 export interface CloudinaryClientUploadConfig {
@@ -248,7 +248,7 @@ function requireCloudinaryCredentials() {
  */
 export function createCloudinaryUploadConfig(
   folder: string,
-  resourceType: CloudinaryResourceType = "auto"
+  resourceType: CloudinaryResourceType = "image"
 ): CloudinaryClientUploadConfig {
   const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
   const timestamp = Math.floor(Date.now() / 1000);
@@ -271,15 +271,10 @@ const MIME_TO_EXTENSION: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/gif": "gif",
-  "image/avif": "avif",
-  "video/mp4": "mp4",
-  "video/webm": "webm",
-  "video/quicktime": "mov",
-  "video/x-m4v": "m4v",
 };
 
 /**
- * Upload an image or video Buffer to Cloudinary via direct HTTPS multipart POST
+ * Upload an image Buffer to Cloudinary via direct HTTPS multipart POST
  * using signed credentials parsed from `CLOUDINARY_URL`.
  */
 export async function uploadMediaBufferToCloudinary(
@@ -294,11 +289,15 @@ export async function uploadMediaBufferToCloudinary(
   const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
 
   const normalizedMime = options.mimeType?.trim().toLowerCase() || "image/jpeg";
-  const isVideo =
-    options.resourceType === "video" || normalizedMime.startsWith("video/");
-  const endpointResource: "image" | "video" = isVideo ? "video" : "image";
-  const extension =
-    MIME_TO_EXTENSION[normalizedMime] ?? (isVideo ? "mp4" : "jpg");
+  if (!(normalizedMime in MIME_TO_EXTENSION)) {
+    const err = new Error(
+      "Only image files (JPEG, PNG, WebP, GIF) are supported for upload. Videos must be added via YouTube URL."
+    ) as Error & { http_code?: number };
+    err.http_code = 400;
+    throw err;
+  }
+
+  const extension = MIME_TO_EXTENSION[normalizedMime] ?? "jpg";
 
   const formData = new FormData();
   const blob = new Blob([new Uint8Array(buffer)], {
@@ -326,7 +325,7 @@ export async function uploadMediaBufferToCloudinary(
   formData.append("signature", signature);
 
   const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${endpointResource}/upload`,
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
     {
       method: "POST",
       body: formData,
@@ -362,8 +361,7 @@ export async function uploadMediaBufferToCloudinary(
     publicId: parsed.public_id,
     width: typeof parsed.width === "number" ? parsed.width : 0,
     height: typeof parsed.height === "number" ? parsed.height : 0,
-    resourceType:
-      parsed.resource_type === "video" || isVideo ? "video" : "image",
+    resourceType: "image",
   };
 }
 

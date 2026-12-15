@@ -65,7 +65,7 @@ export function MediaLibraryManager({
 
       setBanner({
         type: "success",
-        text: `Uploaded ${uploadedCount} media asset(s).`,
+        text: `Uploaded ${uploadedCount} image asset(s).`,
       });
       router.refresh();
     } finally {
@@ -130,11 +130,11 @@ export function MediaLibraryManager({
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           )}
           <span>
-            {uploading ? `Uploading ${uploadProgress}%` : "+ Upload Image / Video"}
+            {uploading ? `Uploading ${uploadProgress}%` : "+ Upload Image"}
           </span>
           <input
             type="file"
-            accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
             disabled={uploading}
             onChange={handleUpload}

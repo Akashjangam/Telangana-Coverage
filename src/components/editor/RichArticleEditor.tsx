@@ -1359,11 +1359,46 @@ export function RichArticleEditor({
   function handleInsertUrl() {
     const cleanUrl = mediaUrlInput.trim();
     if (!cleanUrl) {
-      setMediaError("Please enter an image, video, or YouTube URL.");
+      setMediaError("Please enter an image URL or a YouTube URL.");
       return;
     }
 
     const youtubeEmbed = getYouTubeEmbedUrl(cleanUrl);
+    const isValidYouTubeHttpUrl =
+      /^https?:\/\//i.test(cleanUrl) && Boolean(youtubeEmbed);
+
+    if (urlKind === "video") {
+      if (!isValidYouTubeHttpUrl) {
+        setMediaError(
+          "Only YouTube video links are supported. Enter a valid youtube.com or youtu.be URL."
+        );
+        return;
+      }
+
+      insertMediaAtCursor({
+        url: cleanUrl,
+        kind: "video",
+        caption: mediaCaption,
+      });
+      return;
+    }
+
+    if (isValidYouTubeHttpUrl && urlKind === "auto") {
+      insertMediaAtCursor({
+        url: cleanUrl,
+        kind: "video",
+        caption: mediaCaption,
+      });
+      return;
+    }
+
+    if (isVideoMediaUrl(cleanUrl)) {
+      setMediaError(
+        "Direct video file URLs are disabled. Please use a YouTube URL (youtube.com or youtu.be) for videos."
+      );
+      return;
+    }
+
     if (!isSafeInlineMediaUrl(cleanUrl)) {
       setMediaError(
         "URL must start with https://, http://, or a valid relative path (/)."
@@ -1371,16 +1406,16 @@ export function RichArticleEditor({
       return;
     }
 
-    const resolvedKind: "image" | "video" =
-      urlKind === "auto"
-        ? youtubeEmbed || isVideoMediaUrl(cleanUrl)
-          ? "video"
-          : "image"
-        : urlKind;
+    if (urlKind === "image" && youtubeEmbed) {
+      setMediaError(
+        "Switch media type to Auto-detect or YouTube Video to embed a YouTube link."
+      );
+      return;
+    }
 
     insertMediaAtCursor({
       url: cleanUrl,
-      kind: resolvedKind,
+      kind: "image",
       caption: mediaCaption,
     });
   }
@@ -2181,8 +2216,8 @@ export function RichArticleEditor({
                 )}
                 <span>
                   {uploadingMedia
-                    ? `Uploading to Cloudinary & inserting... ${uploadProgress}%`
-                    : "Click to upload Image (max 10 MB) or Video (max 100 MB)"}
+                    ? `Uploading image to Cloudinary & inserting... ${uploadProgress}%`
+                    : "Click to upload Image (max 10 MB — Images only)"}
                 </span>
               </span>
               {uploadingMedia && (
@@ -2194,12 +2229,12 @@ export function RichArticleEditor({
                 </div>
               )}
               <span className="mt-0.5 text-[11px] text-zinc-500">
-                JPG, PNG, WebP, GIF, AVIF or MP4, WebM, MOV — inserted right at
-                your cursor
+                JPG, PNG, WebP, or GIF — inserted right at your cursor (for
+                videos, use Paste URL / YouTube)
               </span>
               <input
                 type="file"
-                accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 disabled={uploadingMedia}
                 onChange={handleDirectMediaUpload}
                 className="hidden"
@@ -2214,7 +2249,11 @@ export function RichArticleEditor({
                   type="url"
                   value={mediaUrlInput}
                   onChange={(e) => setMediaUrlInput(e.target.value)}
-                  placeholder="https://... (Image, MP4/WebM, or YouTube URL)"
+                  placeholder={
+                    urlKind === "video"
+                      ? "https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                      : "https://... (Image URL or YouTube URL)"
+                  }
                   className="rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-[#121212] focus:border-[#C8102E] focus:outline-none sm:col-span-2"
                 />
                 <select
@@ -2224,11 +2263,14 @@ export function RichArticleEditor({
                   className="rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#121212] focus:border-[#C8102E] focus:outline-none"
                 >
                   <option value="auto">Auto-detect type</option>
-                  <option value="image">Image</option>
-                  <option value="video">Video / YouTube</option>
+                  <option value="image">Image URL</option>
+                  <option value="video">YouTube Video</option>
                 </select>
               </div>
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-zinc-500">
+                  Videos must be valid youtube.com or youtu.be links.
+                </span>
                 <button
                   type="button"
                   onClick={handleInsertUrl}

@@ -541,10 +541,10 @@ export function ArticleEditorForm({
             </div>
           </div>
 
-          {/* Featured Media Uploader (Image or Short Video) */}
+          {/* Featured Image Uploader */}
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#121212]">
-              Featured Media (Image max 10 MB / Video max 100 MB)
+              Featured Image (Max 10 MB)
             </label>
 
             {featuredImageUrl ? (
@@ -587,8 +587,8 @@ export function ArticleEditorForm({
                   )}
                   <span>
                     {uploadingFeatured
-                      ? `Uploading featured media... ${featuredProgress}%`
-                      : "Click to upload featured image or video"}
+                      ? `Uploading featured image... ${featuredProgress}%`
+                      : "Click to upload featured image"}
                   </span>
                 </span>
                 {uploadingFeatured && (
@@ -600,11 +600,11 @@ export function ArticleEditorForm({
                   </div>
                 )}
                 <span className="mt-1 text-xs text-zinc-500">
-                  16:9 recommended • JPG, PNG, WebP, GIF, AVIF or MP4, WebM, MOV
+                  16:9 recommended • JPG, PNG, WebP, GIF
                 </span>
                 <input
                   type="file"
-                  accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   disabled={isReadOnly || uploadingFeatured}
                   onChange={handleFeaturedUpload}
                   className="hidden"
@@ -654,7 +654,7 @@ export function ArticleEditorForm({
           <div className="space-y-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#121212]">
-                Additional Gallery Media ({galleryMedia.length})
+                Additional Gallery Images ({galleryMedia.length})
               </label>
               {!isReadOnly && (
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]">
@@ -664,11 +664,11 @@ export function ArticleEditorForm({
                   <span>
                     {uploadingGallery
                       ? `Uploading ${galleryProgress}%`
-                      : "+ Add Gallery Image / Video"}
+                      : "+ Add Gallery Image"}
                   </span>
                   <input
                     type="file"
-                    accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
                     multiple
                     disabled={uploadingGallery}
                     onChange={handleGalleryUpload}

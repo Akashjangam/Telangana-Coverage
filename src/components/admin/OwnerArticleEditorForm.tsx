@@ -452,10 +452,10 @@ export function OwnerArticleEditorForm({
             </label>
           </div>
 
-          {/* Featured Image / Video */}
+          {/* Featured Image */}
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#121212]">
-              Featured Media (Image or Short Video)
+              Featured Image
             </label>
             {featuredImageUrl ? (
               <div className="relative aspect-video w-full overflow-hidden rounded border border-zinc-200 bg-[#F4F4F5]">
@@ -486,7 +486,7 @@ export function OwnerArticleEditorForm({
                     </span>
                     <input
                       type="file"
-                      accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       disabled={uploadingFeatured}
                       onChange={handleFeaturedUpload}
                       className="hidden"
@@ -513,8 +513,8 @@ export function OwnerArticleEditorForm({
                   )}
                   <span>
                     {uploadingFeatured
-                      ? `Uploading featured media... ${featuredProgress}%`
-                      : "Upload Featured Image or Video"}
+                      ? `Uploading featured image... ${featuredProgress}%`
+                      : "Upload Featured Image"}
                   </span>
                 </span>
                 {uploadingFeatured && (
@@ -527,7 +527,7 @@ export function OwnerArticleEditorForm({
                 )}
                 <input
                   type="file"
-                  accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   disabled={uploadingFeatured}
                   onChange={handleFeaturedUpload}
                   className="hidden"
@@ -564,7 +564,7 @@ export function OwnerArticleEditorForm({
           <div className="space-y-3 lg:col-span-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-[#121212]">
-                Gallery Media ({galleryMedia.length})
+                Gallery Images ({galleryMedia.length})
               </span>
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-[#F4F4F5] px-3 py-1.5 text-xs font-bold text-[#121212] transition-colors hover:border-[#C8102E] hover:text-[#C8102E]">
                 {uploadingGallery && (
@@ -573,11 +573,11 @@ export function OwnerArticleEditorForm({
                 <span>
                   {uploadingGallery
                     ? `Uploading ${galleryProgress}%`
-                    : "+ Add Gallery Image / Video"}
+                    : "+ Add Gallery Image"}
                 </span>
                 <input
                   type="file"
-                  accept="image/*,video/mp4,video/webm,video/quicktime,video/x-m4v"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   multiple
                   disabled={uploadingGallery}
                   onChange={handleGalleryUpload}

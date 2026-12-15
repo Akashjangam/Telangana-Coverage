@@ -1,7 +1,6 @@
 import { compressImageFileClient } from "@/lib/cloudinary/client-compress";
 
 export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
-export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
 
 const ALLOWED_IMAGE_MIMES = new Set([
   "image/jpeg",
@@ -9,26 +8,9 @@ const ALLOWED_IMAGE_MIMES = new Set([
   "image/png",
   "image/webp",
   "image/gif",
-  "image/avif",
 ]);
 
-const ALLOWED_VIDEO_MIMES = new Set([
-  "video/mp4",
-  "video/webm",
-  "video/quicktime",
-  "video/x-m4v",
-]);
-
-const ALLOWED_IMAGE_EXTENSIONS = new Set([
-  "jpg",
-  "jpeg",
-  "png",
-  "webp",
-  "gif",
-  "avif",
-]);
-
-const ALLOWED_VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v"]);
+const ALLOWED_IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
 
 const EXTENSION_TO_MIME: Record<string, string> = {
   jpg: "image/jpeg",
@@ -36,12 +18,10 @@ const EXTENSION_TO_MIME: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
   gif: "image/gif",
-  avif: "image/avif",
-  mp4: "video/mp4",
-  webm: "video/webm",
-  mov: "video/quicktime",
-  m4v: "video/x-m4v",
 };
+
+const IMAGES_ONLY_CLIENT_ERROR =
+  "Only JPG, PNG, WebP, and GIF images are supported for upload. Videos must be added via YouTube URL.";
 
 export type UploadClientResult =
   | {
@@ -49,7 +29,7 @@ export type UploadClientResult =
       url: string;
       mediaId: string | null;
       publicId: string;
-      resourceType: "image" | "video";
+      resourceType: "image";
       mimeType: string;
     }
   | {
@@ -57,17 +37,10 @@ export type UploadClientResult =
       error: string;
     };
 
-function detectIsVideoFile(file: File): boolean {
-  const mime = file.type.toLowerCase();
-  if (mime.startsWith("video/")) return true;
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return ALLOWED_VIDEO_EXTENSIONS.has(extension);
-}
-
 function resolveClientMimeType(file: File): string {
   const raw = file.type.trim().toLowerCase();
   if (raw === "image/jpg") return "image/jpeg";
-  if (ALLOWED_IMAGE_MIMES.has(raw) || ALLOWED_VIDEO_MIMES.has(raw)) {
+  if (ALLOWED_IMAGE_MIMES.has(raw)) {
     return raw;
   }
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -76,33 +49,18 @@ function resolveClientMimeType(file: File): string {
 
 export function validateClientMediaFile(
   file: File,
-  options?: { allowVideo?: boolean }
+  _options?: { allowVideo?: boolean }
 ): string | null {
-  const allowVideo = options?.allowVideo ?? true;
+  void _options;
 
   if (file.size <= 0) {
-    return "Selected media file is empty.";
+    return "Selected image file is empty.";
   }
 
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const isVideo = detectIsVideoFile(file);
 
-  if (isVideo && !allowVideo) {
-    return "Only JPG, PNG, WebP, GIF, or AVIF images are supported here.";
-  }
-
-  if (isVideo) {
-    if (file.size > MAX_VIDEO_UPLOAD_BYTES) {
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-      return `Video is too large (${sizeMb} MB). Maximum allowed size is 100 MB.`;
-    }
-    if (!ALLOWED_VIDEO_EXTENSIONS.has(extension)) {
-      return "Only MP4, WebM, and MOV videos are supported.";
-    }
-    if (file.type && !ALLOWED_VIDEO_MIMES.has(file.type.toLowerCase())) {
-      return "Unsupported video format. Please choose an MP4, WebM, or MOV file.";
-    }
-    return null;
+  if (file.type.toLowerCase().startsWith("video/") || !ALLOWED_IMAGE_EXTENSIONS.has(extension)) {
+    return IMAGES_ONLY_CLIENT_ERROR;
   }
 
   if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
@@ -110,21 +68,15 @@ export function validateClientMediaFile(
     return `Image is too large (${sizeMb} MB). Maximum allowed size is 10 MB.`;
   }
 
-  if (!ALLOWED_IMAGE_EXTENSIONS.has(extension)) {
-    return allowVideo
-      ? "Only JPG, PNG, WebP, GIF, AVIF images or MP4, WebM, MOV videos are supported."
-      : "Only JPG, PNG, WebP, GIF, and AVIF images are supported.";
-  }
-
   if (file.type && !ALLOWED_IMAGE_MIMES.has(file.type.toLowerCase())) {
-    return "Unsupported image format. Please choose a JPEG, PNG, WebP, GIF, or AVIF file.";
+    return IMAGES_ONLY_CLIENT_ERROR;
   }
 
   return null;
 }
 
 export function validateClientImageFile(file: File): string | null {
-  return validateClientMediaFile(file, { allowVideo: false });
+  return validateClientMediaFile(file);
 }
 
 async function readParsedResponse(response: Response): Promise<{
@@ -206,8 +158,7 @@ async function tryDirectCloudinaryUpload(
   folder?: "news-media" | "ad-banners" | "avatars",
   onProgress?: (percent: number) => void
 ): Promise<DirectUploadOutcome> {
-  const isVideo = detectIsVideoFile(file);
-  const resourceType: "image" | "video" = isVideo ? "video" : "image";
+  const resourceType = "image" as const;
   const resolvedMime = resolveClientMimeType(file);
 
   onProgress?.(10);
@@ -219,7 +170,7 @@ async function tryDirectCloudinaryUpload(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         folder: folder ?? "news-media",
-        resourceType: "auto",
+        resourceType: "image",
       }),
     });
   } catch {
@@ -268,7 +219,7 @@ async function tryDirectCloudinaryUpload(
   let xhrRes: XhrUploadResult;
   try {
     xhrRes = await postFormDataWithProgress(
-      `https://api.cloudinary.com/v1_1/${encodeURIComponent(sigJson.cloudName)}/auto/upload`,
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(sigJson.cloudName)}/image/upload`,
       cloudForm,
       (fraction) => {
         const pct = Math.min(95, Math.round(18 + fraction * 77));
@@ -358,18 +309,17 @@ export async function uploadMediaViaApi(
     onProgress?: (percent: number) => void;
   }
 ): Promise<UploadClientResult> {
-  const allowVideo = options?.allowVideo ?? options?.folder !== "ad-banners";
-  const validationError = validateClientMediaFile(file, { allowVideo });
+  const validationError = validateClientMediaFile(file);
   if (validationError) {
     return { ok: false, error: validationError };
   }
 
   options?.onProgress?.(2);
 
-  const isVideo = detectIsVideoFile(file);
-  const uploadFile = isVideo
-    ? file
-    : await compressImageFileClient(file, { maxWidth: 1600, quality: 0.82 });
+  const uploadFile = await compressImageFileClient(file, {
+    maxWidth: 1600,
+    quality: 0.82,
+  });
   const resolvedMime = resolveClientMimeType(uploadFile);
 
   options?.onProgress?.(8);
@@ -413,7 +363,7 @@ export async function uploadMediaViaApi(
       url: json.url,
       publicId: typeof json.publicId === "string" ? json.publicId : "",
       mediaId: typeof json.mediaId === "string" ? json.mediaId : null,
-      resourceType: isVideo ? "video" : "image",
+      resourceType: "image",
       mimeType: resolvedMime,
     };
   } catch (err) {

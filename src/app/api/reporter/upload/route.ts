@@ -12,26 +12,12 @@ import { checkRateLimit, getClientIpFromHeaders } from "@/lib/utils/rate-limit";
 import type { Profile } from "@/types/database";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
-const MAX_VIDEO_BYTES = 100 * 1024 * 1024; // 100 MB
 
 const ALLOWED_IMAGE_MIMES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
-  "image/avif",
-]);
-
-const ALLOWED_VIDEO_MIMES = new Set([
-  "video/mp4",
-  "video/webm",
-  "video/quicktime",
-  "video/x-m4v",
-]);
-
-const ALLOWED_MIME_TYPES = new Set([
-  ...ALLOWED_IMAGE_MIMES,
-  ...ALLOWED_VIDEO_MIMES,
 ]);
 
 const EXTENSION_TO_MIME: Record<string, string> = {
@@ -40,12 +26,10 @@ const EXTENSION_TO_MIME: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
   gif: "image/gif",
-  avif: "image/avif",
-  mp4: "video/mp4",
-  webm: "video/webm",
-  mov: "video/quicktime",
-  m4v: "video/x-m4v",
 };
+
+const IMAGES_ONLY_ERROR =
+  "Only image files (JPEG, PNG, WebP, GIF) are supported for upload. Videos must be added via YouTube URL.";
 
 function sanitizeBaseName(originalName: string): {
   baseName: string;
@@ -70,14 +54,14 @@ function sanitizeBaseName(originalName: string): {
 function normalizeMimeType(rawType: string, extension: string): string | null {
   const normalized = rawType.trim().toLowerCase();
   if (normalized === "image/jpg") return "image/jpeg";
-  if (ALLOWED_MIME_TYPES.has(normalized)) return normalized;
+  if (ALLOWED_IMAGE_MIMES.has(normalized)) return normalized;
   if (!normalized && extension in EXTENSION_TO_MIME) {
     return EXTENSION_TO_MIME[extension];
   }
   return null;
 }
 
-function matchesMediaMagicBytes(buffer: Buffer, mimeType: string): boolean {
+function matchesImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
   if (buffer.length < 12) return false;
 
   if (mimeType === "image/jpeg") {
@@ -107,28 +91,6 @@ function matchesMediaMagicBytes(buffer: Buffer, mimeType: string): boolean {
   if (mimeType === "image/gif") {
     const header = buffer.subarray(0, 6).toString("ascii");
     return header === "GIF87a" || header === "GIF89a";
-  }
-
-  if (mimeType === "image/avif") {
-    return buffer.subarray(4, 8).toString("ascii") === "ftyp";
-  }
-
-  if (
-    mimeType === "video/mp4" ||
-    mimeType === "video/quicktime" ||
-    mimeType === "video/x-m4v"
-  ) {
-    const boxType = buffer.subarray(4, 8).toString("ascii");
-    return boxType === "ftyp" || boxType === "moov" || boxType === "mdat";
-  }
-
-  if (mimeType === "video/webm") {
-    return (
-      buffer[0] === 0x1a &&
-      buffer[1] === 0x45 &&
-      buffer[2] === 0xdf &&
-      buffer[3] === 0xa3
-    );
   }
 
   return false;
@@ -219,15 +181,14 @@ export async function POST(request: NextRequest) {
             ? "image/jpeg"
             : body.mimeType.trim().toLowerCase()
           : "";
-      const mimeType = ALLOWED_MIME_TYPES.has(normalizedMimeInput)
-        ? normalizedMimeInput
-        : "image/jpeg";
-      const maxAllowedBytes = ALLOWED_VIDEO_MIMES.has(mimeType)
-        ? MAX_VIDEO_BYTES
-        : MAX_IMAGE_BYTES;
+      if (normalizedMimeInput && !ALLOWED_IMAGE_MIMES.has(normalizedMimeInput)) {
+        return NextResponse.json({ error: IMAGES_ONLY_ERROR }, { status: 400 });
+      }
+
+      const mimeType = normalizedMimeInput || "image/jpeg";
       const sizeBytes =
         typeof body.sizeBytes === "number" && body.sizeBytes > 0
-          ? Math.min(body.sizeBytes, maxAllowedBytes)
+          ? Math.min(body.sizeBytes, MAX_IMAGE_BYTES)
           : null;
       const width =
         typeof body.width === "number" && body.width > 0 ? body.width : null;
@@ -236,10 +197,15 @@ export async function POST(request: NextRequest) {
 
       if (
         !url.startsWith("https://res.cloudinary.com/") ||
+        url.includes("/video/upload/") ||
         !publicId.startsWith("telangana-coverage/")
       ) {
         return NextResponse.json(
-          { error: "Invalid Cloudinary media reference." },
+          {
+            error: url.includes("/video/upload/")
+              ? IMAGES_ONLY_ERROR
+              : "Invalid Cloudinary media reference.",
+          },
           { status: 400 }
         );
       }
@@ -303,10 +269,7 @@ export async function POST(request: NextRequest) {
     const { baseName, extension } = sanitizeBaseName(fileEntry.name);
     if (!(extension in EXTENSION_TO_MIME)) {
       return NextResponse.json(
-        {
-          error:
-            "Invalid file extension. Supported: .jpg, .jpeg, .png, .webp, .gif, .avif, .mp4, .webm, .mov, .m4v.",
-        },
+        { error: IMAGES_ONLY_ERROR },
         { status: 400 }
       );
     }
@@ -314,31 +277,22 @@ export async function POST(request: NextRequest) {
     const resolvedMimeType = normalizeMimeType(fileEntry.type, extension);
     if (!resolvedMimeType) {
       return NextResponse.json(
-        {
-          error:
-            "Unsupported media format. Upload JPEG, PNG, WebP, GIF, AVIF images or MP4, WebM, MOV videos.",
-        },
+        { error: IMAGES_ONLY_ERROR },
         { status: 400 }
       );
     }
 
-    const isVideo = ALLOWED_VIDEO_MIMES.has(resolvedMimeType);
-    const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
-    if (fileEntry.size > maxBytes) {
+    if (fileEntry.size > MAX_IMAGE_BYTES) {
       return NextResponse.json(
-        {
-          error: isVideo
-            ? "Video must be 100 MB or smaller."
-            : "Image must be 10 MB or smaller.",
-        },
+        { error: "Image must be 10 MB or smaller." },
         { status: 400 }
       );
     }
 
     const fileBuffer = Buffer.from(await fileEntry.arrayBuffer());
-    if (!matchesMediaMagicBytes(fileBuffer, resolvedMimeType)) {
+    if (!matchesImageMagicBytes(fileBuffer, resolvedMimeType)) {
       return NextResponse.json(
-        { error: "File content does not match a valid supported image or video." },
+        { error: "File content does not match a valid supported image (JPEG, PNG, WebP, or GIF)." },
         { status: 400 }
       );
     }
@@ -370,7 +324,7 @@ export async function POST(request: NextRequest) {
         folder,
         publicId: `${Date.now()}-${baseName}`,
         mimeType: resolvedMimeType,
-        resourceType: isVideo ? "video" : "image",
+        resourceType: "image",
       });
       publicUrl = uploadResult.secureUrl;
       storagePath = uploadResult.publicId;

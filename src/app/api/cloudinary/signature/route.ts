@@ -78,7 +78,6 @@ export async function POST(request: NextRequest) {
     }
 
     let requestedFolder = "";
-    let resourceType: CloudinaryResourceType = "auto";
     try {
       const body = (await request.json()) as {
         folder?: unknown;
@@ -88,14 +87,20 @@ export async function POST(request: NextRequest) {
         requestedFolder = body.folder;
       }
       if (
-        body?.resourceType === "image" ||
-        body?.resourceType === "video" ||
-        body?.resourceType === "auto"
+        typeof body?.resourceType === "string" &&
+        body.resourceType.trim() !== "" &&
+        body.resourceType.trim().toLowerCase() !== "image"
       ) {
-        resourceType = body.resourceType;
+        return NextResponse.json(
+          {
+            error:
+              "Only image files (JPEG, PNG, WebP, GIF) are supported for upload. Videos must be added via YouTube URL.",
+          },
+          { status: 400 }
+        );
       }
     } catch {
-      // Allow empty JSON body -> default news-media folder & auto resourceType
+      // Allow empty JSON body -> default news-media folder & image resourceType
     }
 
     const folder =
@@ -105,6 +110,7 @@ export async function POST(request: NextRequest) {
           ? `telangana-coverage/avatars/${user.id}`
           : `telangana-coverage/news-media/${user.id}`;
 
+    const resourceType: CloudinaryResourceType = "image";
     const payload = createCloudinaryUploadConfig(folder, resourceType);
     return NextResponse.json(payload);
   } catch (err) {
