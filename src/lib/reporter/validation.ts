@@ -42,7 +42,9 @@ const draftTranslationSchema = z.object({
   summary: z
     .string()
     .trim()
-    .max(600, "Short summary must be 600 characters or fewer."),
+    .max(600, "Short summary must be 600 characters or fewer.")
+    .optional()
+    .default(""),
   content: z.string().trim().max(50000),
 });
 
@@ -59,8 +61,9 @@ const submitTranslationSchema = z.object({
   summary: z
     .string()
     .trim()
-    .min(10, "Short summary must be at least 10 characters.")
-    .max(600, "Short summary must be 600 characters or fewer."),
+    .max(600, "Short summary must be 600 characters or fewer.")
+    .optional()
+    .default(""),
   content: z
     .string()
     .trim()

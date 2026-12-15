@@ -176,11 +176,6 @@ export default async function AdminApprovalReviewPage({
                 {detail.te.subtitle}
               </p>
             )}
-            {detail.te.summary && (
-              <div className="rounded border-l-4 border-[#C8102E] bg-[#F4F4F5] p-3 text-sm font-medium text-[#121212]">
-                {detail.te.summary}
-              </div>
-            )}
             <ArticleBodyRenderer
               content={detail.te.content}
               locale="te"

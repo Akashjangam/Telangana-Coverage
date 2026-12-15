@@ -126,6 +126,56 @@ export function buildWhatsAppNewsShareText({
   return sections.join("\n\n");
 }
 
+function truncateCleanly(text: string, maxLength: number): string {
+  const singleLine = text.replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
+  if (singleLine.length <= maxLength) {
+    return singleLine;
+  }
+
+  const windowText = singleLine.slice(0, maxLength);
+  const minBoundary = Math.floor(maxLength * 0.5);
+
+  // Prefer ending at a complete sentence within the latter half of the window.
+  let bestSentenceEnd = -1;
+  const sentenceRegex = /[.।॥!?](?=\s|$)/g;
+  let match: RegExpExecArray | null;
+  while ((match = sentenceRegex.exec(windowText)) !== null) {
+    if (match.index + 1 >= minBoundary) {
+      bestSentenceEnd = match.index + 1;
+    }
+  }
+  if (bestSentenceEnd !== -1) {
+    return windowText.slice(0, bestSentenceEnd).trimEnd();
+  }
+
+  // Otherwise cut cleanly at a word boundary before appending an ellipsis.
+  const sliceForEllipsis = singleLine.slice(0, maxLength - 1);
+  const lastSpace = sliceForEllipsis.lastIndexOf(" ");
+  if (lastSpace >= Math.floor((maxLength - 1) * 0.5)) {
+    return `${sliceForEllipsis.slice(0, lastSpace).trimEnd()}…`;
+  }
+
+  return `${sliceForEllipsis.trimEnd()}…`;
+}
+
+/**
+ * Auto-derive a concise plain-text article summary from body content or subheadline.
+ */
+export function deriveArticleSummary(
+  content?: string | null,
+  subtitle?: string | null,
+  maxLength = 200
+): string {
+  const candidate =
+    stripArticleFormatting(content) || stripArticleFormatting(subtitle);
+
+  if (!candidate) {
+    return "";
+  }
+
+  return truncateCleanly(candidate, maxLength);
+}
+
 /**
  * Build a plain-text Open Graph description from an article's SEO description, summary, or body.
  */
@@ -144,12 +194,7 @@ export function buildSocialShareDescription(
     return undefined;
   }
 
-  const singleLine = candidate.replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
-  if (singleLine.length <= maxLength) {
-    return singleLine;
-  }
-
-  return `${singleLine.slice(0, maxLength - 1).trimEnd()}…`;
+  return truncateCleanly(candidate, maxLength);
 }
 
 /**

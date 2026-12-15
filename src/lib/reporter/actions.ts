@@ -17,6 +17,7 @@ import {
 } from "@/lib/reporter/validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { deriveArticleSummary } from "@/lib/utils/share";
 import { extractYouTubeId } from "@/lib/utils/youtube";
 import type { ArticleStatus } from "@/types/database";
 
@@ -222,30 +223,35 @@ export async function saveReporterArticleAction(
       data.intent === "submit" ||
       data.te.title ||
       data.te.content ||
+      data.te.subtitle ||
       data.te.summary
     ) {
+      const derivedTeSummary =
+        deriveArticleSummary(data.te.content, data.te.subtitle) || null;
       translationsToUpsert.push({
         article_id: articleId,
         locale: "te",
         slug: `${baseSlug}-te`,
         title: data.te.title || data.en?.title || baseSlug,
         subtitle: data.te.subtitle || null,
-        summary: data.te.summary || null,
+        summary: derivedTeSummary,
         content: data.te.content || "",
       });
     }
 
     if (
       data.en &&
-      (data.en.title || data.en.content || data.en.summary)
+      (data.en.title || data.en.content || data.en.subtitle || data.en.summary)
     ) {
+      const derivedEnSummary =
+        deriveArticleSummary(data.en.content, data.en.subtitle) || null;
       translationsToUpsert.push({
         article_id: articleId,
         locale: "en",
         slug: `${baseSlug}-en`,
         title: data.en.title || data.te.title,
         subtitle: data.en.subtitle || null,
-        summary: data.en.summary || null,
+        summary: derivedEnSummary,
         content: data.en.content || "",
       });
     }

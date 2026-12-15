@@ -47,6 +47,7 @@ import { estimateReadingTimeMinutes } from "@/lib/utils/reading-time";
 import { formatViewsLabel } from "@/lib/utils/views";
 import {
   buildSocialShareDescription,
+  deriveArticleSummary,
   stripArticleFormatting,
 } from "@/lib/utils/share";
 import { getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from "@/lib/utils/youtube";
@@ -214,6 +215,10 @@ export default async function ArticleDetailPage({
     article.summary,
     article.content
   );
+  const shareSummary =
+    article.summary?.trim() ||
+    deriveArticleSummary(article.content, article.subtitle) ||
+    null;
   const authorProfileUrl = article.district
     ? `${siteUrl}/${locale}/districts/${article.district.slug}`
     : `${siteUrl}/${locale}/about`;
@@ -445,7 +450,7 @@ export default async function ArticleDetailPage({
             <ShareButtons
               title={article.title}
               subheadline={article.subtitle}
-              summary={article.summary}
+              summary={shareSummary}
               url={shareUrl}
               whatsappChannelUrl={whatsappChannelUrl}
               locale={locale}
@@ -474,12 +479,6 @@ export default async function ArticleDetailPage({
           )}
 
           <ArticleCopyProtection>
-            {article.summary && (
-              <div className="mt-5 rounded-r-md border-l-4 border-tc-red bg-tc-surface p-3.5 text-sm font-semibold text-tc-black sm:text-base">
-                {article.summary}
-              </div>
-            )}
-
             <ArticleBodyRenderer
               content={article.content}
               locale={locale}
@@ -504,7 +503,7 @@ export default async function ArticleDetailPage({
             <ShareButtons
               title={article.title}
               subheadline={article.subtitle}
-              summary={article.summary}
+              summary={shareSummary}
               url={shareUrl}
               whatsappChannelUrl={whatsappChannelUrl}
               locale={locale}

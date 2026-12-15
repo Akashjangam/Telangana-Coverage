@@ -13,6 +13,7 @@ import { saveOwnerArticleAction } from "@/lib/admin/actions";
 import { formatAdminError } from "@/lib/admin/error-utils";
 import { cn } from "@/lib/utils/cn";
 import { isVideoMediaUrl } from "@/lib/utils/media";
+import { deriveArticleSummary } from "@/lib/utils/share";
 import { uploadMediaViaApi } from "@/lib/utils/upload-client";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 import type { ArticleStatus, Category, District } from "@/types/database";
@@ -59,7 +60,7 @@ interface OwnerArticleEditorFormProps {
 interface LanguageDraft {
   title: string;
   subtitle: string;
-  summary: string;
+  summary?: string;
   content: string;
 }
 
@@ -259,7 +260,10 @@ export function OwnerArticleEditorForm({
           isBreaking,
           isLead,
           isSupporting,
-          te,
+          te: {
+            ...te,
+            summary: deriveArticleSummary(te.content, te.subtitle),
+          },
         });
 
         if (result.status === "error") {
@@ -345,23 +349,6 @@ export function OwnerArticleEditorForm({
 
         <div>
           <label
-            htmlFor="owner-te-summary"
-            className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
-          >
-            సంక్షిప్త సారాంశం (Short Summary) *
-          </label>
-          <textarea
-            id="owner-te-summary"
-            lang="te"
-            rows={2}
-            value={te.summary}
-            onChange={(e) => setTe({ ...te, summary: e.target.value })}
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <label
             htmlFor="owner-te-content"
             className="block text-xs font-bold uppercase tracking-wider text-[#121212]"
           >
@@ -377,7 +364,6 @@ export function OwnerArticleEditorForm({
             onChange={(nextContent) => setTe({ ...te, content: nextContent })}
             placeholder="పూర్తి వార్తా కథనాన్ని పేరాలు, శీర్షికలు, బుల్లెట్లతో రాయండి..."
             previewTitle={te.title}
-            previewSummary={te.summary}
             galleryItems={galleryMedia}
             onMediaUploaded={handleInlineMediaUploaded}
           />

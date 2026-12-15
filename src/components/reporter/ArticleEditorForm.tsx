@@ -18,6 +18,7 @@ import {
 import { saveReporterArticleAction } from "@/lib/reporter/actions";
 import { cn } from "@/lib/utils/cn";
 import { isVideoMediaUrl } from "@/lib/utils/media";
+import { deriveArticleSummary } from "@/lib/utils/share";
 import { uploadMediaViaApi } from "@/lib/utils/upload-client";
 import { getYouTubeEmbedUrl } from "@/lib/utils/youtube";
 import type { ArticleStatus, Category, District } from "@/types/database";
@@ -70,14 +71,13 @@ interface ArticleEditorFormProps {
 interface LanguageDraft {
   title: string;
   subtitle: string;
-  summary: string;
+  summary?: string;
   content: string;
 }
 
 function isTranslationComplete(draft: LanguageDraft): boolean {
   return (
     draft.title.trim().length >= 5 &&
-    draft.summary.trim().length >= 10 &&
     draft.content.trim().length >= 50
   );
 }
@@ -248,7 +248,10 @@ export function ArticleEditorForm({
           galleryMediaIds: galleryMedia.map((item) => item.id),
           youtubeUrl,
           suggestedPriority,
-          te,
+          te: {
+            ...te,
+            summary: deriveArticleSummary(te.content, te.subtitle),
+          },
         });
 
         if (result.status === "error") {
@@ -281,7 +284,7 @@ export function ArticleEditorForm({
               తెలుగు ఎడిషన్ (Telugu Edition)
             </h3>
             <p className="mt-1 text-[11px] text-zinc-500">
-              ప్రచురణ సమీక్షకు తెలుగు శీర్షిక, సారాంశం మరియు కథనం అవసరం
+              ప్రచురణ సమీక్షకు తెలుగు శీర్షిక మరియు కథనం అవసరం
             </p>
           </div>
           <span
@@ -347,30 +350,6 @@ export function ArticleEditorForm({
         <div>
           <div className="flex items-center justify-between">
             <label
-              htmlFor="reporter-te-summary"
-              className="text-xs font-bold uppercase tracking-wider text-[#121212]"
-            >
-              సంక్షిప్త సారాంశం (Short Summary) *
-            </label>
-            <span className="text-[11px] tabular-nums text-zinc-500">
-              {te.summary.trim().length} / 600 (min 10)
-            </span>
-          </div>
-          <textarea
-            id="reporter-te-summary"
-            lang="te"
-            rows={2}
-            disabled={isReadOnly}
-            value={te.summary}
-            onChange={(e) => setTe({ ...te, summary: e.target.value })}
-            placeholder="2-3 వాక్యాలలో వార్త సారాంశం..."
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between">
-            <label
               htmlFor="reporter-te-content"
               className="text-xs font-bold uppercase tracking-wider text-[#121212]"
             >
@@ -391,7 +370,6 @@ export function ArticleEditorForm({
             onChange={(nextContent) => setTe({ ...te, content: nextContent })}
             placeholder="పూర్తి వార్తా నివేదికను పేరాలుగా రాయండి..."
             previewTitle={te.title}
-            previewSummary={te.summary}
             galleryItems={galleryMedia}
             onMediaUploaded={handleInlineMediaUploaded}
           />
@@ -893,12 +871,6 @@ export function ArticleEditorForm({
                     className="h-full w-full"
                     allowFullScreen
                   />
-                </div>
-              )}
-
-              {te.summary && (
-                <div className="rounded-r border-l-4 border-[#C8102E] bg-[#F4F4F5] p-3 text-sm font-medium text-[#121212]">
-                  {te.summary}
                 </div>
               )}
 

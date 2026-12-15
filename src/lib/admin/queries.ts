@@ -147,13 +147,9 @@ function mapAdminArticleSummary(row: RawAdminArticleRow): AdminArticleSummary {
   const en = row.article_translations?.find((t) => t.locale === "en");
 
   const teComplete =
-    Boolean(te?.title?.trim()) &&
-    Boolean(te?.summary?.trim()) &&
-    Boolean(te?.content?.trim());
+    Boolean(te?.title?.trim()) && Boolean(te?.content?.trim());
   const enComplete =
-    Boolean(en?.title?.trim()) &&
-    Boolean(en?.summary?.trim()) &&
-    Boolean(en?.content?.trim());
+    Boolean(en?.title?.trim()) && Boolean(en?.content?.trim());
 
   return {
     id: row.id,

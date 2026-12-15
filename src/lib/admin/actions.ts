@@ -8,6 +8,7 @@ import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { generateArticleSlug } from "@/lib/reporter/validation";
 import { createAdminClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { deriveArticleSummary } from "@/lib/utils/share";
 import { extractYouTubeId } from "@/lib/utils/youtube";
 import type { ArticleStatus, ReviewDecision } from "@/types/database";
 
@@ -105,7 +106,7 @@ const optionalYouTubeUrl = z
 const ownerTranslationLoose = z.object({
   title: z.string().trim().max(240),
   subtitle: z.string().trim().max(300),
-  summary: z.string().trim().max(600),
+  summary: z.string().trim().max(600).optional().default(""),
   content: z.string().trim().max(50000),
 });
 
@@ -116,11 +117,7 @@ const ownerTranslationStrict = z.object({
     .min(5, "Headline must be at least 5 characters.")
     .max(240),
   subtitle: z.string().trim().max(300),
-  summary: z
-    .string()
-    .trim()
-    .min(10, "Short summary must be at least 10 characters.")
-    .max(600),
+  summary: z.string().trim().max(600).optional().default(""),
   content: z
     .string()
     .trim()
@@ -424,7 +421,7 @@ export async function publishArticleAction(input: {
         slug,
         author_id,
         status,
-        article_translations ( locale, slug, title, summary, content )
+        article_translations ( locale, slug, title, subtitle, summary, content )
       `
       )
       .eq("id", articleId)
@@ -447,6 +444,7 @@ export async function publishArticleAction(input: {
         locale: string;
         slug: string | null;
         title: string | null;
+        subtitle: string | null;
         summary: string | null;
         content: string | null;
       }> | null) ?? [];
@@ -456,17 +454,32 @@ export async function publishArticleAction(input: {
     const articleSlugs = [article.slug as string, ...translations.map((t) => t.slug)];
 
     const hasCompleteTelugu =
-      Boolean(te?.title?.trim()) &&
-      Boolean(te?.summary?.trim()) &&
-      Boolean(te?.content?.trim());
+      Boolean(te?.title?.trim()) && Boolean(te?.content?.trim());
 
     if (mode === "now") {
       if (!hasCompleteTelugu) {
         return {
           status: "error",
           message:
-            "Telugu edition must have a non-empty headline, summary, and content before publishing.",
+            "Telugu edition must have a non-empty headline and content before publishing.",
         };
+      }
+
+      // Backfill summary from content/subtitle if missing on existing drafts.
+      for (const translation of translations) {
+        if (!translation.summary?.trim() && (translation.content?.trim() || translation.subtitle?.trim())) {
+          const derivedSummary = deriveArticleSummary(
+            translation.content,
+            translation.subtitle
+          );
+          if (derivedSummary) {
+            await supabase
+              .from("article_translations")
+              .update({ summary: derivedSummary })
+              .eq("article_id", articleId)
+              .eq("locale", translation.locale);
+          }
+        }
       }
 
       const { data: publishedRow, error: updateError } = await supabase
@@ -979,6 +992,7 @@ export async function saveOwnerArticleAction(
     if (
       targetStatus === "published" ||
       data.te.title ||
+      data.te.subtitle ||
       data.te.summary ||
       data.te.content
     ) {
@@ -988,20 +1002,22 @@ export async function saveOwnerArticleAction(
         existingTeSlug || `${baseSlug}-te`,
         articleId
       );
+      const derivedTeSummary =
+        deriveArticleSummary(data.te.content, data.te.subtitle) || null;
       translationsToUpsert.push({
         article_id: articleId,
         locale: "te",
         slug: safeTeSlug,
         title: data.te.title || data.en?.title || baseSlug,
         subtitle: data.te.subtitle || null,
-        summary: data.te.summary || null,
+        summary: derivedTeSummary,
         content: data.te.content || "",
       });
     }
 
     if (
       data.en &&
-      (data.en.title || data.en.summary || data.en.content)
+      (data.en.title || data.en.subtitle || data.en.summary || data.en.content)
     ) {
       const safeEnSlug = await resolveUniqueTranslationSlug(
         supabase,
@@ -1009,13 +1025,15 @@ export async function saveOwnerArticleAction(
         existingEnSlug || `${baseSlug}-en`,
         articleId
       );
+      const derivedEnSummary =
+        deriveArticleSummary(data.en.content, data.en.subtitle) || null;
       translationsToUpsert.push({
         article_id: articleId,
         locale: "en",
         slug: safeEnSlug,
         title: data.en.title || data.te.title,
         subtitle: data.en.subtitle || null,
-        summary: data.en.summary || null,
+        summary: derivedEnSummary,
         content: data.en.content || "",
       });
     }
