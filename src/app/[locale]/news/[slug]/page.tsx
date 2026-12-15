@@ -219,6 +219,27 @@ export default async function ArticleDetailPage({
     article.summary?.trim() ||
     deriveArticleSummary(article.content, article.subtitle) ||
     null;
+  const paperClipFeaturedImage =
+    article.featuredImageUrl &&
+    !article.isFallbackImage &&
+    !isFallbackLogoUrl(article.featuredImageUrl) &&
+    !isVideoMediaUrl(article.featuredImageUrl)
+      ? article.featuredImageUrl
+      : getYouTubeThumbnailUrl(article.youtubeVideoId, "hqdefault");
+  const paperClipData = {
+    slug: article.slug,
+    title: article.title,
+    subheadline: article.subtitle,
+    content: article.content,
+    featuredImageUrl: paperClipFeaturedImage,
+    isFallbackImage: false,
+    categoryName,
+    districtName,
+    publishedAt: article.publishedAt,
+    authorName: reporterName,
+    articleUrl: shareUrl,
+    logoUrl: siteSettings.logoUrl,
+  };
   const authorProfileUrl = article.district
     ? `${siteUrl}/${locale}/districts/${article.district.slug}`
     : `${siteUrl}/${locale}/about`;
@@ -455,6 +476,7 @@ export default async function ArticleDetailPage({
               whatsappChannelUrl={whatsappChannelUrl}
               locale={locale}
               variant="bar"
+              paperClip={paperClipData}
             />
             <div className="flex flex-wrap items-center gap-2">
               <ArticleReaderControls
@@ -508,6 +530,7 @@ export default async function ArticleDetailPage({
               whatsappChannelUrl={whatsappChannelUrl}
               locale={locale}
               variant="bar"
+              paperClip={paperClipData}
             />
           </div>
 

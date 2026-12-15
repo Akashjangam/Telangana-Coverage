@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Check, ClipboardCheck, Copy, Link2, Share2 } from "lucide-react";
+import { Check, ClipboardCheck, Copy, Link2, Newspaper, Share2 } from "lucide-react";
+import {
+  PaperClipGeneratorModal,
+  type PaperClipArticleData,
+} from "@/components/news/PaperClipGeneratorModal";
 import {
   FacebookLineIcon,
   SOCIAL_TILE_BASE_CLASSES,
@@ -26,6 +30,7 @@ interface ShareButtonsProps {
   locale: Locale;
   variant?: "bar" | "compact";
   className?: string;
+  paperClip?: PaperClipArticleData;
 }
 
 export function ShareButtons({
@@ -37,10 +42,12 @@ export function ShareButtons({
   locale: _locale,
   variant = "bar",
   className,
+  paperClip,
 }: ShareButtonsProps) {
   void _locale;
   const [copied, setCopied] = useState(false);
   const [copiedPost, setCopiedPost] = useState(false);
+  const [paperClipOpen, setPaperClipOpen] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyPostTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -317,6 +324,30 @@ export function ShareButtons({
           )}
           <span>{copiedPost ? "Copied Post!" : "Copy WhatsApp Post"}</span>
         </button>
+      )}
+
+      {!isCompact && paperClip && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setPaperClipOpen(true);
+            }}
+            className="ml-1 inline-flex min-h-[34px] items-center gap-1.5 rounded border border-[#C8102E]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#C8102E] transition-colors hover:border-[#C8102E] hover:bg-[#C8102E]/10"
+          >
+            <Newspaper className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            <span>Paper Clip</span>
+          </button>
+
+          <PaperClipGeneratorModal
+            open={paperClipOpen}
+            onClose={() => setPaperClipOpen(false)}
+            article={paperClip}
+            whatsappShareText={buildWhatsAppMessage(getShareUrl())}
+          />
+        </>
       )}
     </div>
   );
