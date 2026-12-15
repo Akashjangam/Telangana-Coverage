@@ -862,6 +862,88 @@ export const getArticleBySlug = cache(async (locale: Locale, slug: string) =>
   fetchArticleBySlugCached(locale, slug)
 );
 
+export interface RecordUniqueArticleViewInput {
+  articleId: string;
+  viewerIpHash: string;
+  city?: string | null;
+  region?: string | null;
+  country?: string | null;
+}
+
+export interface UniqueArticleViewResult {
+  ok: boolean;
+  views: number | null;
+  counted: boolean;
+}
+
+function isMissingRpcError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "42883" ||
+    code === "PGRST202" ||
+    msg.includes("record_unique_article_view")
+  );
+}
+
+/**
+ * Record an IP-deduplicated article view via Supabase RPC, safely falling back
+ * to increment_article_views if the IP analytics migration is not yet applied.
+ */
+export async function recordUniqueArticleView({
+  articleId,
+  viewerIpHash,
+  city = null,
+  region = null,
+  country = null,
+}: RecordUniqueArticleViewInput): Promise<UniqueArticleViewResult> {
+  try {
+    const supabase = isServiceRoleConfigured()
+      ? createAdminClient()
+      : createPublicClient();
+
+    const { data, error } = await supabase.rpc("record_unique_article_view", {
+      p_article_id: articleId,
+      p_viewer_ip_hash: viewerIpHash,
+      p_city: city,
+      p_region: region,
+      p_country: country,
+    });
+
+    if (error) {
+      if (isMissingRpcError(error)) {
+        const { error: fallbackError } = await supabase.rpc(
+          "increment_article_views",
+          {
+            p_article_id: articleId,
+          }
+        );
+        return {
+          ok: !fallbackError,
+          views: null,
+          counted: !fallbackError,
+        };
+      }
+      console.error("[articles/recordUniqueArticleView] RPC error:", error);
+      return { ok: false, views: null, counted: false };
+    }
+
+    const row = Array.isArray(data)
+      ? (data[0] as { views?: unknown; counted?: unknown } | undefined)
+      : (data as { views?: unknown; counted?: unknown } | null);
+
+    return {
+      ok: true,
+      views: typeof row?.views === "number" ? row.views : null,
+      counted: Boolean(row?.counted),
+    };
+  } catch (err) {
+    console.error("[articles/recordUniqueArticleView] Unexpected error:", err);
+    return { ok: false, views: null, counted: false };
+  }
+}
+
 export async function incrementArticleViews(articleId: string): Promise<boolean> {
   try {
     const supabase = isServiceRoleConfigured()

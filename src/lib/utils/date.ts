@@ -1,11 +1,40 @@
 import type { Locale } from "@/i18n/config";
 
 const IST_TIME_ZONE = "Asia/Kolkata";
+const MS_PER_DAY = 86_400_000;
 
 function toValidDate(dateInput?: string | Date | null): Date | null {
   if (!dateInput) return new Date();
   const parsed = dateInput instanceof Date ? dateInput : new Date(dateInput);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Return the YYYY-MM-DD calendar date string in Asia/Kolkata (IST).
+ */
+export function getIstDateKey(dateInput?: string | Date | null): string {
+  const date = toValidDate(dateInput);
+  if (!date) return "";
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: IST_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+
+  return year && month && day ? `${year}-${month}-${day}` : "";
+}
+
+/**
+ * Return the YYYY-MM-DD IST calendar date shifted by N days from today.
+ */
+export function getShiftedIstDateKey(daysDelta: number): string {
+  return getIstDateKey(new Date(Date.now() + daysDelta * MS_PER_DAY));
 }
 
 function getIntlLocale(_locale?: Locale): string {

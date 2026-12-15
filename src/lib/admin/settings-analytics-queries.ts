@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getIstDateKey, getShiftedIstDateKey } from "@/lib/utils/date";
 import type { FeedbackItem, FeedbackStatus, SiteSettings } from "@/types/database";
 
 export interface AdminFeedbackRow extends FeedbackItem {
@@ -33,14 +34,226 @@ export interface AnalyticsReporterStat {
   totalViews: number;
 }
 
+export interface AnalyticsDailyReaderPoint {
+  date: string;
+  label: string;
+  uniqueViews: number;
+}
+
+export interface AnalyticsReaderLocationStat {
+  location: string;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  uniqueViews: number;
+}
+
 export interface AdminAnalyticsData {
   totalViews: number;
   totalArticles: number;
   publishedArticles: number;
+  ipAnalyticsAvailable: boolean;
+  uniqueViewsToday: number;
+  uniqueViews7d: number;
+  uniqueViews30d: number;
+  totalVerifiedViews: number;
+  dailyReaderTrend: AnalyticsDailyReaderPoint[];
+  topReaderLocations: AnalyticsReaderLocationStat[];
   topArticles: AnalyticsTopArticle[];
   topDistricts: AnalyticsTaxonomyStat[];
   categoryBreakdown: AnalyticsTaxonomyStat[];
   reporterProductivity: AnalyticsReporterStat[];
+}
+
+function isMissingViewEventsTableError(
+  error: { code?: string; message?: string } | null
+): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "42P01" ||
+    code === "PGRST205" ||
+    msg.includes("article_view_events")
+  );
+}
+
+function formatShortIstDayLabel(dateKey: string): string {
+  const parsed = new Date(`${dateKey}T12:00:00+05:30`);
+  if (Number.isNaN(parsed.getTime())) return dateKey;
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+  }).format(parsed);
+}
+
+function formatReaderLocationLabel(
+  city: string | null,
+  region: string | null,
+  country: string | null
+): string {
+  const parts = [city, region].filter(Boolean) as string[];
+  if (parts.length > 0) {
+    return country ? `${parts.join(", ")} (${country})` : parts.join(", ");
+  }
+  if (country) {
+    return country;
+  }
+  return "Direct / Unspecified Location";
+}
+
+interface IpViewAnalyticsSnapshot {
+  ipAnalyticsAvailable: boolean;
+  uniqueViewsToday: number;
+  uniqueViews7d: number;
+  uniqueViews30d: number;
+  totalVerifiedViews: number;
+  dailyReaderTrend: AnalyticsDailyReaderPoint[];
+  topReaderLocations: AnalyticsReaderLocationStat[];
+}
+
+async function fetchIpViewAnalytics(
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<IpViewAnalyticsSnapshot> {
+  const unavailable: IpViewAnalyticsSnapshot = {
+    ipAnalyticsAvailable: false,
+    uniqueViewsToday: 0,
+    uniqueViews7d: 0,
+    uniqueViews30d: 0,
+    totalVerifiedViews: 0,
+    dailyReaderTrend: [],
+    topReaderLocations: [],
+  };
+
+  const todayIst = getIstDateKey();
+  const since7dIst = getShiftedIstDateKey(-6);
+  const since14dIst = getShiftedIstDateKey(-13);
+  const since30dIst = getShiftedIstDateKey(-29);
+
+  try {
+    const [todayRes, weekRes, monthRes, totalRes] = await Promise.all([
+      supabase
+        .from("article_view_events")
+        .select("id", { count: "exact", head: true })
+        .eq("view_date", todayIst),
+      supabase
+        .from("article_view_events")
+        .select("id", { count: "exact", head: true })
+        .gte("view_date", since7dIst),
+      supabase
+        .from("article_view_events")
+        .select("id", { count: "exact", head: true })
+        .gte("view_date", since30dIst),
+      supabase
+        .from("article_view_events")
+        .select("id", { count: "exact", head: true }),
+    ]);
+
+    const firstError =
+      todayRes.error || weekRes.error || monthRes.error || totalRes.error;
+    if (firstError) {
+      if (!isMissingViewEventsTableError(firstError)) {
+        console.error(
+          "[admin/fetchIpViewAnalytics] Count query error:",
+          firstError
+        );
+      }
+      return unavailable;
+    }
+
+    // Fetch 30-day rows in bounded pages for daily trend and geo breakdown.
+    const events: Array<{
+      view_date: string;
+      city: string | null;
+      region: string | null;
+      country: string | null;
+    }> = [];
+    const PAGE_SIZE = 1000;
+    const MAX_PAGES = 20;
+
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      const { data: batch, error: batchError } = await supabase
+        .from("article_view_events")
+        .select("view_date, city, region, country")
+        .gte("view_date", since30dIst)
+        .order("view_date", { ascending: false })
+        .range(from, to);
+
+      if (batchError) {
+        if (!isMissingViewEventsTableError(batchError)) {
+          console.error(
+            "[admin/fetchIpViewAnalytics] Events query error:",
+            batchError
+          );
+        }
+        return unavailable;
+      }
+
+      if (!batch || batch.length === 0) break;
+      events.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
+
+    const dailyCounts = new Map<string, number>();
+    const locationMap = new Map<string, AnalyticsReaderLocationStat>();
+
+    for (const row of events) {
+      if (row.view_date >= since14dIst) {
+        dailyCounts.set(
+          row.view_date,
+          (dailyCounts.get(row.view_date) ?? 0) + 1
+        );
+      }
+
+      const city = row.city?.trim() || null;
+      const region = row.region?.trim() || null;
+      const country = row.country?.trim() || null;
+      const locKey = `${city ?? ""}|${region ?? ""}|${country ?? ""}`;
+
+      const existing = locationMap.get(locKey);
+      if (existing) {
+        existing.uniqueViews += 1;
+      } else {
+        locationMap.set(locKey, {
+          location: formatReaderLocationLabel(city, region, country),
+          city,
+          region,
+          country,
+          uniqueViews: 1,
+        });
+      }
+    }
+
+    const dailyReaderTrend: AnalyticsDailyReaderPoint[] = [];
+    for (let offset = -13; offset <= 0; offset += 1) {
+      const date = getShiftedIstDateKey(offset);
+      dailyReaderTrend.push({
+        date,
+        label: formatShortIstDayLabel(date),
+        uniqueViews: dailyCounts.get(date) ?? 0,
+      });
+    }
+
+    const topReaderLocations = Array.from(locationMap.values())
+      .sort((a, b) => b.uniqueViews - a.uniqueViews)
+      .slice(0, 12);
+
+    return {
+      ipAnalyticsAvailable: true,
+      uniqueViewsToday: todayRes.count ?? 0,
+      uniqueViews7d: weekRes.count ?? 0,
+      uniqueViews30d: monthRes.count ?? 0,
+      totalVerifiedViews: totalRes.count ?? 0,
+      dailyReaderTrend,
+      topReaderLocations,
+    };
+  } catch (err) {
+    console.error("[admin/fetchIpViewAnalytics] Unexpected error:", err);
+    return unavailable;
+  }
 }
 
 function pickSingle<T>(val: T | T[] | null | undefined): T | null {
@@ -147,6 +360,13 @@ export async function getAdminAnalyticsData(): Promise<AdminAnalyticsData> {
     totalViews: 0,
     totalArticles: 0,
     publishedArticles: 0,
+    ipAnalyticsAvailable: false,
+    uniqueViewsToday: 0,
+    uniqueViews7d: 0,
+    uniqueViews30d: 0,
+    totalVerifiedViews: 0,
+    dailyReaderTrend: [],
+    topReaderLocations: [],
     topArticles: [],
     topDistricts: [],
     categoryBreakdown: [],
@@ -155,7 +375,7 @@ export async function getAdminAnalyticsData(): Promise<AdminAnalyticsData> {
 
   try {
     const supabase = await createClient();
-    const [articlesRes, categoriesRes, districtsRes, reportersRes] =
+    const [articlesRes, categoriesRes, districtsRes, reportersRes, ipAnalytics] =
       await Promise.all([
         supabase
           .from("articles")
@@ -186,6 +406,7 @@ export async function getAdminAnalyticsData(): Promise<AdminAnalyticsData> {
           .select("id, full_name, email, assigned_district_id")
           .eq("role", "reporter")
           .order("full_name", { ascending: true }),
+        fetchIpViewAnalytics(supabase),
       ]);
 
     const articles =
@@ -371,6 +592,13 @@ export async function getAdminAnalyticsData(): Promise<AdminAnalyticsData> {
       totalViews,
       totalArticles: articles.length,
       publishedArticles,
+      ipAnalyticsAvailable: ipAnalytics.ipAnalyticsAvailable,
+      uniqueViewsToday: ipAnalytics.uniqueViewsToday,
+      uniqueViews7d: ipAnalytics.uniqueViews7d,
+      uniqueViews30d: ipAnalytics.uniqueViews30d,
+      totalVerifiedViews: ipAnalytics.totalVerifiedViews,
+      dailyReaderTrend: ipAnalytics.dailyReaderTrend,
+      topReaderLocations: ipAnalytics.topReaderLocations,
       topArticles,
       topDistricts,
       categoryBreakdown,
