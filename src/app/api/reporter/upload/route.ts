@@ -195,14 +195,69 @@ export async function POST(request: NextRequest) {
       const height =
         typeof body.height === "number" && body.height > 0 ? body.height : null;
 
+      const cloudinaryEnv = getCloudinaryEnv();
+      if (cloudinaryEnv.error) {
+        return NextResponse.json(
+          { error: cloudinaryEnv.error },
+          { status: 500 }
+        );
+      }
+
+      const expectedCloudUrlPrefix = `/${cloudinaryEnv.cloudName}/image/upload/`;
+      let parsedUrl: URL | null = null;
+      try {
+        parsedUrl = new URL(url);
+      } catch {
+        parsedUrl = null;
+      }
+
+      const normalizedPathname = parsedUrl
+        ? decodeURIComponent(parsedUrl.pathname)
+        : "";
+      const hasValidPublicIdChars =
+        publicId.length > 0 &&
+        !publicId.startsWith("/") &&
+        !publicId.endsWith("/") &&
+        !publicId.includes("..") &&
+        !publicId.includes("\\");
+
+      const allowedPrefixes =
+        profile.role === "owner"
+          ? [
+              `telangana-coverage/news-media/${user.id}/`,
+              `telangana-coverage/avatars/${user.id}/`,
+              "telangana-coverage/ad-banners/",
+            ]
+          : [
+              `telangana-coverage/news-media/${user.id}/`,
+              `telangana-coverage/avatars/${user.id}/`,
+            ];
+
+      const hasAllowedPrefix = allowedPrefixes.some((prefix) =>
+        publicId.startsWith(prefix)
+      );
+
+      const urlExtMatch = normalizedPathname.match(/\.([a-z0-9]+)$/i);
+      const urlExt = urlExtMatch?.[1]?.toLowerCase() ?? "";
+      const hasValidUrlExt = !urlExt || urlExt in EXTENSION_TO_MIME;
+
+      const isVideoUploadUrl =
+        url.includes("/video/upload/") || normalizedPathname.includes("/video/upload/");
+
       if (
-        !url.startsWith("https://res.cloudinary.com/") ||
-        url.includes("/video/upload/") ||
-        !publicId.startsWith("telangana-coverage/")
+        !parsedUrl ||
+        parsedUrl.protocol !== "https:" ||
+        parsedUrl.hostname !== "res.cloudinary.com" ||
+        !normalizedPathname.startsWith(expectedCloudUrlPrefix) ||
+        isVideoUploadUrl ||
+        !hasValidUrlExt ||
+        !hasValidPublicIdChars ||
+        !hasAllowedPrefix ||
+        !normalizedPathname.includes(`/${publicId}`)
       ) {
         return NextResponse.json(
           {
-            error: url.includes("/video/upload/")
+            error: isVideoUploadUrl
               ? IMAGES_ONLY_ERROR
               : "Invalid Cloudinary media reference.",
           },

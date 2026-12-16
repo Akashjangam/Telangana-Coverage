@@ -16,6 +16,7 @@ import { DEFAULT_ACTIVE_CATEGORIES } from "@/lib/constants/telangana";
 import { formatRelativeIstTime } from "@/lib/utils/date";
 import {
   getCloudinaryVideoPosterUrl,
+  isExternalHttpUrl,
   isFallbackLogoUrl,
   isVideoMediaUrl,
 } from "@/lib/utils/media";
@@ -55,9 +56,17 @@ export async function Footer({ locale, categories }: FooterProps) {
   const whatsappChannelUrl =
     siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
 
+  const resolvedLogoSrc =
+    siteSettings.logoUrl || "/images/telangana-coverage-logo.png";
+
   const footerAbout =
-    siteSettings.footerAboutEn ||
-    "Trusted Telugu news portal covering all 33 districts of Telangana with breaking updates and live television.";
+    locale === "te"
+      ? siteSettings.footerAboutTe ||
+        siteSettings.footerAboutEn ||
+        "తెలంగాణలోని 33 జిల్లాల తాజా వార్తలు, బ్రేకింగ్ అప్‌డేట్స్ మరియు లైవ్ టీవీ."
+      : siteSettings.footerAboutEn ||
+        siteSettings.footerAboutTe ||
+        "Trusted Telugu news portal covering all 33 districts of Telangana with breaking updates and live television.";
 
   return (
     <footer className="mt-12 border-t border-zinc-200 bg-[#121212] text-white">
@@ -77,10 +86,11 @@ export async function Footer({ locale, categories }: FooterProps) {
             className="inline-flex items-center rounded-sm bg-white px-3 py-1.5 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
             <Image
-              src="/images/telangana-coverage-logo.png"
-              alt="Telangana Coverage"
+              src={resolvedLogoSrc}
+              alt={siteSettings.brandNameEn || "Telangana Coverage"}
               width={280}
               height={80}
+              unoptimized={isExternalHttpUrl(resolvedLogoSrc)}
               className="h-11 w-auto object-contain sm:h-12"
             />
           </Link>
@@ -290,6 +300,12 @@ export async function Footer({ locale, categories }: FooterProps) {
               className="transition-colors hover:text-white hover:underline"
             >
               Editorial Policy
+            </Link>
+            <Link
+              href={`/${locale}/grievance`}
+              className="transition-colors hover:text-white hover:underline"
+            >
+              Grievance Redressal
             </Link>
             <Link
               href={`/${locale}/contact`}

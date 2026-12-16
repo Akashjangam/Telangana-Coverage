@@ -78,13 +78,29 @@ export async function POST(request: NextRequest) {
     }
 
     let requestedFolder = "";
-    try {
-      const body = (await request.json()) as {
-        folder?: unknown;
-        resourceType?: unknown;
-      };
+    const rawBody = await request.text();
+    if (rawBody.trim().length > 0) {
+      let body: { folder?: unknown; resourceType?: unknown };
+      try {
+        body = JSON.parse(rawBody) as {
+          folder?: unknown;
+          resourceType?: unknown;
+        };
+      } catch {
+        return NextResponse.json(
+          { error: "Invalid JSON signature request payload." },
+          { status: 400 }
+        );
+      }
+
+      if (body?.folder !== undefined && typeof body.folder !== "string") {
+        return NextResponse.json(
+          { error: "Invalid folder parameter." },
+          { status: 400 }
+        );
+      }
       if (typeof body?.folder === "string") {
-        requestedFolder = body.folder;
+        requestedFolder = body.folder.trim();
       }
       if (
         typeof body?.resourceType === "string" &&
@@ -99,12 +115,29 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
-    } catch {
-      // Allow empty JSON body -> default news-media folder & image resourceType
+    }
+
+    if (
+      requestedFolder !== "" &&
+      requestedFolder !== "news-media" &&
+      requestedFolder !== "avatars" &&
+      requestedFolder !== "ad-banners"
+    ) {
+      return NextResponse.json(
+        { error: "Unsupported upload folder." },
+        { status: 400 }
+      );
+    }
+
+    if (requestedFolder === "ad-banners" && profile.role !== "owner") {
+      return NextResponse.json(
+        { error: "Only owners can upload advertisement banners." },
+        { status: 403 }
+      );
     }
 
     const folder =
-      requestedFolder === "ad-banners" && profile.role === "owner"
+      requestedFolder === "ad-banners"
         ? "telangana-coverage/ad-banners"
         : requestedFolder === "avatars"
           ? `telangana-coverage/avatars/${user.id}`

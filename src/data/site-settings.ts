@@ -20,7 +20,12 @@ export interface PublicSiteSettings {
   logoUrl: string | null;
   contactEmail: string | null;
   officeAddress: string | null;
+  grievanceOfficerName: string;
   whatsappChannelUrl: string | null;
+  defaultSeoTitleTe: string | null;
+  defaultSeoTitleEn: string | null;
+  defaultSeoDescriptionTe: string | null;
+  defaultSeoDescriptionEn: string | null;
   footerAboutEn: string | null;
   footerAboutTe: string | null;
   social: SiteSocialLinks;
@@ -59,14 +64,25 @@ const DEFAULT_WHATSAPP_URL =
   normalizeHttpUrl(process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL) ??
   DEFAULT_WHATSAPP_CHANNEL_URL;
 
+const DEFAULT_GRIEVANCE_OFFICER_NAME =
+  process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_NAME?.trim() || "Rathnam Salavadi";
+
 const DEFAULT_PUBLIC_SETTINGS: PublicSiteSettings = {
   brandNameEn: "TELANGANA COVERAGE",
   brandNameTe: "తెలంగాణ కవరేజ్",
   tagline: "Independent Digital News Across 33 Districts",
   logoUrl: null,
-  contactEmail: "desk@telanganacoverage.in",
+  contactEmail: "contact@telanganacoverage.in",
   officeAddress: "Hyderabad, Telangana, India",
+  grievanceOfficerName: DEFAULT_GRIEVANCE_OFFICER_NAME,
   whatsappChannelUrl: DEFAULT_WHATSAPP_URL,
+  defaultSeoTitleTe:
+    "తెలంగాణ కవరేజ్ | Telangana Coverage — తాజా వార్తలు, లైవ్ టీవీ",
+  defaultSeoTitleEn: "Telangana Coverage | Latest Telangana News & Live TV",
+  defaultSeoDescriptionTe:
+    "తెలంగాణ 33 జిల్లాల తాజా వార్తలు, రాజకీయాలు, హైదరాబాద్, వ్యవసాయం, విద్య మరియు లైవ్ టీవీ.",
+  defaultSeoDescriptionEn:
+    "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Agriculture, Education, Jobs, and Live TV.",
   footerAboutEn: null,
   footerAboutTe: null,
   social: {
@@ -85,7 +101,7 @@ const fetchSiteSettingsCached = unstable_cache(
       const { data, error } = await supabase
         .from("site_settings")
         .select(
-          "brand_name_en, brand_name_te, tagline, logo_url, contact_email, contact_phone, office_address, facebook_url, instagram_url, twitter_url, youtube_channel_url, footer_about_en, footer_about_te"
+          "brand_name_en, brand_name_te, tagline, logo_url, contact_email, contact_phone, office_address, facebook_url, instagram_url, twitter_url, youtube_channel_url, default_seo_title_te, default_seo_title_en, default_seo_description_te, default_seo_description_en, footer_about_en, footer_about_te"
         )
         .eq("id", 1)
         .maybeSingle();
@@ -107,6 +123,10 @@ const fetchSiteSettingsCached = unstable_cache(
         | "instagram_url"
         | "twitter_url"
         | "youtube_channel_url"
+        | "default_seo_title_te"
+        | "default_seo_title_en"
+        | "default_seo_description_te"
+        | "default_seo_description_en"
         | "footer_about_en"
         | "footer_about_te"
       >;
@@ -126,9 +146,14 @@ const fetchSiteSettingsCached = unstable_cache(
           row.contact_email?.trim() || DEFAULT_PUBLIC_SETTINGS.contactEmail,
         officeAddress:
           row.office_address?.trim() || DEFAULT_PUBLIC_SETTINGS.officeAddress,
+        grievanceOfficerName: DEFAULT_GRIEVANCE_OFFICER_NAME,
         whatsappChannelUrl,
-        footerAboutEn: row.footer_about_en ?? null,
-        footerAboutTe: row.footer_about_te ?? null,
+        defaultSeoTitleTe: row.default_seo_title_te?.trim() || null,
+        defaultSeoTitleEn: row.default_seo_title_en?.trim() || null,
+        defaultSeoDescriptionTe: row.default_seo_description_te?.trim() || null,
+        defaultSeoDescriptionEn: row.default_seo_description_en?.trim() || null,
+        footerAboutEn: row.footer_about_en?.trim() || null,
+        footerAboutTe: row.footer_about_te?.trim() || null,
         social: {
           facebookUrl: normalizeHttpUrl(row.facebook_url),
           instagramUrl: normalizeHttpUrl(row.instagram_url),

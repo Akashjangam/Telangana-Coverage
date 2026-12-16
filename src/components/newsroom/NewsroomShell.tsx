@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { HtmlLangSync } from "@/components/seo/HtmlLangSync";
 import { AuthorAvatar } from "@/components/shared/AuthorAvatar";
 import { SubmitButton } from "@/components/shared/SubmitButton";
 import { cn } from "@/lib/utils/cn";
@@ -59,6 +60,7 @@ export function NewsroomShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F4F5] text-[#121212]">
+      <HtmlLangSync locale="en" />
       {/* Top Command Header (#121212 Neutral Charcoal) */}
       <header className="sticky top-0 z-40 border-b-2 border-[#C8102E] bg-[#121212] text-white">
         <div className="flex w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">

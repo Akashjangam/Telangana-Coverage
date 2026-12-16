@@ -4,13 +4,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { AdminActionResult } from "@/lib/admin/actions";
 import { formatAdminError } from "@/lib/admin/error-utils";
+import {
+  destroyRemoteMediaAsset,
+  findMediaReferenceReasons,
+} from "@/lib/admin/media-cleanup";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
-import {
-  deleteCloudinaryAsset,
-  formatUploadError,
-  isCloudinarySignedConfigured,
-} from "@/lib/cloudinary/server";
 import {
   createAdminClient,
   isServiceRoleConfigured,
@@ -980,9 +979,12 @@ export async function deleteMediaAction(
 
   try {
     const supabase = await createClient();
-    const { data: mediaRow, error: fetchError } = await supabase
+    const lookupClient = isServiceRoleConfigured()
+      ? createAdminClient()
+      : supabase;
+    const { data: mediaRow, error: fetchError } = await lookupClient
       .from("media")
-      .select("id, file_name, storage_path, public_url, mime_type")
+      .select("id, file_name, storage_path, public_url, mime_type, article_id")
       .eq("id", mediaId)
       .maybeSingle();
 
@@ -998,57 +1000,36 @@ export async function deleteMediaAction(
       return { status: "error", message: "Media asset not found." };
     }
 
-    const storagePath = mediaRow.storage_path as string;
-    const publicUrl = mediaRow.public_url as string;
-    const mimeType = String(mediaRow.mime_type ?? "");
-    const isCloudinaryVideo =
-      publicUrl.includes("/video/upload/") || mimeType.startsWith("video/");
-    const isCloudinaryAsset =
-      publicUrl.includes("res.cloudinary.com") ||
-      storagePath.startsWith("telangana-coverage/");
-
-    let remoteWarning = "";
-
-    if (isCloudinaryAsset) {
-      if (isCloudinarySignedConfigured()) {
-        try {
-          await deleteCloudinaryAsset(
-            storagePath,
-            isCloudinaryVideo ? "video" : "image"
-          );
-        } catch (cloudErr) {
-          const reason = formatUploadError(cloudErr);
-          console.error("[admin/deleteMediaAction] Cloudinary destroy warning:", reason);
-          remoteWarning = ` (Cloudinary cleanup note: ${reason})`;
-        }
+    const referenceReasons = await findMediaReferenceReasons(
+      lookupClient,
+      mediaRow as {
+        id: string;
+        file_name: string;
+        storage_path: string;
+        public_url: string;
+        mime_type: string | null;
+        article_id: string | null;
       }
-    } else {
-      const bucket =
-        publicUrl.includes("/ad-banners/") ||
-        storagePath.startsWith("ad-banners/")
-          ? "ad-banners"
-          : "news-media";
-      const cleanStoragePath = storagePath.replace(
-        /^(news-media|ad-banners)\//,
-        ""
-      );
-      const storageClient = isServiceRoleConfigured()
-        ? createAdminClient()
-        : supabase;
-      const { error: removeError } = await storageClient.storage
-        .from(bucket)
-        .remove([cleanStoragePath]);
-      if (removeError) {
-        console.error("[admin/deleteMediaAction] Storage remove warning:", {
-          bucket,
-          cleanStoragePath,
-          error: removeError,
-        });
-        remoteWarning = ` (Storage cleanup note: ${removeError.message})`;
-      }
+    );
+
+    if (referenceReasons.length > 0) {
+      return {
+        status: "error",
+        message: `Cannot delete "${mediaRow.file_name}" because it is currently used by ${referenceReasons.join(", ")}. Replace or unlink it first.`,
+      };
     }
 
-    const { error: deleteError } = await supabase
+    const { provider, warning: remoteWarning } =
+      await destroyRemoteMediaAsset(lookupClient, mediaRow as {
+        id: string;
+        file_name: string;
+        storage_path: string;
+        public_url: string;
+        mime_type: string | null;
+        article_id: string | null;
+      });
+
+    const { error: deleteError } = await lookupClient
       .from("media")
       .delete()
       .eq("id", mediaId);
@@ -1063,7 +1044,7 @@ export async function deleteMediaAction(
 
     await logGovernanceAudit(owner.id, "media.deleted", "media", mediaId, {
       file_name: mediaRow.file_name,
-      provider: isCloudinaryAsset ? "cloudinary" : "supabase_storage",
+      provider,
     });
 
     revalidateGovernancePaths();

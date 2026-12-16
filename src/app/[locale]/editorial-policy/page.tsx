@@ -60,6 +60,9 @@ export default async function EditorialPolicyPage({
           {pageTitle}
         </h1>
         <p className="mt-2 text-sm text-tc-ink-muted">
+          Last updated: December 2026 • Telangana Coverage (telanganacoverage.in)
+        </p>
+        <p className="mt-1 text-sm text-tc-ink-muted">
           Our commitment to accurate, verified, and independent journalism across
           all 33 districts of Telangana.
         </p>
@@ -109,12 +112,20 @@ export default async function EditorialPolicyPage({
             correct it promptly and transparently. Readers can submit correction
             requests directly to our editorial desk.
           </p>
-          <Link
-            href={`/${locale}/contact`}
-            className="inline-block rounded bg-tc-red px-4 py-2 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
-          >
-            Report a Correction
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href={`/${locale}/contact`}
+              className="inline-block rounded bg-tc-red px-4 py-2 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
+            >
+              Report a Correction
+            </Link>
+            <Link
+              href={`/${locale}/grievance`}
+              className="inline-block rounded border border-tc-border bg-tc-white px-4 py-2 text-sm font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
+            >
+              Grievance Redressal Mechanism
+            </Link>
+          </div>
         </section>
       </div>
       </div>

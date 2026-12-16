@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { formatAdminError } from "@/lib/admin/error-utils";
+import {
+  cleanupOrphanedArticleMedia,
+  collectArticleCandidateMedia,
+} from "@/lib/admin/media-cleanup";
 import { requireOwner } from "@/lib/auth/guards";
 import { CACHE_TAGS, invalidatePublicTag } from "@/lib/cache/tags";
 import { generateArticleSlug } from "@/lib/reporter/validation";
@@ -601,7 +605,7 @@ export async function updateArticleLifecycleAction(input: {
     const { data: existing, error: fetchError } = await supabase
       .from("articles")
       .select(
-        "id, slug, status, is_lead, is_supporting, article_translations ( slug )"
+        "id, slug, status, is_lead, is_supporting, featured_media_id, featured_image_url, article_translations ( slug )"
       )
       .eq("id", articleId)
       .maybeSingle();
@@ -625,6 +629,13 @@ export async function updateArticleLifecycleAction(input: {
     ];
 
     if (action === "delete") {
+      const candidateMedia = await collectArticleCandidateMedia(
+        supabase,
+        articleId,
+        existing.featured_media_id as string | null | undefined,
+        existing.featured_image_url as string | null | undefined
+      );
+
       await insertAdminAuditLog(
         profile.id,
         "article.deleted",
@@ -646,6 +657,8 @@ export async function updateArticleLifecycleAction(input: {
           message: deleteError?.message || "Unable to delete article.",
         };
       }
+
+      await cleanupOrphanedArticleMedia(supabase, articleId, candidateMedia);
 
       revalidateEditorialPaths({ slugs: existingSlugs });
       return { status: "success", message: "Article deleted." };

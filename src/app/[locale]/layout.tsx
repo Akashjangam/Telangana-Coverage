@@ -26,15 +26,28 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const siteUrl = resolvePublicSiteUrl();
-  const title = "Telangana Coverage | Latest Telangana News & Live TV";
+  const siteSettings = await getPublicSiteSettings();
+  const title =
+    (locale === "te"
+      ? siteSettings.defaultSeoTitleTe
+      : siteSettings.defaultSeoTitleEn) ||
+    siteSettings.defaultSeoTitleTe ||
+    siteSettings.defaultSeoTitleEn ||
+    "Telangana Coverage | Latest Telangana News & Live TV";
   const description =
+    (locale === "te"
+      ? siteSettings.defaultSeoDescriptionTe
+      : siteSettings.defaultSeoDescriptionEn) ||
+    siteSettings.defaultSeoDescriptionTe ||
+    siteSettings.defaultSeoDescriptionEn ||
     "Latest Telangana Telugu news across all 33 districts — Politics, Hyderabad, Agriculture, Education, Jobs, and Live TV.";
+  const siteName = siteSettings.brandNameEn || "Telangana Coverage";
   const ogImage = buildSocialOpenGraphImage(null, title, siteUrl);
 
   if (!isValidLocale(locale)) {
     return {
       metadataBase: new URL(siteUrl),
-      title: "Telangana Coverage",
+      title: siteName,
     };
   }
 
@@ -54,7 +67,7 @@ export async function generateMetadata({
       title,
       description,
       url: `${siteUrl}/${locale}`,
-      siteName: "Telangana Coverage",
+      siteName,
       locale: "te_IN",
       type: "website",
       images: [ogImage],

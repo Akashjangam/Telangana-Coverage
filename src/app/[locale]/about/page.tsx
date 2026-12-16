@@ -40,8 +40,9 @@ export default async function AboutPage({
 
   const pageTitle = "About Telangana Coverage";
 
-  let contactEmail = "desk@telanganacoverage.in";
+  let contactEmail = "contact@telanganacoverage.in";
   let officeAddress = "Hyderabad, Telangana, India";
+  let grievanceOfficerName = "Rathnam Salavadi";
 
   try {
     const siteSettings = await getPublicSiteSettings();
@@ -50,6 +51,9 @@ export default async function AboutPage({
     }
     if (siteSettings?.officeAddress) {
       officeAddress = siteSettings.officeAddress;
+    }
+    if (siteSettings?.grievanceOfficerName) {
+      grievanceOfficerName = siteSettings.grievanceOfficerName;
     }
   } catch {
     // Use fallback contact info
@@ -78,6 +82,9 @@ export default async function AboutPage({
           <p className="mt-2 text-base text-tc-ink-muted">
             An independent digital newsroom dedicated to verified Telugu
             journalism across all 33 districts of Telangana.
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Last updated: December 2026 • Telangana Coverage (telanganacoverage.in)
           </p>
         </div>
 
@@ -114,14 +121,21 @@ export default async function AboutPage({
             our editorial desk directly.
           </p>
           <p className="mt-2 text-xs text-zinc-600">
+            Founder &amp; Grievance Redressal Officer: {grievanceOfficerName} •{" "}
             {contactEmail} • {officeAddress}
           </p>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap gap-3">
             <Link
               href={`/${locale}/contact`}
               className="inline-block rounded bg-tc-red px-5 py-2.5 text-sm font-semibold text-tc-white transition-colors hover:bg-tc-red-dark"
             >
               Contact &amp; Send Feedback
+            </Link>
+            <Link
+              href={`/${locale}/grievance`}
+              className="inline-block rounded border border-tc-border bg-tc-white px-5 py-2.5 text-sm font-semibold text-tc-black transition-colors hover:border-tc-red hover:text-tc-red"
+            >
+              Grievance Redressal
             </Link>
           </div>
         </section>

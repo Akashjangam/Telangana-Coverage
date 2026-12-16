@@ -9,6 +9,7 @@ import { SocialIconBar } from "@/components/shared/SocialIconBar";
 import type { SiteSocialLinks } from "@/data/site-settings";
 import type { Locale } from "@/i18n/config";
 import { DEFAULT_WHATSAPP_CHANNEL_URL } from "@/lib/constants/social";
+import { isExternalHttpUrl } from "@/lib/utils/media";
 
 export interface MobileNavCategoryItem {
   slug: string;
@@ -28,6 +29,7 @@ interface MobileNavDrawerProps {
   districts: ReadonlyArray<MobileNavDistrictItem>;
   socialLinks: SiteSocialLinks;
   whatsappChannelUrl?: string | null;
+  logoUrl?: string | null;
   brandNameEn: string;
   brandNameTe: string;
   variant?: "light" | "red";
@@ -39,6 +41,7 @@ export function MobileNavDrawer({
   districts,
   socialLinks,
   whatsappChannelUrl,
+  logoUrl,
   brandNameEn,
   brandNameTe,
   variant = "light",
@@ -73,6 +76,7 @@ export function MobileNavDrawer({
   }
 
   const quickDistricts = districts.slice(0, 10);
+  const resolvedLogoSrc = logoUrl || "/images/telangana-coverage-logo.png";
 
   return (
     <>
@@ -115,10 +119,11 @@ export function MobileNavDrawer({
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="shrink-0 rounded-sm bg-white px-2 py-1">
                   <Image
-                    src="/images/telangana-coverage-logo.png"
+                    src={resolvedLogoSrc}
                     alt={`${brandNameEn} - ${brandNameTe}`}
                     width={180}
                     height={51}
+                    unoptimized={isExternalHttpUrl(resolvedLogoSrc)}
                     className="h-7 w-auto object-contain"
                   />
                 </div>
@@ -296,6 +301,13 @@ export function MobileNavDrawer({
                     className="hover:text-tc-red hover:underline"
                   >
                     Editorial Policy
+                  </Link>
+                  <Link
+                    href={`/${locale}/grievance`}
+                    onClick={closeDrawer}
+                    className="hover:text-tc-red hover:underline"
+                  >
+                    Grievance Redressal
                   </Link>
                   <Link
                     href={`/${locale}/privacy`}

@@ -15,6 +15,7 @@ import {
   TELANGANA_DISTRICTS,
 } from "@/lib/constants/telangana";
 import { formatIstDate } from "@/lib/utils/date";
+import { isExternalHttpUrl } from "@/lib/utils/media";
 import type { Category, District } from "@/types/database";
 
 interface HeaderProps {
@@ -50,6 +51,8 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
   }));
   const whatsappChannelUrl =
     siteSettings.whatsappChannelUrl || DEFAULT_WHATSAPP_CHANNEL_URL;
+  const resolvedLogoSrc =
+    siteSettings.logoUrl || "/images/telangana-coverage-logo.png";
 
   return (
     <>
@@ -94,10 +97,11 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
             className="flex min-w-0 flex-1 items-center rounded md:flex-initial focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8102E]"
           >
             <Image
-              src="/images/telangana-coverage-logo.png"
-              alt="Telangana Coverage"
+              src={resolvedLogoSrc}
+              alt={siteSettings.brandNameEn || "Telangana Coverage"}
               width={360}
               height={103}
+              unoptimized={isExternalHttpUrl(resolvedLogoSrc)}
               priority
               className="h-12 w-auto object-contain sm:h-14 md:h-16"
             />
@@ -140,6 +144,7 @@ export async function Header({ locale, categories, districts }: HeaderProps) {
                 districts={drawerDistricts}
                 socialLinks={siteSettings.social}
                 whatsappChannelUrl={whatsappChannelUrl}
+                logoUrl={siteSettings.logoUrl}
                 brandNameEn={siteSettings.brandNameEn}
                 brandNameTe={siteSettings.brandNameTe}
                 variant="light"

@@ -10,12 +10,15 @@ export interface CloudinaryUploadResult {
   resourceType: "image";
 }
 
+export const ALLOWED_CLOUDINARY_IMAGE_FORMATS = "jpg,jpeg,png,webp,gif";
+
 export interface CloudinaryClientUploadConfig {
   mode: "signed";
   cloudName: string;
   apiKey: string;
   timestamp: number;
   folder: string;
+  allowedFormats: string;
   signature: string;
   resourceType: CloudinaryResourceType;
 }
@@ -252,7 +255,11 @@ export function createCloudinaryUploadConfig(
 ): CloudinaryClientUploadConfig {
   const { cloudName, apiKey, apiSecret } = requireCloudinaryCredentials();
   const timestamp = Math.floor(Date.now() / 1000);
-  const signature = signCloudinaryParams({ folder, timestamp }, apiSecret);
+  const allowedFormats = ALLOWED_CLOUDINARY_IMAGE_FORMATS;
+  const signature = signCloudinaryParams(
+    { allowed_formats: allowedFormats, folder, timestamp },
+    apiSecret
+  );
 
   return {
     mode: "signed",
@@ -260,6 +267,7 @@ export function createCloudinaryUploadConfig(
     apiKey,
     timestamp,
     folder,
+    allowedFormats,
     signature,
     resourceType,
   };
@@ -309,12 +317,14 @@ export async function uploadMediaBufferToCloudinary(
     options.publicId ? `${options.publicId}.${extension}` : `upload.${extension}`
   );
   formData.append("folder", options.folder);
+  formData.append("allowed_formats", ALLOWED_CLOUDINARY_IMAGE_FORMATS);
   if (options.publicId) {
     formData.append("public_id", options.publicId);
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
   const paramsToSign: Record<string, string | number> = {
+    allowed_formats: ALLOWED_CLOUDINARY_IMAGE_FORMATS,
     folder: options.folder,
     timestamp,
     ...(options.publicId ? { public_id: options.publicId } : {}),
@@ -399,10 +409,27 @@ export async function deleteCloudinaryAsset(
     }
   );
 
+  const rawText = await response.text();
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+  } catch {
+    parsed = null;
+  }
+
   if (!response.ok) {
-    const rawText = await response.text();
-    throw new Error(
-      `Cloudinary destroy failed (HTTP ${response.status}): ${rawText.trim() || "Unknown error"}`
-    );
+    const reason = parsed
+      ? formatUploadError({ ...parsed, http_code: response.status })
+      : rawText.trim() || `HTTP ${response.status}`;
+    throw new Error(`Cloudinary destroy failed (HTTP ${response.status}): ${reason}`);
+  }
+
+  const destroyResult =
+    typeof parsed?.result === "string" ? parsed.result.trim().toLowerCase() : "";
+  if (destroyResult !== "ok" && destroyResult !== "not found") {
+    const reason = parsed
+      ? formatUploadError(parsed)
+      : rawText.trim() || "Unexpected Cloudinary destroy response.";
+    throw new Error(`Cloudinary destroy rejected deletion: ${reason}`);
   }
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Telugu } from "next/font/google";
-import { headers } from "next/headers";
 import "@/app/globals.css";
 import {
   buildSocialOpenGraphImage,
@@ -59,17 +58,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headerStore = await headers();
-  const htmlLang = headerStore.get("x-tc-locale") === "en" ? "en" : "te";
-
   return (
     <html
-      lang={htmlLang}
+      lang="te"
       suppressHydrationWarning
       className={`${inter.variable} ${notoSansTelugu.variable}`}
     >

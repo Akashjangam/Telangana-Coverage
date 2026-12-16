@@ -196,6 +196,12 @@ async function tryDirectCloudinaryUpload(
   const cloudForm = new FormData();
   cloudForm.append("file", file);
   cloudForm.append("folder", sigJson.folder);
+  if (
+    typeof sigJson.allowedFormats === "string" &&
+    sigJson.allowedFormats.trim()
+  ) {
+    cloudForm.append("allowed_formats", sigJson.allowedFormats.trim());
+  }
 
   if (
     typeof sigJson.apiKey === "string" &&
@@ -276,7 +282,22 @@ async function tryDirectCloudinaryUpload(
       height: typeof cloudJson.height === "number" ? cloudJson.height : undefined,
     }),
   });
-  const { json: registerJson } = await readParsedResponse(registerRes);
+  const { json: registerJson, rawText: registerRaw } =
+    await readParsedResponse(registerRes);
+
+  if (!registerRes.ok) {
+    const registerError =
+      (typeof registerJson?.error === "string" && registerJson.error.trim()) ||
+      (registerRaw.trim() ? registerRaw.trim().slice(0, 300) : "") ||
+      `Failed to register uploaded media (HTTP ${registerRes.status}).`;
+    return {
+      kind: "result",
+      result: {
+        ok: false,
+        error: registerError,
+      },
+    };
+  }
 
   onProgress?.(100);
 

@@ -14,7 +14,7 @@ import type { District } from "@/types/database";
 
 export const revalidate = 60;
 
-const FALLBACK_CONTACT_EMAIL = "desk@telanganacoverage.in";
+const FALLBACK_CONTACT_EMAIL = "contact@telanganacoverage.in";
 const FALLBACK_OFFICE_ADDRESS = "Hyderabad, Telangana, India";
 
 export async function generateMetadata({
@@ -67,6 +67,7 @@ export default async function ContactPage({
 
   const contactEmail = siteSettings?.contactEmail || FALLBACK_CONTACT_EMAIL;
   const officeAddress = siteSettings?.officeAddress || FALLBACK_OFFICE_ADDRESS;
+  const officerName = siteSettings?.grievanceOfficerName || "Rathnam Salavadi";
   const whatsappUrl = siteSettings?.whatsappChannelUrl || null;
 
   return (
@@ -92,6 +93,9 @@ export default async function ContactPage({
           <p className="mt-2 text-sm text-tc-ink-muted">
             Send news tips, corrections, or feedback directly to the Telangana
             Coverage editorial desk.
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Last updated: December 2026 • Telangana Coverage (telanganacoverage.in)
           </p>
         </div>
 
@@ -134,6 +138,12 @@ export default async function ContactPage({
               >
                 Editorial Policy
               </Link>
+              <Link
+                href={`/${locale}/grievance`}
+                className="text-tc-red hover:underline"
+              >
+                Grievance Redressal
+              </Link>
               {whatsappUrl && (
                 <a
                   href={whatsappUrl}
@@ -149,6 +159,37 @@ export default async function ContactPage({
         </div>
 
         <ContactForm locale={locale} districts={districts} />
+
+        <section className="rounded-lg border border-tc-border bg-tc-surface p-5 space-y-2 text-sm text-tc-ink-muted">
+          <h2 className="text-base font-bold text-tc-black">
+            Grievance Redressal Officer (IT Rules, 2021 — Rule 11(2))
+          </h2>
+          <p>
+            <strong>Name:</strong> {officerName} • <strong>Designation:</strong>{" "}
+            Founder &amp; Grievance Redressal Officer • <strong>Entity:</strong>{" "}
+            Telangana Coverage (telanganacoverage.in)
+          </p>
+          <p>
+            <strong>Email:</strong>{" "}
+            <a
+              href={`mailto:${contactEmail}`}
+              className="font-medium text-tc-red hover:underline"
+            >
+              {contactEmail}
+            </a>{" "}
+            • <strong>Postal Address:</strong> {officeAddress}
+          </p>
+          <p className="text-xs">
+            Grievances are acknowledged within 24 hours and resolved within 15
+            days.{" "}
+            <Link
+              href={`/${locale}/grievance`}
+              className="font-semibold text-tc-red hover:underline"
+            >
+              View full Grievance Redressal Mechanism
+            </Link>
+          </p>
+        </section>
       </div>
     </div>
   );
